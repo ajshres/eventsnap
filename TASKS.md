@@ -8,6 +8,8 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 
 ## In progress
 
+- T-092 [ds] (haiku › sonnet) `PinInput`: per-digit accessible label as a prop (e.g. `digitLabel(n, total)`) instead of the hard-coded English "Digit n of N"; update its test with the test-writer · FR-G12, ADR 0007
+- T-061 [client] (sonnet › sonnet) Dashboard: events with status, uploads, storage, "N of 2 events used" · C2, FR-C3 · blocked by T-060, T-053
 - T-044 [api] (sonnet › sonnet) Repository contract suites and atomic operations: one exported contract suite per port (`accounts`, `events`, `guests`, `uploads`) run against the memory adapters; tenant and user insert-if-absent (T-037 note); event insert enforces maxEvents atomically (T-038 note); upload pending→ready is a conditional transition and counts and storage are added only when it matched (T-043 note); `guests.Counter` adapter for `uploads` · TR-6, MT-2, BR-1, BR-2, BR-4, BR-6 · ADR 0013 · seams: each module's `Repo` port; contract suites `RunRepoContract(t, newRepo)` · blocked by T-043
 
 ## Blocked
@@ -33,7 +35,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 - T-059 [ds] (sonnet › sonnet) `GalleryGrid` and selectable `Thumbnail` with photo/video filter · C4, FR-C7
 
 ### Wave 2: client app
-- T-061 [client] (sonnet › sonnet) Dashboard: events with status, uploads, storage, "N of 2 events used" · C2, FR-C3 · blocked by T-060, T-053
 - T-062 [client] (sonnet › sonnet) Create event, and the limit-reached page on `event_limit_reached` · C3, C6, FR-C4, FR-C5 · blocked by T-060, T-049, T-050, T-052
 - T-063 [client] (sonnet › sonnet) Event page: guest link, copy, QR, close/reopen, regenerate link (confirm), delete (typed confirm) · C4, FR-C6, FR-C8, QR-6, QR-7 · blocked by T-062, T-024, T-058
 - T-064 [client] (haiku › sonnet) Account page: plan limits and sign out · FR-C10 (delete account later) · blocked by T-060
@@ -52,7 +53,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 - T-007 [ds] Named themes (`[data-theme]`), a `venue` theme for the live wall · ADR 0004
 - T-012 [ds] Design-system text as props (UsageMeter) so apps pass translated strings · ADR 0007
 - T-013 [ds] `CHANGELOG.md` for the design system · ADR 0005
-- T-092 [ds] (haiku › sonnet) `PinInput`: per-digit accessible label as a prop (e.g. `digitLabel(n, total)`) instead of the hard-coded English "Digit n of N"; update its test with the test-writer · FR-G12, ADR 0007
 
 ### Later: phase 1 (split before starting)
 - T-071 [api][client] Gallery: list with signed thumbnail URLs, filter, hide, delete, download one · FR-C7, SEC-1
