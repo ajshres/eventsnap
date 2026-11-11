@@ -12,7 +12,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 - T-036 [guest] (haiku › sonnet) react-i18next with English and Nepali, language from the browser · FR-G12, NFR-11 · ADR 0007 · blocked by T-033
 - T-034 [api] (sonnet › sonnet) `apperr` (PRD error codes as values) and `auth` module with the dev-token adapter · MT-4 · seams: `auth.Authenticator.Authenticate(*http.Request)`; dev tokens rejected outside `APP_ENV=local` · ADR 0012 · blocked by T-014
 - T-010 [api] (sonnet › sonnet) `openapi.yaml` for phase 0–1 core: `/api/me`, `/api/events` CRUD, regenerate-link, `/api/public/events/{slug}`, session, uploads, complete; error schema with every PRD code · seams: Go test loads and validates the spec and asserts these operations exist · ADR 0009 · blocked by T-014
-- T-003 [ds] (haiku › sonnet) `Stack` and `Inline` with token `gap`/`align`/`justify` props · ADR 0005
 
 ## Blocked
 
@@ -126,3 +125,4 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 - T-015 [infra] (haiku › sonnet) `.env.example` with every variable `docker-compose.yml` reads · check: `docker compose --env-file .env.example config` succeeds · compose config passes with it; verified by orchestrator
 - T-031 [client] (haiku › sonnet) Vitest, Testing Library, jsdom; `pnpm test` runs it · seams: `HealthPage` rendered · ADR 0010 · client test passes; typecheck ok; verified by orchestrator
 - T-033 [guest] (haiku › sonnet) Vitest, Testing Library, jsdom; `pnpm test` runs it · seams: `UploadTestPage` rendered · ADR 0010 · guest test passes; typecheck ok; verified by orchestrator
+- T-003 [ds] (haiku › sonnet) `Stack` and `Inline` with token `gap`/`align`/`justify` props · ADR 0005 · ds typecheck, 69 tests, build pass; verifier sonnet: pass
