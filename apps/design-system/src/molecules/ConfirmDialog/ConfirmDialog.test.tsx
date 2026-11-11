@@ -41,6 +41,14 @@ describe("ConfirmDialog", () => {
     expect(dialog).toHaveAttribute("data-tone", "danger");
   });
 
+  it.each([
+    { tone: "default", role: "dialog" },
+    { tone: "danger", role: "alertdialog" },
+  ] as const)("describes the $role by its body text", ({ tone, role }) => {
+    setup({ tone, body: <p>This deletes all photos.</p> });
+    expect(screen.getByRole(role)).toHaveAccessibleDescription("This deletes all photos.");
+  });
+
   it("calls onCancel from the cancel button and from Escape", () => {
     const { onCancel } = setup();
     fireEvent.click(screen.getByRole("button", { name: "Keep it" }));
