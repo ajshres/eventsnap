@@ -7,11 +7,10 @@ import (
 
 	"eventsnap/api/internal/config"
 	"eventsnap/api/internal/httpapi"
-	"eventsnap/api/internal/uploads"
 )
 
 func main() {
 	cfg := config.Load()
-	handler := httpapi.New(cfg, uploads.NewS3Storage(cfg.Uploads))
+	handler := httpapi.NewFromConfig(cfg)
 	lambda.Start(httpadapter.NewV2(handler).ProxyWithContext)
 }

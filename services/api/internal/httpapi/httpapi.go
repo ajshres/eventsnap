@@ -5,6 +5,7 @@ package httpapi
 import (
 	"context"
 	"encoding/json"
+	"log"
 	"net"
 	"net/http"
 	"net/url"
@@ -13,24 +14,69 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 
+	"eventsnap/api/internal/accounts"
+	"eventsnap/api/internal/auth"
 	"eventsnap/api/internal/config"
+	"eventsnap/api/internal/events"
+	"eventsnap/api/internal/guests"
 	"eventsnap/api/internal/uploads"
 )
 
+// Deps are the services the adapter routes to.
+type Deps struct {
+	Config   config.Config
+	Auth     auth.Authenticator
+	Accounts *accounts.Service
+	Events   *events.Service
+	Guests   *guests.Service
+	Uploads  *uploads.Service
+}
+
 type server struct {
-	cfg     config.Config
-	storage uploads.Storage
+	cfg      config.Config
+	auth     auth.Authenticator
+	accounts *accounts.Service
+	events   *events.Service
+	guests   *guests.Service
+	uploads  *uploads.Service
 }
 
 // New returns the router.
-func New(cfg config.Config, storage uploads.Storage) http.Handler {
-	s := &server{cfg: cfg, storage: storage}
+func New(d Deps) http.Handler {
+	s := &server{cfg: d.Config, auth: d.Auth, accounts: d.Accounts, events: d.Events, guests: d.Guests, uploads: d.Uploads}
 
 	r := chi.NewRouter()
-	r.Use(middleware.RequestID, middleware.Recoverer)
+	r.Use(middleware.RequestID, middleware.Recoverer, requestLog)
 	r.Get("/api/healthz", s.healthz)
+	r.Group(s.clientRoutes)
 
 	return r
+}
+
+// lifecycle runs a close/reopen/regenerate-link style operation on {eventId}.
+func (s *server) lifecycle(w http.ResponseWriter, r *http.Request, op func(context.Context, auth.Principal, string) (events.Event, error)) {
+	ev, err := op(r.Context(), principal(r), chi.URLParam(r, "eventId"))
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, toEvent(ev, s.cfg.PublicURL))
+}
+
+// requestLog records method, route pattern, status and duration only. It never
+// sees headers or bodies, so credentials and PINs cannot leak (SEC-5).
+func requestLog(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		start := time.Now()
+		ww := middleware.NewWrapResponseWriter(w, r.ProtoMajor)
+		next.ServeHTTP(ww, r)
+		status := ww.Status()
+		if status == 0 {
+			status = http.StatusOK
+		}
+		route := chi.RouteContext(r.Context()).RoutePattern()
+		log.Printf("%s %s %d %s", r.Method, route, status, time.Since(start))
+	})
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {
@@ -60,7 +106,7 @@ func (s *server) healthz(w http.ResponseWriter, r *http.Request) {
 
 	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
 	defer cancel()
-	if err := s.storage.Ping(ctx); err != nil {
+	if err := s.uploads.Ping(ctx); err != nil {
 		checks["s3"] = "down: " + err.Error()
 	} else {
 		checks["s3"] = "ok"

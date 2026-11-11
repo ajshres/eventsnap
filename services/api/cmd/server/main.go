@@ -9,7 +9,6 @@ import (
 
 	"eventsnap/api/internal/config"
 	"eventsnap/api/internal/httpapi"
-	"eventsnap/api/internal/uploads"
 )
 
 func main() {
@@ -20,7 +19,7 @@ func main() {
 	}
 	srv := &http.Server{
 		Addr:              ":" + port,
-		Handler:           httpapi.New(cfg, uploads.NewS3Storage(cfg.Uploads)),
+		Handler:           httpapi.NewFromConfig(cfg),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	log.Printf("api listening on :%s (env=%s)", port, cfg.AppEnv)

@@ -51,7 +51,7 @@ services/api/
 
 Endpoints today:
 - `GET /api/healthz`
-- the rest of the spec (`services/api/openapi.yaml`) is served once T-045/T-046 land
+- client routes (`/api/me`, `/api/events…`) behind auth (T-045); guest routes once T-046 lands; services built in `httpapi.NewFromConfig` on memory repos until T-047
 
 ## Local stack
 

@@ -128,6 +128,17 @@ func (s *Service) Create(ctx context.Context, p auth.Principal, in Input) (Event
 	if p.Role == auth.RoleAdmin {
 		maxActive = 0
 	}
+	// An omitted window opens 7 days before the event (or now, if that is past)
+	// and closes at the end of the plan's upload window after the event date.
+	if in.WindowStart.IsZero() {
+		in.WindowStart = in.EventDate.AddDate(0, 0, -7)
+		if now := s.now(); in.WindowStart.Before(now) {
+			in.WindowStart = now
+		}
+	}
+	if in.WindowEnd.IsZero() {
+		in.WindowEnd = in.EventDate.AddDate(0, 0, ents.WindowDays)
+	}
 	if err := validate(in, ents); err != nil {
 		return Event{}, err
 	}
