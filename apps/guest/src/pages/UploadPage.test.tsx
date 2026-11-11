@@ -116,8 +116,8 @@ function setup(opts: { photosLeft?: number; noSession?: boolean; queue?: ReturnT
     </AppProviders>,
   );
   const user = userEvent.setup({ applyAccept: false });
-  const pick = async (files: File[]) => {
-    await screen.findByText(i18n.t("upload.left", { count: opts.photosLeft ?? 8 }));
+  const pick = async (files: File[], shownBefore = opts.photosLeft ?? 8) => {
+    await screen.findAllByText(i18n.t("upload.left", { count: shownBefore }));
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;
     await user.upload(input, files);
   };
@@ -219,7 +219,7 @@ describe("guest upload page (G3, G4)", () => {
     const queue = fakeQueue();
     queue.allowance = { photosLeft: 5, videosLeft: 5 };
     const { pick, i18n } = setup({ queue });
-    await pick([jpeg("a.jpg")]);
+    await pick([jpeg("a.jpg")], 5);
     expect(await screen.findByText(i18n.t("upload.left", { count: 4 }))).toBeTruthy();
   });
 
