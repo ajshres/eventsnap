@@ -1,0 +1,67 @@
+.tile {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  border-radius: var(--es-radius-2);
+  background: var(--es-color-bg-subtle);
+}
+.tile[data-selected] {
+  box-shadow: inset 0 0 0 var(--es-border-width-thick) var(--es-color-border-brand);
+}
+.image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.tile[data-selected] .image {
+  opacity: 0.85;
+}
+.badge {
+  position: absolute;
+  left: var(--es-space-1-5);
+  bottom: var(--es-space-1-5);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--es-space-1);
+  padding: var(--es-space-0-5) var(--es-space-1-5);
+  border-radius: var(--es-radius-full);
+  background: var(--es-color-bg-scrim);
+  color: var(--es-color-text-on-brand);
+  font-size: var(--es-type-caption-size);
+}
+.play {
+  flex: none;
+}
+.check {
+  position: absolute;
+  top: var(--es-space-1-5);
+  right: var(--es-space-1-5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--es-space-6);
+  height: var(--es-space-6);
+  border: var(--es-border-width-thick) solid var(--es-color-bg-surface);
+  border-radius: var(--es-radius-full);
+  background: var(--es-color-bg-scrim);
+  color: transparent;
+}
+.tile[data-selected] .check {
+  background: var(--es-color-bg-brand);
+  color: var(--es-color-text-on-brand);
+}
+.checkbox {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: var(--es-size-control-md);
+  height: var(--es-size-control-md);
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.tile:has(.checkbox:focus-visible) {
+  outline: 3px solid var(--es-color-focus-ring);
+  outline-offset: -3px;
+}

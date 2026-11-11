@@ -1,0 +1,53 @@
+.root {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--es-space-4);
+}
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--es-space-3);
+}
+.filter {
+  min-width: calc(var(--es-space-16) * 3);
+}
+.actions {
+  display: flex;
+  gap: var(--es-space-2-5);
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--es-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cell {
+  min-width: 0;
+}
+.empty {
+  margin: 0;
+  padding: var(--es-space-8) 0;
+  text-align: center;
+  color: var(--es-color-text-muted);
+  font-size: var(--es-type-body-size);
+}
+@container (max-width: 720px) {
+  .grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@container (max-width: 480px) {
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@container (max-width: 320px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
