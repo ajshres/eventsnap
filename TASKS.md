@@ -1,14 +1,13 @@
 # Tasks
 
 Rules: permanent IDs (`T-NNN`, never reused), one line per task:
-`T-NNN [area] (size › verifier) what · reqs · seams · blocked by`. Sizes and the TDD, verify and retry loop are in root `CLAUDE.md`. Tasks under "Later" are split and sized before work starts. A task moves to Done only after its tests, type check and build pass and its verifier says `pass`. Keep the last 20 Done; move older ones to `docs/archive/tasks/done-YYYY-MM.md`. Run logs: `docs/runs/T-NNN.md`. Next ID: **T-094**.
+`T-NNN [area] (size › verifier) what · reqs · seams · blocked by`. Sizes and the TDD, verify and retry loop are in root `CLAUDE.md`. Tasks under "Later" are split and sized before work starts. A task moves to Done only after its tests, type check and build pass and its verifier says `pass`. Keep the last 20 Done; move older ones to `docs/archive/tasks/done-YYYY-MM.md`. Run logs: `docs/runs/T-NNN.md`. Next ID: **T-096**.
 
 Areas: `[ds]` design system · `[client]` · `[guest]` · `[api]` · `[api-client]` · `[infra]` · `[docs]`
 Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: ADR 0011.
 
 ## In progress
 
-- T-043 [api] (sonnet › sonnet) `uploads.Complete`: re-check size and limits, check the file type from its first bytes, update event and session counters exactly once, delete oversized files · FR-G8, BR-11, SEC-3 · seams: `uploads.Service.Complete`, fake storage · blocked by T-042
 - T-058 [ds] (sonnet › sonnet) `ConfirmDialog` with typed confirmation · FR-C8
 - T-024 [ds] (sonnet › sonnet) `QrCode` (SVG, error correction Q, quiet zone ≥4, black on white, accent frame only) and `CopyField` · QR-2, C4, FR-C6
 
@@ -22,10 +21,11 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 ### Wave 0: foundations (no dependencies)
 
 ### Wave 1: API modules
-- T-044 [api] (sonnet › sonnet) MongoDB adapters for the accounts, events, guests and uploads repos, with the data-model indexes; contract tests run against memory always and MongoDB when `MONGO_TEST_URI` is set; tenant and user creation is insert-if-absent so concurrent first sign-ins can't duplicate or overwrite (T-037 verifier note); event creation enforces maxEvents atomically, not count-then-insert (T-038 verifier note) · TR-6, MT-2 · ADR 0013 · blocked by T-043
+- T-044 [api] (sonnet › sonnet) Repository contract suites and atomic operations: one exported contract suite per port (`accounts`, `events`, `guests`, `uploads`) run against the memory adapters; tenant and user insert-if-absent (T-037 note); event insert enforces maxEvents atomically (T-038 note); upload pending→ready is a conditional transition and counts and storage are added only when it matched (T-043 note); `guests.Counter` adapter for `uploads` · TR-6, MT-2, BR-1, BR-2, BR-4, BR-6 · ADR 0013 · seams: each module's `Repo` port; contract suites `RunRepoContract(t, newRepo)` · blocked by T-043
+- T-094 [api] (sonnet › sonnet) MongoDB adapters for the four repo ports with the data-model indexes, passing the T-044 contract suites when `MONGO_TEST_URI` is set · TR-6, MT-2, MT-6 · ADR 0013 · seams: the contract suites · blocked by T-044, T-016 (Docker) to run live
 - T-045 [api] (sonnet › sonnet) `httpapi` client routes (`/api/me`, `/api/events…`) behind auth middleware; JSON errors with PRD codes, matching the spec · SEC-6 · seams: `httptest` against `httpapi.New` with memory adapters · blocked by T-010, T-039
 - T-046 [api] (sonnet › sonnet) `httpapi` guest routes (`/api/public/events/{slug}…`) with the device-token header · FR-G1 to FR-G8 · seams: `httptest` · blocked by T-043, T-045
-- T-047 [api] (sonnet › sonnet) Composition: `cmd/server` and `cmd/lambda` wire MongoDB, S3 and dev auth by `APP_ENV`; remove `/api/dev/*`; `scripts/smoke.mjs` runs the full flow (dev client creates an event, a guest uploads) · seams: `config.Load` test; smoke · blocked by T-044, T-046
+- T-047 [api] (sonnet › sonnet) Composition: `cmd/server` and `cmd/lambda` wire MongoDB, S3 and dev auth by `APP_ENV`; remove `/api/dev/*`; `scripts/smoke.mjs` runs the full flow (dev client creates an event, a guest uploads) · seams: `config.Load` test; smoke · blocked by T-094, T-046
 - T-048 [api] (sonnet › sonnet) Isolation test over HTTP: `dev-client-2` cannot read, list, change or sign uploads for `dev-client`'s event · MT-9, SEC-6 · seams: `httptest` · blocked by T-046
 
 ### Wave 1: API client
@@ -41,7 +41,7 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 - T-064 [client] (haiku › sonnet) Account page: plan limits and sign out · FR-C10 (delete account later) · blocked by T-060
 
 ### Wave 2: guest app
-- T-065 [guest] (sonnet › sonnet) React Router, TanStack Query, API client, device token; landing at `/e/:slug` with picture or accent, welcome message, optional name · G1, FR-G1, FR-G2 · blocked by T-011, T-036 · replaces T-008, T-009 for guest
+- T-065 [guest] (sonnet › sonnet) React Router, TanStack Query, API client, device token; landing at `/e/:slug` with picture or accent, welcome message, optional name · G1, FR-G1, FR-G2 · blocked by T-011, T-036; hero visuals by T-095 · replaces T-008, T-009 for guest
 - T-066 [guest] (sonnet › sonnet) PIN screen with the lockout message · G2, FR-G3 · blocked by T-065, T-051
 - T-068 [guest] (sonnet › sonnet) Pick files and Uploading screens on the queue; refuse files over the limit with the limit shown; failed-by-limit items get a Remove action that deletes their stored file (T-067 verifier note) · G3, G4, FR-G4, FR-G6, BR-12 · blocked by T-067, T-055, T-056
 - T-069 [guest] (sonnet › sonnet) Thank-you (Upload more while allowance remains), limit reached, closed, not open, full, expired, offline · G5, G6, G7, FR-G9, FR-G10 · blocked by T-065, T-057
@@ -90,6 +90,7 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 - T-029 [ds] Accessibility pass in Storybook (a11y addon set to error) across all stories
 - T-021 [client][guest] Delete the stale npm `package-lock.json` files
 - T-091 [infra] AWS: CDK stages, CloudFront, S3 lifecycle, SES, budgets · TR-3, TR-11, TR-13, TR-15
+- T-095 [ds] (sonnet › sonnet) `EventHero` organism: cover image or accent-colour fill, event name, date line and welcome message, as in G1 · G1 (`guest-landing`), FR-G1 · seams: props `name`, `dateLabel`, `welcome?`, `coverUrl?`, `accentColor`, `coverAlt`; what the user sees · blocked by none
 - T-093 [ds] (sonnet › sonnet) `AuthLayout` template: two-panel sign-in layout with the brand panel (teal, wordmark, tagline) and a content slot, stacking on narrow screens · C1 (`client-sign-in`), FR-C1 · seams: props `brand` (ReactNode text), `children`; what the user sees · blocked by none (T-060 uses a single column until then)
 
 ## Done
@@ -128,3 +129,4 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 - T-056 [ds] (sonnet › sonnet) `UploadRow` with progress, done, failed and Retry states · G4, FR-G7 · replaces part of T-019 · 157 ds tests, build, app typechecks pass; verifier sonnet: pass on attempt 2
 - T-042 [api] (sonnet › sonnet) `uploads.Begin` with a storage port (S3 adapter + fake): per-guest photo and video counts, size per kind, event storage cap, upload window, content-type allowlist, key layout, ticket ≤15 minutes · BR-2 to BR-6, BR-8, BR-10, BR-11, SEC-2, SEC-3, MT-3, TR-17 · seams: `uploads.Service.Begin`, fake storage · blocked by T-041 · tests, vet, race, build pass; S3 adapter not run live (no Docker); verifier sonnet: pass
 - T-060 [client] (sonnet › sonnet) React Router, TanStack Query and the API client; `/sign-in` with "Sign in as admin" / "Sign in as client" in dev builds (provider buttons otherwise); route guard; sign out · FR-C1, ADR 0012 · seams: rendered routes with a mocked API client · blocked by T-011, T-035, T-054 · replaces T-008, T-009 for client · 10 client tests, typecheck, build, lint pass; prod bundle has no dev tokens; verifier sonnet: pass on attempt 2
+- T-043 [api] (sonnet › sonnet) `uploads.Complete`: re-check size and limits, check the file type from its first bytes, update event and session counters exactly once, delete oversized files · FR-G8, BR-11, SEC-3 · seams: `uploads.Service.Complete`, fake storage · blocked by T-042 · tests, vet, race, build pass; verifier sonnet: pass (atomic ready transition → T-044)

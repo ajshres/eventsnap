@@ -94,3 +94,15 @@ func (r *memoryRepo) BySlug(_ context.Context, slug string) (Event, error) {
 	}
 	return Event{}, notFound()
 }
+
+func (r *memoryRepo) AddStorage(_ context.Context, tenantID, id string, delta int64) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for i, x := range r.events {
+		if x.ID == id && x.TenantID == tenantID {
+			r.events[i].StorageBytes += delta
+			return nil
+		}
+	}
+	return notFound()
+}

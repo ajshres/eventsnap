@@ -82,6 +82,16 @@ type Entitlements interface {
 	Entitlements(ctx context.Context, tenantID string) (accounts.Entitlements, error)
 }
 
+// Counter bumps a guest's used photo or video count.
+type Counter interface {
+	IncrementCounts(ctx context.Context, eventID, deviceToken string, kind Kind) error
+}
+
+// EventStorage adds to an event's stored bytes.
+type EventStorage interface {
+	AddStorage(ctx context.Context, tenantID, eventID string, delta int64) error
+}
+
 // BeginInput is what a guest declares before uploading.
 type BeginInput struct {
 	Kind        Kind
@@ -106,13 +116,15 @@ type Service struct {
 	events  Events
 	guests  Guests
 	ents    Entitlements
+	counter Counter
+	estore  EventStorage
 	now     func() time.Time
 	newID   func() string
 }
 
 // New builds a Service.
-func New(storage Storage, repo Repo, ev Events, g Guests, ents Entitlements, now func() time.Time, newID func() string) *Service {
-	return &Service{storage: storage, repo: repo, events: ev, guests: g, ents: ents, now: now, newID: newID}
+func New(storage Storage, repo Repo, ev Events, g Guests, ents Entitlements, counter Counter, estore EventStorage, now func() time.Time, newID func() string) *Service {
+	return &Service{storage: storage, repo: repo, events: ev, guests: g, ents: ents, counter: counter, estore: estore, now: now, newID: newID}
 }
 
 // Ping reports whether object storage is reachable.
@@ -124,18 +136,8 @@ func (s *Service) Begin(ctx context.Context, slug, deviceToken string, in BeginI
 	if err != nil {
 		return Ticket{}, err
 	}
-	switch s.events.GuestStatus(ev) {
-	case events.PublicOpen:
-	case events.PublicNotOpen:
-		return Ticket{}, apperr.New(apperr.WindowNotOpen, "uploads have not opened yet")
-	case events.PublicClosed:
-		return Ticket{}, apperr.New(apperr.WindowClosed, "uploads are closed")
-	case events.PublicExpired:
-		return Ticket{}, apperr.New(apperr.EventExpired, "this event has expired")
-	case events.PublicDisabled:
-		return Ticket{}, apperr.New(apperr.EventDisabled, "this event is disabled")
-	default:
-		return Ticket{}, apperr.New(apperr.EventReplaced, "this event link has been replaced")
+	if err := statusError(s.events.GuestStatus(ev)); err != nil {
+		return Ticket{}, err
 	}
 
 	ents, err := s.ents.Entitlements(ctx, ev.TenantID)
@@ -193,4 +195,97 @@ func (s *Service) Begin(ctx context.Context, slug, deviceToken string, in BeginI
 		return Ticket{}, err
 	}
 	return Ticket{UploadID: id, URL: p.URL, Fields: p.Fields, ExpiresAt: s.now().Add(ticketTTL), MaxBytes: maxBytes}, nil
+}
+
+func statusError(st events.PublicStatus) error {
+	switch st {
+	case events.PublicOpen:
+		return nil
+	case events.PublicNotOpen:
+		return apperr.New(apperr.WindowNotOpen, "uploads have not opened yet")
+	case events.PublicClosed:
+		return apperr.New(apperr.WindowClosed, "uploads are closed")
+	case events.PublicExpired:
+		return apperr.New(apperr.EventExpired, "this event has expired")
+	case events.PublicDisabled:
+		return apperr.New(apperr.EventDisabled, "this event is disabled")
+	default:
+		return apperr.New(apperr.EventReplaced, "this event link has been replaced")
+	}
+}
+
+// Complete checks the uploaded object and marks the upload ready. It is safe to call twice.
+func (s *Service) Complete(ctx context.Context, slug, deviceToken, uploadID string) (Upload, error) {
+	ev, err := s.events.Resolve(ctx, slug)
+	if err != nil {
+		return Upload{}, err
+	}
+	up, err := s.repo.Get(ctx, ev.ID, uploadID)
+	if err != nil {
+		return Upload{}, err
+	}
+	if up.DeviceToken != deviceToken || up.Status == StatusDeleted {
+		return Upload{}, apperr.New(apperr.NotFound, "upload not found")
+	}
+	if up.Status == StatusReady {
+		return up, nil
+	}
+
+	st := s.events.GuestStatus(ev)
+	if st == events.PublicClosed && !s.now().After(up.CreatedAt.Add(ticketTTL)) {
+		st = events.PublicOpen // grace: the ticket is still valid
+	}
+	if err := statusError(st); err != nil {
+		return Upload{}, err
+	}
+
+	obj, err := s.storage.Head(ctx, up.Key)
+	if err != nil {
+		return Upload{}, err
+	}
+	ents, err := s.ents.Entitlements(ctx, ev.TenantID)
+	if err != nil {
+		return Upload{}, err
+	}
+	maxBytes := int64(ents.PhotoMaxMB) * mib
+	if up.Kind == KindVideo {
+		maxBytes = int64(ents.VideoMaxMB) * mib
+	}
+	if obj.Size > maxBytes || obj.Size > up.DeclaredBytes {
+		return Upload{}, s.reject(ctx, up, apperr.FileTooLarge, "this file is too large")
+	}
+	head, err := s.storage.ReadHead(ctx, up.Key, 16)
+	if err != nil {
+		return Upload{}, err
+	}
+	if !matchesType(up.ContentType, head) {
+		return Upload{}, s.reject(ctx, up, apperr.FileTypeNotAllowed, "this file is not the type it claims to be")
+	}
+	if ev.StorageBytes+obj.Size > int64(ents.EventCapGB)*gib {
+		return Upload{}, s.reject(ctx, up, apperr.EventFull, "this event has run out of storage")
+	}
+
+	up.Status, up.SizeBytes = StatusReady, obj.Size
+	if err := s.repo.Update(ctx, up); err != nil {
+		return Upload{}, err
+	}
+	if err := s.counter.IncrementCounts(ctx, ev.ID, deviceToken, up.Kind); err != nil {
+		return Upload{}, err
+	}
+	if err := s.estore.AddStorage(ctx, ev.TenantID, ev.ID, obj.Size); err != nil {
+		return Upload{}, err
+	}
+	return up, nil
+}
+
+// reject deletes the object, marks the upload deleted and returns the apperr.
+func (s *Service) reject(ctx context.Context, up Upload, code apperr.Code, msg string) error {
+	if err := s.storage.Delete(ctx, up.Key); err != nil {
+		return err
+	}
+	up.Status = StatusDeleted
+	if err := s.repo.Update(ctx, up); err != nil {
+		return err
+	}
+	return apperr.New(code, msg)
 }

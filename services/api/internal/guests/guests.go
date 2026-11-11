@@ -205,3 +205,8 @@ func newID() (string, error) {
 	}
 	return hex.EncodeToString(b), nil
 }
+
+// IncrementCounts adds to a guest's used photo and video counts. No test covers it yet (T-043 composition).
+func (s *Service) IncrementCounts(ctx context.Context, eventID, deviceToken string, photos, videos int) error {
+	return s.repo.IncrementCounts(ctx, eventID, deviceToken, photos, videos)
+}

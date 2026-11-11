@@ -87,6 +87,8 @@ type Repo interface {
 	Update(ctx context.Context, e Event) error
 	CountActive(ctx context.Context, tenantID string) (int, error)
 	BySlug(ctx context.Context, slug string) (Event, error)
+	// AddStorage atomically adds delta to the event's StorageBytes.
+	AddStorage(ctx context.Context, tenantID, id string, delta int64) error
 }
 
 // Tenants looks up a tenant's limits and compression mode.
@@ -219,4 +221,9 @@ func newID() string {
 	b := make([]byte, 16)
 	_, _ = rand.Read(b)
 	return hex.EncodeToString(b)
+}
+
+// AddStorage adds delta bytes to an event's stored total. No test covers it yet (T-043 composition).
+func (s *Service) AddStorage(ctx context.Context, tenantID, eventID string, delta int64) error {
+	return s.repo.AddStorage(ctx, tenantID, eventID, delta)
 }
