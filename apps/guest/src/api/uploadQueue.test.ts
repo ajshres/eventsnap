@@ -338,4 +338,28 @@ describe("uploadQueue", () => {
     expect(item.status).toBe("done");
     expect(item.attempts).toBe(3);
   });
+
+  it("remove drops a failed item and deletes its stored file, but ignores an uploading item", async () => {
+    const persistence = fakePersistence();
+    const api = fakeApi({ beginErrors: [{ status: 422, code: "guest_photo_limit", message: "limit" }] });
+    const { queue } = build({ api, persistence, storage: fakeStorage({ hangFirst: true }) });
+    const idle = untilIdle(queue);
+    await queue.add([file("a.jpg")]);
+    const [failed] = await idle;
+    expect(failed.status).toBe("failed");
+
+    queue.remove(failed.id);
+    expect(queue.items()).toEqual([]);
+    expect(persistence.deleted).toContain(failed.id);
+
+    // second queue: the item hangs while uploading, remove must do nothing
+    const p2 = fakePersistence();
+    const second = build({ persistence: p2, storage: fakeStorage({ hangFirst: true }) });
+    await second.queue.add([file("b.jpg")]);
+    await untilStatus(second.queue, "uploading");
+    const id = second.queue.items()[0].id;
+    second.queue.remove(id);
+    expect(second.queue.items().map((i) => i.id)).toEqual([id]);
+    expect(p2.deleted).not.toContain(id);
+  });
 });

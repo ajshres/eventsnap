@@ -1,14 +1,14 @@
 # Tasks
 
 Rules: permanent IDs (`T-NNN`, never reused), one line per task:
-`T-NNN [area] (size › verifier) what · reqs · seams · blocked by`. Sizes and the TDD, verify and retry loop are in root `CLAUDE.md`. Tasks under "Later" are split and sized before work starts. A task moves to Done only after its tests, type check and build pass and its verifier says `pass`. Keep the last 20 Done; move older ones to `docs/archive/tasks/done-YYYY-MM.md`. Run logs: `docs/runs/T-NNN.md`. Next ID: **T-102**.
+`T-NNN [area] (size › verifier) what · reqs · seams · blocked by`. Sizes and the TDD, verify and retry loop are in root `CLAUDE.md`. Tasks under "Later" are split and sized before work starts. A task moves to Done only after its tests, type check and build pass and its verifier says `pass`. Keep the last 20 Done; move older ones to `docs/archive/tasks/done-YYYY-MM.md`. Run logs: `docs/runs/T-NNN.md`. Next ID: **T-103**.
 
 Areas: `[ds]` design system · `[client]` · `[guest]` · `[api]` · `[api-client]` · `[infra]` · `[docs]`
 Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: ADR 0011.
 
 ## In progress
 
-- T-068 [guest] (sonnet › sonnet) Pick files and Uploading screens on the queue; refuse files over the limit with the limit shown; failed-by-limit items get a Remove action that deletes their stored file (T-067 verifier note) · G3, G4, FR-G4, FR-G6, BR-12 · blocked by T-067, T-055, T-056
+- T-068 [guest] (sonnet › sonnet) Pick files and Uploading screens on the queue; refuse files over the limit with the limit shown; failed-by-limit items get a Remove action that deletes their stored file (T-067 verifier note) · G3, G4, FR-G4, FR-G6, BR-12 · blocked by T-067, T-055, T-056, T-101, T-102
 - T-100 [client] (haiku › sonnet) Wire T-098 and T-099 into the client: UsageMeter `label` from `dashboard.eventsUsed`, `LinkProvider` with React Router's `Link` in `AppProviders`; dashboard grid fixed at 2 columns as in the mockup; `formatBytes` switches to GB at 1000 MB so it never shows "1,024.0 MB" (T-061 verifier notes) · C2, FR-C3 · seams: Dashboard tests · blocked by T-098, T-099, T-061
 - T-045 [api] (sonnet › sonnet) `httpapi` client routes (`/api/me`, `/api/events…`) behind auth middleware; JSON errors with PRD codes, matching the spec · SEC-6 · seams: `httptest` against `httpapi.New` with memory adapters · blocked by T-010, T-039
 
@@ -135,4 +135,5 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 - T-096 [guest] (haiku › sonnet) Put `EventHero` on the landing page (cover or accent, name, date, welcome) in place of the plain heading · G1, FR-G1 · seams: Landing tests (heading level 1, welcome text) · blocked by T-095 · 41 guest tests, typecheck, lint pass; verified by opus: pass
 - T-098 [ds] (haiku › sonnet) `UsageMeter`: the visible text comes from a `label` prop (apps pass translated "1 of 2 events used") instead of hard-coded English · FR-C3, ADR 0007 · seams: props, what the user sees · blocked by none · 186 ds tests, build, app checks pass; verifier sonnet: pass
 - T-099 [ds] (sonnet › sonnet) `LinkProvider`: apps register their router link once; every design-system part with an `href` (EventCard, EmptySlotCard, AppHeader nav) renders through it, so clicks navigate without a reload; default is a plain `<a>` · FR-C3 · seams: `<LinkProvider component={...}>`, what the user sees (link role, href) and that the provided component receives href and children · blocked by none · LinkProvider; verifier sonnet: pass (AppHeader has no links yet)
+- T-102 [ds] (haiku › sonnet) `UploadRow`: optional `onRemove` + `removeLabel` shows a Remove button (secondary, 44px) in the failed state, alongside or instead of Retry · G4, FR-G7, BR-12 · seams: props, what the user sees · blocked by none
 - T-101 [api] (haiku › sonnet) Spec: `GET /api/public/events/{slug}/session` returns the device's existing GuestSession (allowance) without re-checking the PIN, 403 `forbidden` when the device has none; regenerate `@eventsnap/api-client` · G3, FR-G4 · check: `openapi_test.go`, `pnpm --filter @eventsnap/api-client generate`, `pnpm typecheck` · blocked by none (served by T-046) · go test, generate, typecheck pass; reviewed by opus

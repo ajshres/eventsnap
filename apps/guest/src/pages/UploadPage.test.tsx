@@ -1,0 +1,216 @@
+import { describe, expect, it, vi } from "vitest";
+import { act, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { QueryClient } from "@tanstack/react-query";
+import { RouterProvider } from "react-router";
+import { createI18n } from "../i18n";
+import { getDeviceToken } from "../device";
+import { makeApiClient } from "../api/client";
+import { AppProviders } from "../app/AppProviders";
+import { createAppRouter } from "../app/routes";
+import { UploadQueueProvider } from "../api/queueAdapter";
+import type { QueueItem } from "../api/uploadQueue";
+
+function fakeStorage(): Storage {
+  const data = new Map<string, string>();
+  return {
+    get length() {
+      return data.size;
+    },
+    clear: () => data.clear(),
+    getItem: (k: string) => data.get(k) ?? null,
+    key: (i: number) => [...data.keys()][i] ?? null,
+    removeItem: (k: string) => void data.delete(k),
+    setItem: (k: string, v: string) => void data.set(k, v),
+  };
+}
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+
+const publicEvent = {
+  slug: "asha-wedding",
+  name: "Asha and Ravi's Wedding",
+  type: "wedding",
+  eventDate: "2026-12-12",
+  welcomeMessage: "Share your favourite moments with us!",
+  accentColor: "#C2410C",
+  status: "open",
+  pinRequired: false,
+  compression: "standard",
+  limits: { photosPerGuest: 20, videosPerGuest: 5, photoMaxMb: 15, videoMaxMb: 50 },
+};
+
+// A controllable queue the test can push states into.
+function fakeQueue(initial: QueueItem[] = []) {
+  let items = initial;
+  const listeners = new Set<(i: QueueItem[]) => void>();
+  const set = (next: QueueItem[]) => {
+    items = next;
+    listeners.forEach((l) => l(items));
+  };
+  return {
+    set,
+    add: vi.fn(async (files: File[]) => {
+      set([
+        ...items,
+        ...files.map((f, n) => ({
+          id: `q-${items.length + n}`,
+          name: f.name,
+          kind: (f.type.startsWith("video/") ? "video" : "photo") as "photo" | "video",
+          size: f.size,
+          contentType: f.type,
+          status: "queued" as const,
+          progress: 0,
+          attempts: 0,
+        })),
+      ]);
+    }),
+    retry: vi.fn(),
+    remove: vi.fn(),
+    restore: vi.fn(async () => {}),
+    subscribe: (l: (i: QueueItem[]) => void) => {
+      listeners.add(l);
+      return () => void listeners.delete(l);
+    },
+    items: () => items,
+  };
+}
+
+const item = (over: Partial<QueueItem>): QueueItem => ({
+  id: "i1",
+  name: "a.jpg",
+  kind: "photo",
+  size: 10,
+  contentType: "image/jpeg",
+  status: "queued",
+  progress: 0,
+  attempts: 0,
+  ...over,
+});
+
+function setup(opts: { photosLeft?: number; noSession?: boolean; queue?: ReturnType<typeof fakeQueue> } = {}) {
+  const queue = opts.queue ?? fakeQueue();
+  const fakeFetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const req = new Request(input, init);
+    const path = new URL(req.url, "http://localhost").pathname;
+    if (path.endsWith("/session")) {
+      if (opts.noSession) return json({ code: "session_required", message: "no" }, 403);
+      return json({ allowance: { photosLeft: opts.photosLeft ?? 8, videosLeft: 5 } });
+    }
+    return json(publicEvent);
+  }) as typeof fetch;
+  const i18n = createI18n("en");
+  const storage = fakeStorage();
+  const router = createAppRouter({ initialEntries: ["/e/asha-wedding/upload"] });
+  render(
+    <AppProviders
+      apiClient={makeApiClient(() => getDeviceToken(storage), fakeFetch)}
+      queryClient={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      i18n={i18n}
+    >
+      <UploadQueueProvider queue={queue as never}>
+        <RouterProvider router={router} />
+      </UploadQueueProvider>
+    </AppProviders>,
+  );
+  const user = userEvent.setup({ applyAccept: false });
+  const pick = async (files: File[]) => {
+    await screen.findByText(i18n.t("upload.left", { count: opts.photosLeft ?? 8 }));
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    await user.upload(input, files);
+  };
+  return { queue, i18n, router, user, pick };
+}
+
+const MB = 1024 * 1024;
+function jpeg(name: string, bytes = 1000) {
+  const f = new File(["x"], name, { type: "image/jpeg" });
+  Object.defineProperty(f, "size", { value: bytes });
+  return f;
+}
+
+describe("guest upload page (G3, G4)", () => {
+  it("shows the photo and video counters from the allowance and limits", async () => {
+    const { i18n } = setup();
+    expect(await screen.findByText(i18n.t("upload.left", { count: 8 }))).toBeTruthy();
+    expect(screen.getByText(i18n.t("upload.ofPhotos", { total: 20 }))).toBeTruthy();
+    expect(screen.getByText(i18n.t("upload.left", { count: 5 }))).toBeTruthy();
+    expect(screen.getByText(i18n.t("upload.ofVideos", { total: 5 }))).toBeTruthy();
+  });
+
+  it("queues two small JPEGs and drops the photos counter to 6", async () => {
+    const { queue, pick, i18n } = setup();
+    const a = jpeg("a.jpg");
+    const b = jpeg("b.jpg");
+    await pick([a, b]);
+    expect(queue.add).toHaveBeenCalledTimes(1);
+    expect(queue.add.mock.calls[0][0]).toEqual([a, b]);
+    expect(await screen.findByText(i18n.t("upload.left", { count: 6 }))).toBeTruthy();
+  });
+
+  it("refuses an oversize JPEG and a PDF without queueing them", async () => {
+    const { queue, pick, i18n } = setup();
+    const big = jpeg("big.jpg", 16 * MB);
+    const pdf = new File(["x"], "doc.pdf", { type: "application/pdf" });
+    await pick([big, pdf]);
+    expect(await screen.findByText(i18n.t("upload.refusedSize", { name: "big.jpg", limit: 15 }))).toBeTruthy();
+    expect(screen.getByText(i18n.t("upload.refusedType", { name: "doc.pdf" }))).toBeTruthy();
+    expect(queue.add).not.toHaveBeenCalled();
+  });
+
+  it("queues only what the allowance allows and refuses the rest", async () => {
+    const { queue, pick, i18n } = setup({ photosLeft: 1 });
+    const files = [jpeg("a.jpg"), jpeg("b.jpg"), jpeg("c.jpg")];
+    await pick(files);
+    expect(queue.add.mock.calls[0][0]).toEqual([files[0]]);
+    const refusals = await screen.findAllByText(i18n.t("upload.refusedCount", { name: "b.jpg" }));
+    expect(refusals.length).toBeGreaterThan(0);
+    expect(screen.getByText(i18n.t("upload.refusedCount", { name: "c.jpg" }))).toBeTruthy();
+  });
+
+  it("renders a row per queue item in each state, with Retry and Remove actions", async () => {
+    const queue = fakeQueue();
+    const { i18n, user } = setup({ queue });
+    await screen.findByText(i18n.t("upload.left", { count: 8 }));
+    act(() =>
+      queue.set([
+        item({ id: "u", name: "up.jpg", status: "uploading", progress: 0.4 }),
+        item({ id: "d", name: "done.jpg", status: "done", progress: 1 }),
+        item({ id: "r", name: "retry.jpg", status: "failed", error: { code: "upload_failed", message: "x" } }),
+        item({ id: "l", name: "limit.jpg", status: "failed", error: { code: "guest_photo_limit", message: "x" } }),
+      ]),
+    );
+    expect(await screen.findByRole("progressbar")).toBeTruthy();
+    expect(screen.getByText(i18n.t("upload.status.done"))).toBeTruthy();
+
+    const retryBtns = screen.getAllByRole("button", { name: i18n.t("upload.retry") });
+    expect(retryBtns).toHaveLength(1);
+    await user.click(retryBtns[0]);
+    expect(queue.retry).toHaveBeenCalledWith("r");
+
+    await user.click(screen.getByRole("button", { name: i18n.t("upload.remove") }));
+    expect(queue.remove).toHaveBeenCalledWith("l");
+  });
+
+  it("shows Finish only when something is done and nothing is queued or uploading, then goes to thanks", async () => {
+    const queue = fakeQueue();
+    const { i18n, user, router } = setup({ queue });
+    await screen.findByText(i18n.t("upload.left", { count: 8 }));
+    const finish = () => screen.queryByRole("button", { name: i18n.t("upload.finish") });
+
+    expect(finish()).toBeNull();
+    act(() => queue.set([item({ id: "d", status: "done" }), item({ id: "q", status: "queued" })]));
+    expect(finish()).toBeNull();
+    act(() => queue.set([item({ id: "d", status: "done" }), item({ id: "u", status: "uploading" })]));
+    expect(finish()).toBeNull();
+    act(() => queue.set([item({ id: "d", status: "done" })]));
+    await user.click(await screen.findByRole("button", { name: i18n.t("upload.finish") }));
+    expect(router.state.location.pathname).toBe("/e/asha-wedding/thanks");
+  });
+
+  it("redirects to the landing page when there is no guest session (403)", async () => {
+    setup({ noSession: true });
+    expect(await screen.findByRole("button", { name: "Start" })).toBeTruthy();
+  });
+});
