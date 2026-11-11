@@ -1,7 +1,7 @@
 # Tasks
 
 Rules: permanent IDs (`T-NNN`, never reused), one line per task:
-`T-NNN [area] (size › verifier) what · reqs · seams · blocked by`. Sizes and the TDD, verify and retry loop are in root `CLAUDE.md`. Tasks under "Later" are split and sized before work starts. A task moves to Done only after its tests, type check and build pass and its verifier says `pass`. Keep the last 20 Done; move older ones to `docs/archive/tasks/done-YYYY-MM.md`. Run logs: `docs/runs/T-NNN.md`. Next ID: **T-104**.
+`T-NNN [area] (size › verifier) what · reqs · seams · blocked by`. Sizes and the TDD, verify and retry loop are in root `CLAUDE.md`. Tasks under "Later" are split and sized before work starts. A task moves to Done only after its tests, type check and build pass and its verifier says `pass`. Keep the last 20 Done; move older ones to `docs/archive/tasks/done-YYYY-MM.md`. Run logs: `docs/runs/T-NNN.md`. Next ID: **T-105**.
 
 Areas: `[ds]` design system · `[client]` · `[guest]` · `[api]` · `[api-client]` · `[infra]` · `[docs]`
 Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: ADR 0011.
@@ -9,8 +9,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 ## In progress
 
 - T-046 [api] (sonnet › sonnet) `httpapi` guest routes (`/api/public/events/{slug}…`) with the device-token header, including GET …/session (T-101) via `guests.Allowance` · FR-G1 to FR-G8 · seams: `httptest` · blocked by T-043, T-045
-- T-052 [ds] (sonnet › sonnet) `ColorSwatchPicker` (accent colour) · C3, FR-C4
-- T-103 [ds] (haiku › sonnet) `TextLink` atom: inline and nav-style text links in brand colour with focus ring, rendering through `LinkProvider`; the client header's Account link and later nav use it · FR-C10, FR-G12 · seams: props `href`, `children`, `variant?: "inline"|"nav"`; link role · blocked by none
 - T-068 [guest] (sonnet › sonnet) Pick files and Uploading screens on the queue; refuse files over the limit with the limit shown; failed-by-limit items get a Remove action that deletes their stored file (T-067 verifier note) · G3, G4, FR-G4, FR-G6, BR-12 · blocked by T-067, T-055, T-056, T-101, T-102
 
 ## Blocked
@@ -138,3 +136,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 - T-102 [ds] (haiku › sonnet) `UploadRow`: optional `onRemove` + `removeLabel` shows a Remove button (secondary, 44px) in the failed state, alongside or instead of Retry · G4, FR-G7, BR-12 · seams: props, what the user sees · blocked by none · 190 ds tests, build pass; opus review fail (dead Retry) → attempt 2 pass
 - T-064 [client] (haiku › sonnet) Account page: plan limits and sign out · FR-C10 (delete account later) · blocked by T-060 · 22 client tests, typecheck, build, lint pass; verified by opus: pass (header link unstyled → T-103)
 - T-045 [api] (sonnet › sonnet) `httpapi` client routes (`/api/me`, `/api/events…`) behind auth middleware; JSON errors with PRD codes, matching the spec · SEC-6 · seams: `httptest` against `httpapi.New` with memory adapters · blocked by T-010, T-039 · race, vet, build pass; spec-validated responses; verifier sonnet fail (window default, accent) → pass on attempt 2
+- T-052 [ds] (sonnet › sonnet) `ColorSwatchPicker` (accent colour) · C3, FR-C4 · 197 ds tests, build pass; verifier sonnet: pass
+- T-104 [client] (haiku › sonnet) Header Account link uses `TextLink` (nav variant); `RouterLink` type lists `data-variant` · FR-C10 · seams: Account test (link role, navigates) · blocked by T-103
+- T-103 [ds] (haiku › sonnet) `TextLink` atom: inline and nav-style text links in brand colour with focus ring, rendering through `LinkProvider`; the client header's Account link and later nav use it · FR-C10, FR-G12 · seams: props `href`, `children`, `variant?: "inline"|"nav"`; link role · blocked by none · TextLink; verifier sonnet: pass

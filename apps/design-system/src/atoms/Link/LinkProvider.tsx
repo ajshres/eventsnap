@@ -7,6 +7,7 @@ export type LinkComponentProps = {
   "aria-label"?: string;
   style?: CSSProperties;
   "data-status"?: string;
+  "data-variant"?: string;
 };
 
 export type LinkComponent = ComponentType<LinkComponentProps>;
