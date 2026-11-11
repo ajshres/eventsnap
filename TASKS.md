@@ -8,6 +8,7 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 
 ## In progress
 
+- T-095 [ds] (sonnet › sonnet) `EventHero` organism: cover image or accent-colour fill, event name, date line and welcome message, as in G1 · G1 (`guest-landing`), FR-G1 · seams: props `name`, `dateLabel`, `welcome?`, `coverUrl?`, `accentColor`, `coverAlt`; what the user sees · blocked by none
 - T-044 [api] (sonnet › sonnet) Repository contract suites and atomic operations: one exported contract suite per port (`accounts`, `events`, `guests`, `uploads`) run against the memory adapters; tenant and user insert-if-absent (T-037 note); event insert enforces maxEvents atomically (T-038 note); upload pending→ready is a conditional transition and counts and storage are added only when it matched (T-043 note); `guests.Counter` adapter for `uploads` · TR-6, MT-2, BR-1, BR-2, BR-4, BR-6 · ADR 0013 · seams: each module's `Repo` port; contract suites `RunRepoContract(t, newRepo)` · blocked by T-043
 - T-065 [guest] (sonnet › sonnet) React Router, TanStack Query, API client, device token; landing at `/e/:slug` with picture or accent, welcome message, optional name · G1, FR-G1, FR-G2 · blocked by T-011, T-036; hero visuals by T-095 · replaces T-008, T-009 for guest
 
@@ -88,7 +89,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 - T-029 [ds] Accessibility pass in Storybook (a11y addon set to error) across all stories
 - T-021 [client][guest] Delete the stale npm `package-lock.json` files
 - T-091 [infra] AWS: CDK stages, CloudFront, S3 lifecycle, SES, budgets · TR-3, TR-11, TR-13, TR-15
-- T-095 [ds] (sonnet › sonnet) `EventHero` organism: cover image or accent-colour fill, event name, date line and welcome message, as in G1 · G1 (`guest-landing`), FR-G1 · seams: props `name`, `dateLabel`, `welcome?`, `coverUrl?`, `accentColor`, `coverAlt`; what the user sees · blocked by none
 - T-093 [ds] (sonnet › sonnet) `AuthLayout` template: two-panel sign-in layout with the brand panel (teal, wordmark, tagline) and a content slot, stacking on narrow screens · C1 (`client-sign-in`), FR-C1 · seams: props `brand` (ReactNode text), `children`; what the user sees · blocked by none (T-060 uses a single column until then)
 
 ## Done
