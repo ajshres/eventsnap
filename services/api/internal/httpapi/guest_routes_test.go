@@ -237,3 +237,27 @@ func TestPinLockoutIgnoresForwardedForWhenProxyNotTrusted(t *testing.T) {
 	a.wantError(try(5, "0000"), 423, "pin_locked")
 	a.wantError(try(6, "4821"), 423, "pin_locked")
 }
+
+var replacedOmitted = []string{"type", "accentColor", "compression", "limits", "pinRequired", "welcomeMessage", "eventDate"}
+
+func TestReplacedSlugPublicEventCarriesOnlySlugNameAndStatus(t *testing.T) {
+	a := newAPI(t)
+	slug, id := a.newEvent("")
+	open := a.mustStatus(a.do("", "GET", pubPath(slug, ""), ""), 200).json(t)
+	for _, k := range replacedOmitted {
+		if _, ok := open[k]; !ok {
+			t.Fatalf("open event lacks %q: %v", k, open)
+		}
+	}
+	a.mustStatus(a.do(client, "POST", "/api/events/"+id+"/regenerate-link", ""), 200)
+	// a.do validates the response against openapi.yaml.
+	ev := a.mustStatus(a.do("", "GET", pubPath(slug, ""), ""), 200).json(t)
+	if ev["status"] != "replaced" || ev["name"] != "Asha & Ram" || ev["slug"] != slug {
+		t.Fatalf("replaced event = %v", ev)
+	}
+	for _, k := range replacedOmitted {
+		if _, ok := ev[k]; ok {
+			t.Errorf("replaced event has %q: %v", k, ev)
+		}
+	}
+}

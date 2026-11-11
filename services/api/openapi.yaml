@@ -187,7 +187,8 @@ components:
         guestGalleryVisible: { type: boolean }
     PublicEvent:
       type: object
-      required: [slug, name, type, eventDate, welcomeMessage, accentColor, status, pinRequired, compression, limits]
+      required: [slug, name, status]
+      description: 'type, eventDate, welcomeMessage, accentColor, pinRequired, compression and limits are present for every status except replaced, where only slug, name and status are returned.'
       properties:
         slug: { type: string, pattern: '^[a-z2-7]{8,}$' }
         name: { type: string }
