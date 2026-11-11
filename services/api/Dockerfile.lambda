@@ -1,6 +1,6 @@
 # Packaging check: the real Lambda artifact (linux/arm64 binary named bootstrap on provided.al2023).
 # The Lambda base image includes the Runtime Interface Emulator, so this runs locally too.
-FROM golang:1.24-alpine AS build
+FROM golang:1.26-alpine AS build
 WORKDIR /src
 COPY . .
 RUN go mod tidy

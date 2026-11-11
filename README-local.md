@@ -54,7 +54,7 @@ make reset     # stop and delete the database and uploaded files
 
 The Go API reloads when you save a `.go` file. The React apps reload through Vite. Edit files on your machine as usual.
 
-Run the Go API without Docker (needs Go 1.24 and the other services running): `cd services/api && S3_ENDPOINT_INTERNAL=http://localhost:3900 MONGO_URI=mongodb://localhost:27017/eventsnap SMTP_ADDR=localhost:1025 S3_ACCESS_KEY=... S3_SECRET_KEY=... go run ./cmd/server` (use the values in `.env`).
+Run the Go API without Docker (needs Go 1.26 and the other services running): `cd services/api && S3_ENDPOINT_INTERNAL=http://localhost:3900 MONGO_URI=mongodb://localhost:27017/eventsnap SMTP_ADDR=localhost:1025 S3_ACCESS_KEY=... S3_SECRET_KEY=... go run ./cmd/server` (use the values in `.env`).
 
 ## The upload address rule
 
