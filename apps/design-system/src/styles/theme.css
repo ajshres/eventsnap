@@ -16,6 +16,7 @@
   --es-color-bg-warning-subtle: var(--es-wheat-100);
   --es-color-bg-neutral-subtle: var(--es-sand-200);
   --es-color-bg-overlay: color-mix(in srgb, var(--es-ink-900) 50%, transparent);
+  --es-color-bg-scrim: color-mix(in srgb, var(--es-ink-900) 72%, transparent);
 
   /* Text */
   --es-color-text-primary: var(--es-ink-900);

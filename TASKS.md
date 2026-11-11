@@ -8,7 +8,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 
 ## In progress
 
-- T-095 [ds] (sonnet › sonnet) `EventHero` organism: cover image or accent-colour fill, event name, date line and welcome message, as in G1 · G1 (`guest-landing`), FR-G1 · seams: props `name`, `dateLabel`, `welcome?`, `coverUrl?`, `accentColor`, `coverAlt`; what the user sees · blocked by none
 - T-044 [api] (sonnet › sonnet) Repository contract suites and atomic operations: one exported contract suite per port (`accounts`, `events`, `guests`, `uploads`) run against the memory adapters; tenant and user insert-if-absent (T-037 note); event insert enforces maxEvents atomically (T-038 note); upload pending→ready is a conditional transition and counts and storage are added only when it matched (T-043 note); `guests.Counter` adapter for `uploads` · TR-6, MT-2, BR-1, BR-2, BR-4, BR-6 · ADR 0013 · seams: each module's `Repo` port; contract suites `RunRepoContract(t, newRepo)` · blocked by T-043
 
 ## Blocked
@@ -84,7 +83,7 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 - T-026 [infra] CI: typecheck, test, lint, design-system build, `go vet`/`go test` on every push
 - T-027 [docs] Add the design system and Storybook to `README-local.md`
 - T-028 [docs] `prd.docx` and `prompt.md` are in the repo; owner to update TR-2, TR-4, TR-17 per ADR 0011
-- T-029 [ds] Accessibility pass in Storybook (a11y addon set to error) across all stories
+- T-029 [ds] Accessibility pass in Storybook (a11y addon set to error) across all stories; include EventHero with a long welcome on a light accent (scrim covers only the bottom half — T-095 verifier note)
 - T-021 [client][guest] Delete the stale npm `package-lock.json` files
 - T-091 [infra] AWS: CDK stages, CloudFront, S3 lifecycle, SES, budgets · TR-3, TR-11, TR-13, TR-15
 - T-096 [guest] (haiku › sonnet) Put `EventHero` on the landing page (cover or accent, name, date, welcome) in place of the plain heading · G1, FR-G1 · seams: Landing tests (heading level 1, welcome text) · blocked by T-095
@@ -131,3 +130,4 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 - T-024 [ds] (sonnet › sonnet) `QrCode` (SVG, error correction Q, quiet zone ≥4, black on white, accent frame only) and `CopyField` · QR-2, C4, FR-C6 · QR Q-level black on white, CopyField; verifier sonnet: pass
 - T-065 [guest] (sonnet › sonnet) React Router, TanStack Query, API client, device token; landing at `/e/:slug` with picture or accent, welcome message, optional name · G1, FR-G1, FR-G2 · blocked by T-011, T-036; hero visuals by T-095 · replaces T-008, T-009 for guest · 31 guest tests, typecheck, build, pnpm lint pass; 125 KB gz JS; verifier sonnet: pass
 - T-001 [client][guest] Move inline `style` props into layout CSS Modules so `pnpm lint` passes · ADR 0005 · resolved by T-060 and T-065 replacing the test pages · pnpm lint clean after T-060 and T-065 replaced the test pages
+- T-095 [ds] (sonnet › sonnet) `EventHero` organism: cover image or accent-colour fill, event name, date line and welcome message, as in G1 · G1 (`guest-landing`), FR-G1 · seams: props `name`, `dateLabel`, `welcome?`, `coverUrl?`, `accentColor`, `coverAlt`; what the user sees · blocked by none · 178 ds tests, build pass; scrim keeps white text AA on light accents; verifier sonnet: pass
