@@ -56,6 +56,17 @@ The Go API reloads when you save a `.go` file. The React apps reload through Vit
 
 Run the Go API without Docker (needs Go 1.26 and the other services running): `cd services/api && S3_ENDPOINT_INTERNAL=http://localhost:3900 MONGO_URI=mongodb://localhost:27017/eventsnap SMTP_ADDR=localhost:1025 S3_ACCESS_KEY=... S3_SECRET_KEY=... go run ./cmd/server` (use the values in `.env`).
 
+## Design system and Storybook
+
+The shared UI lives in `apps/design-system`. The client and guest apps use its built `dist/` folder, not its source. After you change it, run `make ds` before you run or type-check the apps. See [apps/design-system/README.md](apps/design-system/README.md) for details.
+
+```
+make storybook   # opens Storybook on http://localhost:6006
+pnpm test        # runs the tests of the workspace packages (the design system's included)
+```
+
+Storybook runs on your machine, not in Docker, so it needs Node 22 and pnpm on the host.
+
 ## The upload address rule
 
 The browser uploads straight to S3 with a presigned POST. The signature covers the host, so the API signs for `S3_ENDPOINT_PUBLIC` (http://localhost:3900, what your browser can reach) while its own storage calls use `S3_ENDPOINT_INTERNAL` (http://garage:3900, inside Docker). Do not use one address for both.

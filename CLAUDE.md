@@ -126,7 +126,7 @@ make up / make down       local stack (see README-local.md)
 make ds                   rebuild the design system (apps use its dist/)
 make storybook            browse the design system on :6006
 pnpm typecheck            all TypeScript projects
-pnpm test                 design-system tests
+pnpm test                 tests of every workspace package (design system, api-client, client, guest)
 pnpm lint                 ESLint and Stylelint rules for client and guest
 make smoke                end-to-end upload check against the local stack
 cd services/api && go vet ./... && go test ./...
