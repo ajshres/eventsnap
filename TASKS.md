@@ -8,6 +8,8 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 
 ## In progress
 
+- T-058 [ds] (sonnet › sonnet) `ConfirmDialog` with typed confirmation · FR-C8
+- T-024 [ds] (sonnet › sonnet) `QrCode` (SVG, error correction Q, quiet zone ≥4, black on white, accent frame only) and `CopyField` · QR-2, C4, FR-C6
 - T-042 [api] (sonnet › sonnet) `uploads.Begin` with a storage port (S3 adapter + fake): per-guest photo and video counts, size per kind, event storage cap, upload window, content-type allowlist, key layout, ticket ≤15 minutes · BR-2 to BR-6, BR-8, BR-10, BR-11, SEC-2, SEC-3, MT-3, TR-17 · seams: `uploads.Service.Begin`, fake storage · blocked by T-041
 - T-060 [client] (sonnet › sonnet) React Router, TanStack Query and the API client; `/sign-in` with "Sign in as admin" / "Sign in as client" in dev builds (provider buttons otherwise); route guard; sign out · FR-C1, ADR 0012 · seams: rendered routes with a mocked API client · blocked by T-011, T-035, T-054 · replaces T-008, T-009 for client
 
@@ -32,8 +34,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 
 ### Wave 1: design system (from the mockups)
 - T-052 [ds] (sonnet › sonnet) `ColorSwatchPicker` (accent colour) · C3, FR-C4
-- T-058 [ds] (sonnet › sonnet) `ConfirmDialog` with typed confirmation · FR-C8
-- T-024 [ds] (sonnet › sonnet) `QrCode` (SVG, error correction Q, quiet zone ≥4, black on white, accent frame only) and `CopyField` · QR-2, C4, FR-C6
 - T-059 [ds] (sonnet › sonnet) `GalleryGrid` and selectable `Thumbnail` with photo/video filter · C4, FR-C7
 
 ### Wave 2: client app
