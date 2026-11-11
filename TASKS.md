@@ -4,7 +4,7 @@ Rules: permanent IDs (`T-NNN`, never reused), one line per task:
 `T-NNN [area] (size › verifier) what · reqs · seams · blocked by`. Sizes and the TDD, verify and retry loop are in root `CLAUDE.md`. Tasks under "Later" are split and sized before work starts. A task moves to Done only after its tests, type check and build pass and its verifier says `pass`. Keep the last 20 Done; move older ones to `docs/archive/tasks/done-YYYY-MM.md`. Run logs: `docs/runs/T-NNN.md`. Next ID: **T-105**.
 
 Areas: `[ds]` design system · `[client]` · `[guest]` · `[api]` · `[api-client]` · `[infra]` · `[docs]`
-Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: ADR 0011.
+Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ## In progress
 
@@ -75,7 +75,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 - T-025 [infra] Push the repository to GitHub (the local git repository exists)
 - T-026 [infra] CI: typecheck, test, lint, design-system build, `go vet`/`go test` on every push
 - T-027 [docs] Add the design system and Storybook to `README-local.md`
-- T-028 [docs] `prd.docx` and `prompt.md` are in the repo; owner to update TR-2, TR-4, TR-17 per ADR 0011
 - T-029 [ds] Accessibility pass in Storybook (a11y addon set to error) across all stories; include EventHero with a long welcome on a light accent (scrim covers only the bottom half — T-095 verifier note)
 - T-021 [client][guest] Delete the stale npm `package-lock.json` files
 - T-091 [infra] AWS: CDK stages, CloudFront, S3 lifecycle, SES, budgets · TR-3, TR-11, TR-13, TR-15
@@ -139,3 +138,4 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 - T-052 [ds] (sonnet › sonnet) `ColorSwatchPicker` (accent colour) · C3, FR-C4 · 197 ds tests, build pass; verifier sonnet: pass
 - T-104 [client] (haiku › sonnet) Header Account link uses `TextLink` (nav variant); `RouterLink` type lists `data-variant` · FR-C10 · seams: Account test (link role, navigates) · blocked by T-103
 - T-103 [ds] (haiku › sonnet) `TextLink` atom: inline and nav-style text links in brand colour with focus ring, rendering through `LinkProvider`; the client header's Account link and later nav use it · FR-C10, FR-G12 · seams: props `href`, `children`, `variant?: "inline"|"nav"`; link role · blocked by none · TextLink; verifier sonnet: pass
+- T-028 [docs] `prd.docx` and `prompt.md` are in the repo; owner to update TR-2, TR-4, TR-17 per ADR 0011 · PRD and prompt v0.8: Go/chi (TR-4), OpenAPI + api-client (TR-2, §13), Garage + dev tokens (TR-17); docx XSD-validated; ADR 0011 archived

@@ -14,7 +14,6 @@ Current decisions only. A superseded ADR moves to `docs/archive/adr/` and is rem
 | [0008](0008-docs-tasks-adr-archive.md) | Documentation process: TASKS.md, ADRs, archive | Accepted |
 | [0009](0009-openapi-spec-first.md) | OpenAPI spec as the API contract | Accepted |
 | [0010](0010-tdd-separate-test-agent.md) | TDD for all work; tests by a separate agent; sized tasks, verification, retries, run logs | Accepted |
-| [0011](0011-stack-differences-from-prd.md) | Where the build differs from the PRD stack (TR-2, TR-4, TR-5, TR-17) | Accepted |
 | [0012](0012-dev-sign-in-tokens.md) | Local sign-in with fixed dev tokens for admin and clients | Accepted |
 | [0013](0013-tenant-scoped-repositories.md) | MongoDB behind tenant-scoped repository ports | Accepted |
 

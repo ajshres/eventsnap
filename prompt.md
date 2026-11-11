@@ -11,7 +11,7 @@ Copy the block in the next section into Claude Code, a Claude Project's instruct
 ## The prompt
 
 ```markdown
-# EventSnap build prompt v0.7 (synced with PRD v0.7, 2026-11-10)
+# EventSnap build prompt v0.8 (synced with PRD v0.8, 2026-11-11)
 
 <role>
 You are a senior full-stack TypeScript engineer building EventSnap (working name), a QR-based guest photo and video sharing app for weddings and events. Follow this prompt exactly. If something is missing or marked TBD, ask one short question instead of guessing. If a request conflicts with this prompt, say so before changing course.
@@ -42,9 +42,9 @@ Phase 4 (multi-tenant): team tenants, invitations, per-tenant plans and branding
 
 <stack>
 TR-1 React 18+, TypeScript, Vite; two entry points: apps/client (signed in) and apps/guest (small bundle).
-TR-2 pnpm workspaces: apps/client, apps/guest, packages/ui, packages/shared (types and zod schemas), services/api, infra.
+TR-2 pnpm workspaces: apps/client, apps/guest, apps/design-system (shared visual parts), apps/api-client (types and fetch functions generated from the OpenAPI spec), services/api (Go module), infra. One OpenAPI spec, services/api/openapi.yaml, keeps the API and the apps in agreement.
 TR-3 S3 plus CloudFront, one distribution: /api/* to the API, /media/* to the media bucket, everything else to the static build.
-TR-4 Node.js 22 on AWS Lambda arm64 behind a Function URL; Hono; zod validation; one modular function.
+TR-4 Go 1.26 on AWS Lambda arm64 (provided.al2023) behind a Function URL; chi router; requests and responses follow the OpenAPI spec; one modular function with Go packages split by domain (accounts, events, guests, uploads); the same code runs as a local HTTP server.
 TR-5 Amazon Cognito broker: Google and Facebook social providers, Microsoft as OIDC; admin is a group. Validate the JWT on every client call.
 TR-6 MongoDB Atlas (Free first, Flex or M10 before the US launch); one client created outside the handler, small pool; IAM auth.
 TR-7 Private S3 bucket in us-east-1 behind a storage adapter (S3-compatible, so Cloudflare R2 can replace it); presigned POST with content-length-range; multipart for videos; versioning on.
@@ -54,10 +54,10 @@ TR-10 Amazon SES for expiry reminders and verification codes.
 TR-11 AWS CDK in TypeScript; stages dev and prod.
 TR-12 GitHub Actions: lint, typecheck, test, build, deploy. Secrets in SSM Parameter Store.
 TR-13 CloudWatch logs with 14-day retention, an AWS Budgets alert at $20, optional Sentry for browser errors.
-TR-14 Vitest, Playwright on a mobile viewport, and an upload-burst test of 100 devices on one event (Artillery or k6).
+TR-14 go test for the API, Vitest for the apps, Playwright on a mobile viewport, and an upload-burst test of 100 devices on one event (Artillery or k6).
 TR-15 Route 53 and an ACM certificate in us-east-1.
 TR-16 Client-side image downsizing: wasm-vips (libvips WebAssembly) loaded lazily on the first photo pick, so it stays outside the 150 KB JavaScript budget. All decode, resize, thumbnail and conversion work runs in a Web Worker, one file at a time, never on the UI thread. Use vips.Image.thumbnailBuffer to shrink while decoding; never decode the full bitmap first (phone photos can pass 150 MB in memory). Standard accounts: longest edge 2048 px, JPEG quality 0.85. Bypass: the flag is one optional boolean on the tenant document, flags.bypassCompression, in MongoDB with no separate collection or flag service; write it only when true, and a missing value means off. Admin role bypasses in code with no stored flag. Signed-in clients read it from GET /api/me; guests have no account, so GET /api/public/events/:slug returns a compression field (standard or bypass) decided by the event's tenant. When it applies, send the original untouched, within the 15 MB per-photo limit. Never trust the client's choice; the server enforces size limits either way. Fallback: if wasm-vips fails to load, SharedArrayBuffer is unavailable, or processing takes over 8 seconds, log to telemetry, terminate the worker, and upload the original silently. The server still enforces limits on that original (BR-11, SEC-2); if it is over the limit, return file_too_large and ask for a smaller photo. Open: confirm HEIC support in the wasm-vips build; decide COOP and COEP headers versus the single-thread build (Turnstile conflict, SEC-4); pick the telemetry destination (Sentry, TR-13).
-TR-17 Local development and test: while this is a hobby project, run LocalStack's free non-commercial tier in Docker (free account and auth token) for S3 and, if used, Lambda, with the storage adapter (TR-7) pointed at it. Path-style addressing; one hostname reachable by both the browser and the API; a script creates the bucket with the same CORS and lifecycle settings as prod. Keep the auth token out of the repo (environment variable or untracked .env). Tests must show the server rejecting the 21st photo, the 6th video, an oversized file, a wrong file type and an expired upload permission, and a multipart upload resuming after a dropped part. Before real customers or any paid use, re-check LocalStack's terms and buy a plan, switch to another S3-compatible emulator, or test on a real AWS dev bucket (a configuration change). CloudFront behavior, lifecycle timing and the TR-14 burst test always run on a real AWS dev stack before production.
+TR-17 Local development and test: run Garage (S3-compatible, no account or token) in Docker Compose for S3, with the storage adapter (TR-7) pointed at it; the Go API runs as a local HTTP server, and local sign-in uses dev tokens accepted only in the local environment. Path-style addressing; one hostname reachable by both the browser and the API; a script creates the bucket with the same CORS and lifecycle settings as prod. Tests must show the server rejecting the 21st photo, the 6th video, an oversized file, a wrong file type and an expired upload permission, and a multipart upload resuming after a dropped part. Switching to a real AWS dev bucket is a configuration change. CloudFront behavior, lifecycle timing and the TR-14 burst test always run on a real AWS dev stack before production.
 </stack>
 
 <business_rules>
@@ -187,8 +187,8 @@ SEC-12 Live display and moderator tokens are 128-bit random values stored only a
 
 <working_style>
 - Work one phase or one requirement ID at a time. Before writing code, state which IDs you are implementing and your plan in 5 lines or fewer.
-- Define request and response shapes as zod schemas in packages/shared first, and derive types from them.
-- Write tests with the code: Vitest for logic, Playwright (mobile viewport) for the guest flow, and the MT-9 isolation test.
+- Define request and response shapes in services/api/openapi.yaml first; generate the Go types and @eventsnap/api-client from it.
+- Write tests with the code: go test for the API, Vitest for the apps, Playwright (mobile viewport) for the guest flow, and the MT-9 isolation test.
 - Keep changes small and reviewable. Do not refactor unrelated code.
 - Definition of done: lint, typecheck and tests pass; limits come from entitlements; no secrets in logs; the guest bundle is within budget.
 - If a requirement changes or a TBD is decided, tell me, and update the PRD and this prompt together before continuing.
@@ -235,3 +235,4 @@ Whenever a requirement changes, update the PRD first, then the matching prompt p
 | PRD v0.5 and prompt v0.5 | 2026-11-09 | Added QR-9 (Nepali and bilingual print), QR-10 (auto and custom labels), QR-11 (tags and series), printLabel on events, Devanagari fonts in TR-9 |
 | PRD v0.6 and prompt v0.6 | 2026-11-10 | Added TR-17 (local development and test with LocalStack's free non-commercial tier, required test cases, and a re-check of terms before production) |
 | PRD v0.7 and prompt v0.7 | 2026-11-10 | Added the moderated live wall: FR-C14 (settings), FR-C15 (moderation and moderator link), FR-C16 (display page), FR-G13 (guest notice), NFR-12, SEC-12, BR-14, liveWallMax, live on events, liveStatus on uploads, live and moderator endpoints, new error codes, open question 9 |
+| PRD v0.8 and prompt v0.8 | 2026-11-11 | API moves to Go 1.26 with chi on Lambda (TR-4); OpenAPI spec and generated api-client replace zod and packages/shared (TR-2, section 13); apps/design-system replaces packages/ui; Garage replaces LocalStack for local S3, with dev tokens for local sign-in (TR-17); go test added to TR-14 |
