@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { QueryClient } from "@tanstack/react-query";
 import { RouterProvider } from "react-router";
 import { createI18n } from "../i18n";
@@ -151,6 +152,22 @@ describe("DashboardPage (C2)", () => {
     await screen.findByRole("heading", { level: 1 });
     await screen.findAllByRole("link", { name: /./ }).catch(() => undefined);
     await expect.poll(() => newEventLinks().length).toBe(2);
+  });
+
+  it("navigates in-app to the event page when an event card is clicked", async () => {
+    const { t } = setup({ eventsUsed: 1, maxEvents: 2, events: [eventBody({ id: "e1", name: "Asha and Ram" })] });
+    await userEvent.click(await screen.findByRole("link", { name: /Asha and Ram/ }));
+    expect(await screen.findByRole("heading", { level: 1, name: t("event.title") })).toBeTruthy();
+    expect(screen.queryByRole("heading", { level: 1, name: t("dashboard.title") })).toBeNull();
+  });
+
+  it("navigates in-app to the new-event page when an empty slot is clicked", async () => {
+    const { t } = setup({ eventsUsed: 1, maxEvents: 2, events: [eventBody({ name: "Only One" })] });
+    await screen.findByRole("link", { name: /Only One/ });
+    await expect.poll(() => newEventLinks().length).toBe(1);
+    await userEvent.click(newEventLinks()[0]);
+    expect(await screen.findByRole("heading", { level: 1, name: t("newEvent.title") })).toBeTruthy();
+    expect(screen.queryByRole("heading", { level: 1, name: t("dashboard.title") })).toBeNull();
   });
 
   it("shows the load error when the events request fails", async () => {
