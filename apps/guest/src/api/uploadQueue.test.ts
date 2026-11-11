@@ -1,0 +1,259 @@
+import { describe, expect, it } from "vitest";
+import { createUploadQueue } from "./uploadQueue";
+import type { QueueItem } from "./uploadQueue";
+
+type ApiErr = { status: number; code: string; message: string };
+type Ticket = { url: string; fields: Record<string, string> };
+
+function file(name: string, type = "image/jpeg") {
+  return new File([name], name, { type });
+}
+
+function fakeApi(opts: { beginErrors?: (ApiErr | undefined)[] } = {}) {
+  const calls: string[] = [];
+  const errors = [...(opts.beginErrors ?? [])];
+  let n = 0;
+  return {
+    calls,
+    async begin(input: { kind: string; contentType: string; sizeBytes: number }) {
+      n += 1;
+      const id = `up-${n}`;
+      calls.push(`begin:${n}`);
+      const err = errors.shift();
+      if (err) throw err;
+      return { uploadId: id, url: `https://s3.test/${id}`, fields: { key: id }, maxBytes: 10_000_000 };
+    },
+    async complete(uploadId: string) {
+      calls.push(`complete:${uploadId}`);
+      return { allowance: { photosLeft: 1, videosLeft: 1 } };
+    },
+  };
+}
+
+function fakeStorage(
+  behaviour: { retryableFailures?: number; hangFirst?: boolean; alwaysFail?: boolean } = {},
+  log: string[] = [],
+) {
+  let failures = behaviour.retryableFailures ?? 0;
+  let hang = behaviour.hangFirst ?? false;
+  const state = { alwaysFail: behaviour.alwaysFail ?? false, posts: 0, blobs: [] as Blob[] };
+  return {
+    state,
+    async post(ticket: Ticket, blob: Blob, onProgress: (f: number) => void) {
+      state.posts += 1;
+      state.blobs.push(blob);
+      log.push(`post:${ticket.fields.key}`);
+      if (hang) {
+        hang = false;
+        return new Promise<void>(() => {});
+      }
+      if (state.alwaysFail) throw { retryable: true };
+      if (failures > 0) {
+        failures -= 1;
+        throw { retryable: true };
+      }
+      onProgress(0.5);
+      onProgress(1);
+    },
+  };
+}
+
+type Persisted = { id: string } & Record<string, unknown>;
+function fakePersistence() {
+  let items: Persisted[] = [];
+  const files = new Map<string, Blob>();
+  const deleted: string[] = [];
+  const fetched: string[] = [];
+  return {
+    deleted,
+    fetched,
+    async load() {
+      return structuredClone(items) as never;
+    },
+    async save(next: Persisted[]) {
+      items = structuredClone(next);
+    },
+    async getFile(id: string) {
+      fetched.push(id);
+      return files.get(id);
+    },
+    async putFile(id: string, blob: Blob) {
+      files.set(id, blob);
+    },
+    async deleteFile(id: string) {
+      deleted.push(id);
+      files.delete(id);
+    },
+  };
+}
+
+function fakeSleep() {
+  const delays: number[] = [];
+  return { delays, sleep: async (ms: number) => void delays.push(ms) };
+}
+
+type Queue = ReturnType<typeof createUploadQueue>;
+
+function untilIdle(queue: Queue): Promise<QueueItem[]> {
+  return new Promise((resolve) => {
+    const check = (items: QueueItem[]) => {
+      if (items.length > 0 && items.every((i) => i.status === "done" || i.status === "failed")) {
+        unsubscribe();
+        resolve(items);
+        return true;
+      }
+      return false;
+    };
+    const unsubscribe = queue.subscribe((items) => void check(items));
+    check(queue.items());
+  });
+}
+
+function untilStatus(queue: Queue, status: string): Promise<void> {
+  return new Promise((resolve) => {
+    const check = (items: QueueItem[]) => {
+      if (items.some((i) => i.status === status)) {
+        unsubscribe();
+        resolve();
+      }
+    };
+    const unsubscribe = queue.subscribe(check);
+    check(queue.items());
+  });
+}
+
+function build(parts: {
+  api?: ReturnType<typeof fakeApi>;
+  storage?: ReturnType<typeof fakeStorage>;
+  persistence?: ReturnType<typeof fakePersistence>;
+  sleep?: ReturnType<typeof fakeSleep>;
+}) {
+  const api = parts.api ?? fakeApi();
+  const storage = parts.storage ?? fakeStorage();
+  const persistence = parts.persistence ?? fakePersistence();
+  const sleeper = parts.sleep ?? fakeSleep();
+  const queue = createUploadQueue({ api, storage, persistence, sleep: sleeper.sleep } as never);
+  return { queue, api, storage, persistence, sleeper };
+}
+
+describe("uploadQueue", () => {
+  it("processes files one at a time in the order added", async () => {
+    const log: string[] = [];
+    const api = fakeApi();
+    const origBegin = api.begin.bind(api);
+    const origComplete = api.complete.bind(api);
+    api.begin = async (i) => {
+      const r = await origBegin(i);
+      log.push(`begin:${r.uploadId}`);
+      return r;
+    };
+    api.complete = async (id) => {
+      log.push(`complete:${id}`);
+      return origComplete(id);
+    };
+    const { queue } = build({ api, storage: fakeStorage({}, log) });
+
+    const idle = untilIdle(queue);
+    await queue.add([file("a.jpg"), file("b.jpg")]);
+    const items = await idle;
+
+    expect(log).toEqual([
+      "begin:up-1", "post:up-1", "complete:up-1",
+      "begin:up-2", "post:up-2", "complete:up-2",
+    ]);
+    expect(items.map((i) => i.status)).toEqual(["done", "done"]);
+    expect(items.map((i) => i.progress)).toEqual([1, 1]);
+  });
+
+  it("reports progress 0.5 then 1 while the file is posted", async () => {
+    const { queue } = build({});
+    const seen: number[] = [];
+    queue.subscribe((items) => {
+      const p = items[0]?.progress;
+      if (p !== undefined && seen[seen.length - 1] !== p) seen.push(p);
+    });
+    const idle = untilIdle(queue);
+    await queue.add([file("a.jpg")]);
+    await idle;
+
+    const i05 = seen.indexOf(0.5);
+    expect(i05).toBeGreaterThanOrEqual(0);
+    expect(seen.indexOf(1)).toBeGreaterThan(i05);
+  });
+
+  it("retries a retryable storage failure with doubling backoff", async () => {
+    const sleeper = fakeSleep();
+    const { queue } = build({ storage: fakeStorage({ retryableFailures: 2 }), sleep: sleeper });
+    const idle = untilIdle(queue);
+    await queue.add([file("a.jpg")]);
+    const [item] = await idle;
+
+    expect(item.status).toBe("done");
+    expect(item.attempts).toBe(3);
+    expect(sleeper.delays).toEqual([1000, 2000]);
+  });
+
+  it("gives up after 3 attempts and lets the guest retry", async () => {
+    const storage = fakeStorage({ alwaysFail: true });
+    const { queue } = build({ storage });
+    const idle = untilIdle(queue);
+    await queue.add([file("a.jpg")]);
+    const [failed] = await idle;
+
+    expect(failed.status).toBe("failed");
+    expect(failed.attempts).toBe(3);
+
+    storage.state.alwaysFail = false;
+    const idleAgain = untilIdle(queue);
+    queue.retry(failed.id);
+    const [item] = await idleAgain;
+    expect(item.status).toBe("done");
+  });
+
+  it("fails immediately on a limit error, keeps its code, and runs the next file", async () => {
+    const sleeper = fakeSleep();
+    const api = fakeApi({
+      beginErrors: [{ status: 422, code: "guest_photo_limit", message: "Photo limit reached" }],
+    });
+    const { queue } = build({ api, sleep: sleeper });
+    const idle = untilIdle(queue);
+    await queue.add([file("a.jpg"), file("b.jpg")]);
+    const [first, second] = await idle;
+
+    expect(first.status).toBe("failed");
+    expect(first.attempts).toBe(1);
+    expect(first.error?.code).toBe("guest_photo_limit");
+    expect(sleeper.delays).toEqual([]);
+    expect(second.status).toBe("done");
+  });
+
+  it("resumes an interrupted upload after a refresh using the stored file", async () => {
+    const persistence = fakePersistence();
+    const first = build({ persistence, storage: fakeStorage({ hangFirst: true }) });
+    await first.queue.add([file("a.jpg")]);
+    await untilStatus(first.queue, "uploading");
+    const id = first.queue.items()[0].id;
+
+    const storage2 = fakeStorage();
+    const second = build({ persistence, storage: storage2 });
+    const idle = untilIdle(second.queue);
+    await second.queue.restore();
+    const [item] = await idle;
+
+    expect(item.id).toBe(id);
+    expect(item.status).toBe("done");
+    expect(persistence.fetched).toContain(id);
+    expect(storage2.state.blobs).toHaveLength(1);
+    expect(storage2.state.blobs[0]).toBeInstanceOf(Blob);
+  });
+
+  it("deletes the stored file once an item is done", async () => {
+    const persistence = fakePersistence();
+    const { queue } = build({ persistence });
+    const idle = untilIdle(queue);
+    await queue.add([file("a.jpg")]);
+    const [item] = await idle;
+
+    expect(persistence.deleted).toContain(item.id);
+  });
+});
