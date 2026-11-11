@@ -198,3 +198,19 @@ func TestRegenerateLinkKeepsOldSlugResolvable(t *testing.T) {
 		t.Errorf("BySlug(new) = %v, %v; want the event", cur.ID, err)
 	}
 }
+
+func TestUpdateEventDateLaterWithStaleWindowStartIsRejected(t *testing.T) {
+	ctx := context.Background()
+	svc, repo := newService(nil, fakeEnts{"t1": free})
+	ev := createOne(t, svc, "t1") // event 12-10, windowStart 12-08
+
+	later := ev.EventDate.AddDate(0, 0, 30)
+	_, err := svc.Update(ctx, client("t1"), ev.ID, events.Patch{EventDate: &later, WindowEnd: ptr(later.AddDate(0, 0, 1))})
+	if apperr.CodeOf(err) != apperr.InvalidRequest {
+		t.Errorf("code = %q, want invalid_request", apperr.CodeOf(err))
+	}
+	stored, _ := repo.Get(ctx, "t1", ev.ID)
+	if !stored.EventDate.Equal(ev.EventDate) {
+		t.Errorf("rejected update was stored: %v", stored.EventDate)
+	}
+}

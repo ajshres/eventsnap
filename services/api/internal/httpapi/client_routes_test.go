@@ -146,3 +146,12 @@ func TestEventsAreInvisibleToOtherTenants(t *testing.T) {
 // Behaviour 8 (a 500 never leaks Go error text) is not tested here: the memory
 // adapters and fake storage cannot be made to fail through the real services
 // without injecting a faulty port, which the agreed Deps seam does not expose.
+
+func TestCreateEventWithoutAccentColorGetsDefaultTeal(t *testing.T) {
+	a := newAPI(t)
+	ev := a.mustStatus(a.do(client, "POST", "/api/events",
+		`{"name":"Asha & Ram","type":"wedding","eventDate":"2026-07-15"}`), 201).json(t)
+	if ev["accentColor"] != "#0E6B5E" {
+		t.Fatalf("accentColor = %v, want #0E6B5E", ev["accentColor"])
+	}
+}

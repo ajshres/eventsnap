@@ -335,3 +335,44 @@ func TestListIsNewestFirst(t *testing.T) {
 		}
 	}
 }
+
+func TestCreateWithoutWindowOpensSevenDaysBeforeEventAndClosesAfterPlanWindow(t *testing.T) {
+	svc, _ := newService(nil, fakeEnts{"t1": free})
+	in := input()
+	in.EventDate = day(2027, 1, 30) // 60 days after the fixed clock
+	in.WindowStart, in.WindowEnd = time.Time{}, time.Time{}
+	got, err := svc.Create(context.Background(), client("t1"), in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := day(2027, 1, 23); !got.WindowStart.Equal(want) {
+		t.Errorf("windowStart = %v, want %v", got.WindowStart, want)
+	}
+	if want := day(2027, 3, 1); !got.WindowEnd.Equal(want) {
+		t.Errorf("windowEnd = %v, want %v", got.WindowEnd, want)
+	}
+}
+
+func TestCreateWithoutWindowForSoonEventOpensNow(t *testing.T) {
+	svc, _ := newService(nil, fakeEnts{"t1": free})
+	in := input()
+	in.EventDate = day(2026, 12, 4) // 3 days after the fixed clock
+	in.WindowStart, in.WindowEnd = time.Time{}, time.Time{}
+	got, err := svc.Create(context.Background(), client("t1"), in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !got.WindowStart.Equal(now) {
+		t.Errorf("windowStart = %v, want now %v", got.WindowStart, now)
+	}
+}
+
+func TestCreateRejectsExplicitWindowStartMoreThanSevenDaysBeforeEvent(t *testing.T) {
+	svc, _ := newService(nil, fakeEnts{"t1": free})
+	in := input() // event 12-10
+	in.WindowStart = day(2026, 12, 2)
+	_, err := svc.Create(context.Background(), client("t1"), in)
+	if apperr.CodeOf(err) != apperr.InvalidRequest {
+		t.Errorf("code = %q, want invalid_request", apperr.CodeOf(err))
+	}
+}
