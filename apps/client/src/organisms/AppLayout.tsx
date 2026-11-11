@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
-import { Link, Outlet } from "react-router";
-import { Button, DesktopLayout, Inline, Text } from "@eventsnap/design-system";
+import { Outlet } from "react-router";
+import { Button, DesktopLayout, Inline, Text, TextLink } from "@eventsnap/design-system";
 import { useMe } from "../api/me";
 import { useAuth } from "../auth/AuthProvider";
 
@@ -17,7 +17,9 @@ export function AppLayout() {
               {data.user.email}
             </Text>
           )}
-          <Link to="/account">{t("nav.account")}</Link>
+          <TextLink href="/account" variant="nav">
+            {t("nav.account")}
+          </TextLink>
           <Button variant="outline" onClick={signOut}>
             {t("auth.signOut")}
           </Button>
