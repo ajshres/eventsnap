@@ -1,0 +1,27 @@
+.input {
+  width: 100%;
+  padding: 0 var(--es-space-4);
+  border: var(--es-border-width-thin) solid var(--es-color-border-default);
+  border-radius: var(--es-radius-3);
+  background: var(--es-color-bg-surface);
+  color: var(--es-color-text-primary);
+}
+.input::placeholder {
+  color: var(--es-color-text-muted);
+}
+.input:disabled {
+  background: var(--es-color-bg-canvas);
+}
+.md {
+  height: var(--es-size-control-md);
+  font-size: var(--es-type-control-size);
+}
+.touch {
+  height: var(--es-size-control-touch);
+  border-width: var(--es-border-width-thick);
+  border-radius: var(--es-radius-4);
+  font-size: var(--es-type-control-touch-size);
+}
+.invalid {
+  border-color: var(--es-color-border-danger);
+}

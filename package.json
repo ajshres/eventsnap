@@ -1,0 +1,22 @@
+{
+  "name": "eventsnap",
+  "private": true,
+  "packageManager": "pnpm@9.15.0",
+  "scripts": {
+    "dev": "pnpm -r --parallel dev",
+    "build:ds": "pnpm --filter @eventsnap/design-system build",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r --if-present test",
+    "storybook": "pnpm --filter @eventsnap/design-system storybook",
+    "lint": "eslint apps/client/src apps/guest/src && stylelint \"apps/{client,guest}/src/**/*.css\" --allow-empty-input"
+  },
+  "devDependencies": {
+    "eslint": "~9.39.0",
+    "eslint-plugin-react": "^7.37.5",
+    "globals": "^15",
+    "stylelint": "^17.16.0",
+    "typescript": "^5.6.3",
+    "typescript-eslint": "~8.70.0"
+  }
+}

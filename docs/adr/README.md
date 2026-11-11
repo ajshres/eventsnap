@@ -1,0 +1,34 @@
+# Architecture decision records
+
+Current decisions only. A superseded ADR moves to `docs/archive/adr/` and is removed from this list. Its replacement restates everything still true.
+
+| ADR | Decision | Status |
+|---|---|---|
+| [0001](0001-monorepo-layout.md) | Monorepo layout with pnpm workspaces | Accepted |
+| [0002](0002-go-api-deep-modules.md) | Go API built from deep modules; `uploads` first | Accepted |
+| [0003](0003-design-system-prebuilt.md) | Design system consumed as a prebuilt package | Accepted |
+| [0004](0004-tokens-and-type-scale.md) | Base, semantic and component tokens; modular type scale | Accepted |
+| [0005](0005-layout-only-css-in-apps.md) | Apps write layout CSS only; gaps become design-system tasks | Accepted |
+| [0006](0006-react-router-tanstack-query.md) | React Router and TanStack Query | Accepted |
+| [0007](0007-i18n-english-nepali.md) | i18n with react-i18next, English and Nepali | Accepted |
+| [0008](0008-docs-tasks-adr-archive.md) | Documentation process: TASKS.md, ADRs, archive | Accepted |
+| [0009](0009-openapi-spec-first.md) | OpenAPI spec as the API contract | Accepted |
+| [0010](0010-tdd-separate-test-agent.md) | TDD for all work; tests by a separate agent; haiku/sonnet task sizes | Accepted |
+
+## Template
+
+```
+# NNNN. Title
+
+- Status: Proposed | Accepted
+- Date: YYYY-MM-DD
+
+## Context
+What forces the decision. Self-contained: never rely on archived ADRs.
+
+## Decision
+What we do.
+
+## Consequences
+What gets easier, what gets harder, what follows.
+```

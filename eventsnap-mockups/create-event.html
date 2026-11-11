@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Create event</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0}button,input,select,textarea{font-family:inherit}</style>
+
+</head>
+<body>
+
+
+<div style="width:1100px;height:720px;box-sizing:border-box;font-family:'Inter',system-ui,sans-serif;background:#FAF7F2;color:#1E2430;display:flex;flex-direction:column">
+<div style="height:68px;box-sizing:border-box;padding:0 40px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #E4DED3;background:#FFFFFF">
+<div style="font-family:'Fraunces',serif;font-size:22px;font-weight:700;color:#0E6B5E">EventSnap</div>
+<span style="font-size:14px;color:#5B6270">1 of 2 events used</span>
+</div>
+<div style="flex:1;box-sizing:border-box;padding:32px 40px;display:flex;gap:40px">
+<div style="flex:1;display:flex;flex-direction:column;gap:18px">
+<h1 style="margin:0;font-family:'Fraunces',serif;font-size:32px;font-weight:600">Create your event</h1>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px">
+<div style="display:flex;flex-direction:column;gap:6px"><label for="n" style="font-size:14px;font-weight:600">Event name</label><input id="n" value="Priya's Birthday" style="height:44px;box-sizing:border-box;padding:0 12px;border:1px solid #CFC8BB;border-radius:8px;font-size:16px;background:#FFFFFF"></div>
+<div style="display:flex;flex-direction:column;gap:6px"><label for="t" style="font-size:14px;font-weight:600">Type</label><select id="t" style="height:44px;box-sizing:border-box;padding:0 12px;border:1px solid #CFC8BB;border-radius:8px;font-size:16px;background:#FFFFFF"><option>Birthday</option><option>Wedding</option></select></div>
+<div style="display:flex;flex-direction:column;gap:6px"><label for="d" style="font-size:14px;font-weight:600">Event date</label><input id="d" value="20 Mar 2027" style="height:44px;box-sizing:border-box;padding:0 12px;border:1px solid #CFC8BB;border-radius:8px;font-size:16px;background:#FFFFFF"></div>
+<div style="display:flex;flex-direction:column;gap:6px"><label for="p" style="font-size:14px;font-weight:600">Guest PIN (optional)</label><input id="p" value="4 to 6 digits" style="height:44px;box-sizing:border-box;padding:0 12px;border:1px solid #CFC8BB;border-radius:8px;font-size:16px;background:#FFFFFF;color:#5B6270"></div>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px"><label for="w" style="font-size:14px;font-weight:600">Welcome message</label><textarea id="w" rows="2" style="box-sizing:border-box;padding:10px 12px;border:1px solid #CFC8BB;border-radius:8px;font-size:16px;background:#FFFFFF;resize:none">Share your best moments with us!</textarea><span style="font-size:13px;color:#5B6270">32 of 280 characters</span></div>
+<div style="display:flex;gap:24px;align-items:center;font-size:14px"><div style="display:flex;align-items:center;gap:8px"><span style="font-weight:600">Accent color</span><span aria-hidden="true" style="width:28px;height:28px;border-radius:14px;background:#0E6B5E"></span><span aria-hidden="true" style="width:28px;height:28px;border-radius:14px;background:#9A3412"></span><span aria-hidden="true" style="width:28px;height:28px;border-radius:14px;background:#3F4F9E"></span></div></div>
+<div style="box-sizing:border-box;padding:14px 16px;border-radius:10px;background:#DCEFEA;font-size:14px;line-height:1.5;color:#0A4F45">Free plan: guests can upload up to 20 photos and 5 videos each. Photos are downsized for faster uploads. Uploads open 7 days before and close 30 days after the event. Files are deleted 90 days after the event date.</div>
+<div style="display:flex;gap:10px"><button style="height:48px;padding:0 24px;border:0;border-radius:10px;background:#0E6B5E;color:#FFFFFF;font-size:16px;font-weight:600;cursor:pointer">Create event and get QR</button><button style="height:48px;padding:0 20px;border:1px solid #CFC8BB;border-radius:10px;background:#FFFFFF;color:#1E2430;font-size:16px;font-weight:500;cursor:pointer">Cancel</button></div>
+</div>
+<div style="width:340px;display:flex;flex-direction:column;gap:12px">
+<span style="font-size:14px;font-weight:600">Event picture</span>
+<div style="box-sizing:border-box;padding:14px;border:1px solid #CFC8BB;border-radius:12px;background:#FFFFFF;display:flex;flex-direction:column;gap:12px">
+<div style="position:relative;height:170px;border-radius:8px;overflow:hidden;background:#CFE0F5"><svg viewBox="0 0 390 300" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Selected sample picture: birthday balloons" style="position:absolute;inset:0"><rect width="390" height="300" fill="#F7C8D0"/><rect y="230" width="390" height="70" fill="#E58FA0"/><g stroke="#5B6270" stroke-width="2" fill="none"><path d="M90 130 Q95 190 120 235"/><path d="M170 110 Q165 180 150 235"/><path d="M250 125 Q250 190 190 238"/><path d="M320 140 Q300 200 230 240"/></g><circle cx="90" cy="105" r="30" fill="#F2A900"/><circle cx="170" cy="85" r="34" fill="#0E6B5E"/><circle cx="250" cy="100" r="32" fill="#3F4F9E"/><circle cx="320" cy="115" r="28" fill="#F8F3EA"/><rect x="150" y="215" width="90" height="50" fill="#F8F3EA"/><rect x="150" y="215" width="90" height="12" fill="#9A3412"/><rect x="192" y="190" width="6" height="25" fill="#3F4F9E"/><circle cx="195" cy="186" r="5" fill="#F2A900"/></svg><span style="position:absolute;top:8px;right:8px;padding:3px 8px;border-radius:999px;background:rgba(0,0,0,0.55);font-size:12px;color:#FFFFFF">Sample: Birthday</span></div>
+<div style="display:flex;gap:12px;align-items:center"><div role="img" aria-label="Thumbnail of the selected sample" style="width:96px;height:60px;flex:none;border-radius:6px;background:#F7C8D0"></div><span style="font-size:13px;line-height:1.4;color:#5B6270">Thumbnail comes with every picture: 480 x 300 px, used on your dashboard.</span></div>
+<div style="display:flex;gap:8px"><button style="flex:1;height:44px;border:0;border-radius:8px;background:#0E6B5E;color:#FFFFFF;font-size:14px;font-weight:600;cursor:pointer">Upload your own</button><button style="height:44px;padding:0 14px;border:1px solid #CFC8BB;border-radius:8px;background:#FFFFFF;color:#1E2430;font-size:14px;font-weight:500;cursor:pointer">Remove</button></div>
+<span style="font-size:13px;font-weight:600">Or choose a sample</span>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+<button style="height:54px;border:1px solid #CFC8BB;border-radius:8px;background:#F3D9B1;font-size:12px;font-weight:600;color:#1E2430;cursor:pointer">Wedding</button>
+<button style="height:54px;border:3px solid #0E6B5E;border-radius:8px;background:#F7C8D0;font-size:12px;font-weight:600;color:#1E2430;cursor:pointer">Birthday</button>
+<button style="height:54px;border:1px solid #CFC8BB;border-radius:8px;background:#CFE0F5;font-size:12px;font-weight:600;color:#1E2430;cursor:pointer">Graduation</button>
+<button style="height:54px;border:1px solid #CFC8BB;border-radius:8px;background:#D7EFD9;font-size:12px;font-weight:600;color:#1E2430;cursor:pointer">Baby shower</button>
+<button style="height:54px;border:1px solid #CFC8BB;border-radius:8px;background:#E1E2E8;font-size:12px;font-weight:600;color:#1E2430;cursor:pointer">Corporate</button>
+<button style="height:54px;border:1px solid #CFC8BB;border-radius:8px;background:#E6D6F5;font-size:12px;font-weight:600;color:#1E2430;cursor:pointer">Celebration</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+</body>
+</html>

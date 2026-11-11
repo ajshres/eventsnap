@@ -1,0 +1,46 @@
+.heading {
+  margin: 0;
+  color: var(--es-color-text-primary);
+}
+.display {
+  font-family: var(--es-type-display-family);
+  font-size: var(--es-type-display-size);
+  font-weight: var(--es-type-display-weight);
+  line-height: var(--es-type-display-line-height);
+}
+.h1 {
+  font-family: var(--es-type-h1-family);
+  font-size: var(--es-type-h1-size);
+  font-weight: var(--es-type-h1-weight);
+  line-height: var(--es-type-h1-line-height);
+}
+.h2 {
+  font-family: var(--es-type-h2-family);
+  font-size: var(--es-type-h2-size);
+  font-weight: var(--es-type-h2-weight);
+  line-height: var(--es-type-h2-line-height);
+}
+.h3 {
+  font-family: var(--es-type-h3-family);
+  font-size: var(--es-type-h3-size);
+  font-weight: var(--es-type-h3-weight);
+  line-height: var(--es-type-h3-line-height);
+}
+.h4 {
+  font-family: var(--es-type-h4-family);
+  font-size: var(--es-type-h4-size);
+  font-weight: var(--es-type-h4-weight);
+  line-height: var(--es-type-h4-line-height);
+}
+.h5 {
+  font-family: var(--es-type-h5-family);
+  font-size: var(--es-type-h5-size);
+  font-weight: var(--es-type-h5-weight);
+  line-height: var(--es-type-h5-line-height);
+}
+.h6 {
+  font-family: var(--es-type-h6-family);
+  font-size: var(--es-type-h6-size);
+  font-weight: var(--es-type-h6-weight);
+  line-height: var(--es-type-h6-line-height);
+}

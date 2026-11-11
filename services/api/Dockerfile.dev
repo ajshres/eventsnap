@@ -1,0 +1,6 @@
+# Development image: Go with hot reload (air). The source is mounted from the host.
+FROM golang:1.24-alpine
+RUN apk add --no-cache git
+RUN go install github.com/air-verse/air@latest
+WORKDIR /app
+CMD ["air", "-c", ".air.toml"]

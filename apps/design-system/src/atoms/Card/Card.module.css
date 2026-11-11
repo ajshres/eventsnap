@@ -1,0 +1,17 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--es-space-4-5);
+  padding: var(--es-space-6);
+  border-radius: var(--es-radius-5);
+}
+.solid {
+  border: var(--es-border-width-thin) solid var(--es-color-border-subtle);
+  background: var(--es-color-bg-surface);
+}
+.dashed {
+  align-items: center;
+  justify-content: center;
+  border: var(--es-border-width-thick) dashed var(--es-color-border-default);
+  text-align: center;
+}

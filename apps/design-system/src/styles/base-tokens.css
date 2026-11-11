@@ -1,0 +1,127 @@
+/*
+ * Base tokens: the raw palette and scales, taken from the prototype (eventsnap-mockups, PRD v0.7).
+ * They have no meaning on their own. Components never use base colours directly; they use the semantic
+ * tokens in theme.css, which point here. Spacing, type, radius and size scales may be used directly.
+ */
+:root {
+  /* ---- Colour ramps (50 lightest … 900 darkest). Only steps the prototype uses are defined. ---- */
+  --es-white: #ffffff;
+  --es-black: #000000;
+
+  --es-teal-100: #dcefea;
+  --es-teal-600: #0e6b5e;
+  --es-teal-800: #0a4f45;
+
+  /* Warm neutrals: page and line colours */
+  --es-sand-50: #faf7f2;
+  --es-sand-75: #f8f3ea;
+  --es-sand-100: #ede7db;
+  --es-sand-200: #e4ded3;
+  --es-sand-250: #d5cfc3;
+  --es-sand-300: #cfc8bb;
+
+  /* Cool darks: text */
+  --es-ink-500: #5b6270;
+  --es-ink-700: #3a4150;
+  --es-ink-900: #1e2430;
+
+  --es-rust-50: #fdf1e8;
+  --es-rust-700: #9a3412;
+
+  /* Accents used for placeholders and event themes */
+  --es-wheat-100: #f1e4d2;
+  --es-wheat-200: #f3d9b1;
+  --es-gold-500: #f2a900;
+  --es-indigo-100: #d9def2;
+  --es-indigo-600: #3f4f9e;
+  --es-rose-200: #f7c8d0;
+  --es-sky-100: #cfe0f5;
+
+  /* ---- Type ---- */
+  --es-font-family-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --es-font-family-serif: "Fraunces", Georgia, serif;
+  --es-font-family-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Scale ratios (the same presets as typescale.com) */
+  --es-ratio-minor-second: 1.067;
+  --es-ratio-major-second: 1.125;
+  --es-ratio-minor-third: 1.2;
+  --es-ratio-major-third: 1.25;
+  --es-ratio-perfect-fourth: 1.333;
+  --es-ratio-augmented-fourth: 1.414;
+  --es-ratio-perfect-fifth: 1.5;
+  --es-ratio-golden: 1.618;
+
+  /* The two inputs of the type scale. Change these and every font size follows. */
+  --es-font-size-base: 1rem; /* 16px at the browser default */
+  --es-font-scale-ratio: var(--es-ratio-minor-third);
+
+  --es-font-weight-regular: 400;
+  --es-font-weight-medium: 500;
+  --es-font-weight-semibold: 600;
+  --es-font-weight-bold: 700;
+
+  --es-line-height-tight: 1.15;
+  --es-line-height-heading: 1.25;
+  --es-line-height-snug: 1.4;
+  --es-line-height-normal: 1.5;
+
+  --es-letter-spacing-wide: 0.08em;
+
+  /* ---- Spacing scale (4px grid; 1 = 4px) ---- */
+  --es-space-0: 0;
+  --es-space-0-5: 2px;
+  --es-space-1: 4px;
+  --es-space-1-5: 6px;
+  --es-space-2: 8px;
+  --es-space-2-5: 10px;
+  --es-space-3: 12px;
+  --es-space-3-5: 14px;
+  --es-space-4: 16px;
+  --es-space-4-5: 18px;
+  --es-space-5: 20px;
+  --es-space-6: 24px;
+  --es-space-7: 28px;
+  --es-space-8: 32px;
+  --es-space-10: 40px;
+
+  /* ---- Radius scale ---- */
+  --es-radius-1: 4px;
+  --es-radius-2: 8px;
+  --es-radius-3: 10px;
+  --es-radius-4: 12px;
+  --es-radius-5: 14px;
+  --es-radius-full: 999px;
+
+  /* ---- Size scale (control heights) ---- */
+  --es-size-control-md: 44px;
+  --es-size-control-lg: 48px;
+  --es-size-control-touch: 56px;
+  --es-size-header: 68px;
+
+  /* ---- Border widths ---- */
+  --es-border-width-thin: 1px;
+  --es-border-width-thick: 2px;
+
+  /* ---- Motion ---- */
+  --es-duration-fast: 120ms;
+  --es-duration-normal: 200ms;
+}
+
+/*
+ * Modular type scale: each step is base × ratio^step, built by chaining calc() so it works in every browser.
+ * 500 is the base; each step up multiplies by the ratio and each step down divides by it.
+ * These are declared again on [data-type-scale] so an element can set its own base or ratio
+ * (custom properties are computed where they are declared, so the steps must be recomputed there).
+ */
+:root,
+[data-type-scale] {
+  --es-font-size-500: var(--es-font-size-base);                                     /* step 0   16.00px */
+  --es-font-size-600: calc(var(--es-font-size-500) * var(--es-font-scale-ratio));  /* step 1   19.20px */
+  --es-font-size-700: calc(var(--es-font-size-600) * var(--es-font-scale-ratio));  /* step 2   23.04px */
+  --es-font-size-800: calc(var(--es-font-size-700) * var(--es-font-scale-ratio));  /* step 3   27.65px */
+  --es-font-size-900: calc(var(--es-font-size-800) * var(--es-font-scale-ratio));  /* step 4   33.18px */
+  --es-font-size-1000: calc(var(--es-font-size-900) * var(--es-font-scale-ratio)); /* step 5   39.81px */
+  --es-font-size-400: calc(var(--es-font-size-500) / var(--es-font-scale-ratio));  /* step -1  13.33px */
+  --es-font-size-300: calc(var(--es-font-size-400) / var(--es-font-scale-ratio));  /* step -2  11.11px */
+}

@@ -1,0 +1,39 @@
+# 0002. Go API built from deep modules; uploads first
+
+- Status: Accepted
+- Date: 2026-11-11
+
+## Context
+
+The API runs as a plain HTTP server locally and on AWS Lambda in production (TR-4). Its business rules (storage layout, upload limits, event state) must live in one place and be testable without HTTP.
+
+## Decision
+
+- **Layout:**
+  - `cmd/server` and `cmd/lambda` are composition roots. They load config, build the modules and hand them to `internal/httpapi`.
+  - `internal/httpapi` is the HTTP adapter: routes, decoding, and mapping errors to status codes. It holds no business rules.
+  - Business rules live in deep modules, each with a small interface:
+    - `internal/uploads` (built)
+    - `internal/events` (planned): events, PIN check-in, open/closed
+    - `internal/notify` (planned): a Mailer port
+- **`uploads` interface:** `Begin(ctx, Target, contentType) (Ticket, error)`, `Confirm(ctx, Target, uploadID) (Upload, error)`, `Ping(ctx) error`. Errors: `ErrInvalidTarget`, `ErrNotUploaded`, `ErrTooLarge`. Hidden behind it:
+  - the key layout `tenants/{tenant}/events/{event}/{upload}/original` (MT-3)
+  - the 15-minute presigned POST with `content-length-range` (SEC-2)
+  - the server-side size check on Confirm, which deletes oversized objects (BR-11)
+  - ID validation
+  - the split between the internal and public S3 endpoints
+- **Seams:** add a port only when two adapters exist.
+
+  | Dependency | Category | Seam |
+  |---|---|---|
+  | MongoDB | local-substitutable (Docker Mongo) | internal; tests use real Mongo |
+  | S3 | local-substitutable (Garage) | internal; Garage and AWS are one adapter with different config |
+  | Email | true external (SES in prod, SMTP locally) | `notify.Mailer` port |
+  | Clock, IDs | in-process | unexported fields |
+
+- **Tests** go through module interfaces against the Docker Compose stack.
+
+## Consequences
+
+- `uploads` storage tests skip unless `UPLOADS_TEST_S3_ENDPOINT` is set. `make smoke` exercises the local-only `/api/dev/presign` and `/api/dev/confirm` endpoints, which go away once the real guest flow exists.
+- When `events` exists, `uploads.Begin` takes a guest session from it and enforces the per-guest limit, the closed-event rule and a content-type allowlist.

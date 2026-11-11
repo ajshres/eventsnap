@@ -1,0 +1,63 @@
+/*
+ * Semantic typography: one role per kind of text. Each role takes a step from the type scale
+ * (base-tokens.css) plus a line height, weight and font. Components read only these roles,
+ * so changing the base or ratio, or remapping a role, restyles everything at once.
+ * Declared again on [data-type-scale] so roles follow a locally changed scale.
+ */
+:root,
+[data-type-scale] {
+  /* Display: the largest text, such as the venue screen */
+  --es-type-display-size: var(--es-font-size-1000);
+  --es-type-display-line-height: var(--es-line-height-tight);
+  --es-type-display-weight: var(--es-font-weight-semibold);
+  --es-type-display-family: var(--es-font-display);
+
+  /* Headings h1 to h6 */
+  --es-type-h1-size: var(--es-font-size-900);
+  --es-type-h1-line-height: var(--es-line-height-tight);
+  --es-type-h1-weight: var(--es-font-weight-semibold);
+  --es-type-h1-family: var(--es-font-display);
+
+  --es-type-h2-size: var(--es-font-size-800);
+  --es-type-h2-line-height: var(--es-line-height-tight);
+  --es-type-h2-weight: var(--es-font-weight-semibold);
+  --es-type-h2-family: var(--es-font-display);
+
+  --es-type-h3-size: var(--es-font-size-700);
+  --es-type-h3-line-height: var(--es-line-height-heading);
+  --es-type-h3-weight: var(--es-font-weight-semibold);
+  --es-type-h3-family: var(--es-font-display);
+
+  --es-type-h4-size: var(--es-font-size-600);
+  --es-type-h4-line-height: var(--es-line-height-heading);
+  --es-type-h4-weight: var(--es-font-weight-semibold);
+  --es-type-h4-family: var(--es-font-display);
+
+  --es-type-h5-size: var(--es-font-size-500);
+  --es-type-h5-line-height: var(--es-line-height-snug);
+  --es-type-h5-weight: var(--es-font-weight-semibold);
+  --es-type-h5-family: var(--es-font-body);
+
+  --es-type-h6-size: var(--es-font-size-400);
+  --es-type-h6-line-height: var(--es-line-height-snug);
+  --es-type-h6-weight: var(--es-font-weight-semibold);
+  --es-type-h6-family: var(--es-font-body);
+
+  /* Running text */
+  --es-type-body-lg-size: var(--es-font-size-600);
+  --es-type-body-lg-line-height: var(--es-line-height-normal);
+  --es-type-body-size: var(--es-font-size-500);
+  --es-type-body-line-height: var(--es-line-height-normal);
+  --es-type-body-sm-size: var(--es-font-size-400);
+  --es-type-body-sm-line-height: var(--es-line-height-normal);
+  --es-type-caption-size: var(--es-font-size-300);
+  --es-type-caption-line-height: var(--es-line-height-snug);
+
+  /* UI text */
+  --es-type-label-size: var(--es-font-size-400);
+  --es-type-label-weight: var(--es-font-weight-semibold);
+  --es-type-overline-size: var(--es-font-size-400);
+  --es-type-overline-tracking: var(--es-letter-spacing-wide);
+  --es-type-control-size: var(--es-font-size-500);
+  --es-type-control-touch-size: var(--es-font-size-600);
+}

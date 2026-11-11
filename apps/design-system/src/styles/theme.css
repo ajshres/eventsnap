@@ -1,0 +1,48 @@
+/*
+ * Semantic tokens: what a colour or font is FOR. Components read only these for colour and font.
+ * To re-theme, override these variables (on :root or any element with data-theme). Base tokens stay put.
+ */
+:root,
+[data-theme="light"] {
+  /* Backgrounds */
+  --es-color-bg-canvas: var(--es-sand-50);
+  --es-color-bg-surface: var(--es-white);
+  --es-color-bg-subtle: var(--es-sand-100);
+  --es-color-bg-brand: var(--es-teal-600);
+  --es-color-bg-brand-hover: var(--es-teal-800);
+  --es-color-bg-brand-subtle: var(--es-teal-100);
+  --es-color-bg-danger-subtle: var(--es-rust-50);
+  --es-color-bg-warning-subtle: var(--es-wheat-100);
+  --es-color-bg-neutral-subtle: var(--es-sand-200);
+
+  /* Text */
+  --es-color-text-primary: var(--es-ink-900);
+  --es-color-text-body: var(--es-ink-700);
+  --es-color-text-muted: var(--es-ink-500);
+  --es-color-text-brand: var(--es-teal-600);
+  --es-color-text-brand-strong: var(--es-teal-800);
+  --es-color-text-danger: var(--es-rust-700);
+  --es-color-text-on-brand: var(--es-white);
+
+  /* Borders */
+  --es-color-border-subtle: var(--es-sand-200);
+  --es-color-border-default: var(--es-sand-300);
+  --es-color-border-strong: var(--es-ink-500);
+  --es-color-border-brand: var(--es-teal-600);
+  --es-color-border-danger: var(--es-rust-700);
+
+  /* Feedback and focus */
+  --es-color-track: var(--es-sand-200);
+  --es-color-fill: var(--es-teal-600);
+  --es-color-focus-ring: var(--es-teal-600);
+
+  /* Placeholder tints (thumbnails before a photo loads) */
+  --es-color-tint-1: var(--es-teal-100);
+  --es-color-tint-2: var(--es-wheat-100);
+  --es-color-tint-3: var(--es-indigo-100);
+
+  /* Fonts by role */
+  --es-font-body: var(--es-font-family-sans);
+  --es-font-display: var(--es-font-family-serif);
+  --es-font-code: var(--es-font-family-mono);
+}

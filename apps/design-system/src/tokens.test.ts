@@ -1,0 +1,55 @@
+// Theming rule: component CSS reads colours, fonts and font sizes only from semantic tokens
+// (theme.css, typography.css), so a theme or type-scale change never needs a component edit.
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative } from "node:path";
+
+const root = __dirname;
+const layers = ["atoms", "molecules", "organisms", "templates"];
+const baseColour = /--es-(white|black|teal|sand|ink|rust|wheat|gold|indigo|rose|sky)\b/;
+const baseFont = /--es-font-family-/;
+const rawColour = /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i;
+const baseFontSize = /--es-font-size-|--es-font-scale-|font-size:\s*[\d.]+(px|rem|em)/;
+
+function cssFiles(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const p = join(dir, name);
+    return statSync(p).isDirectory() ? cssFiles(p) : name.endsWith(".css") ? [p] : [];
+  });
+}
+
+it("component CSS uses semantic tokens for colour, font and font size", () => {
+  const violations: string[] = [];
+  for (const layer of layers) {
+    for (const file of cssFiles(join(root, layer))) {
+      readFileSync(file, "utf8").split("\n").forEach((line, i) => {
+        if (rawColour.test(line) || baseColour.test(line) || baseFont.test(line) || baseFontSize.test(line)) {
+          violations.push(`${relative(root, file)}:${i + 1}  ${line.trim()}`);
+        }
+      });
+    }
+  }
+  expect(violations).toEqual([]);
+});
+
+it("every semantic token points at a defined token", () => {
+  const read = (f: string) => readFileSync(join(root, "styles", f), "utf8");
+  const all = ["base-tokens.css", "theme.css", "typography.css"].map(read).join("\n");
+  const defined = new Set([...all.matchAll(/(--es-[\w-]+)\s*:/g)].map((m) => m[1]));
+  const semantic = read("theme.css") + read("typography.css") + read("base-tokens.css");
+  const missing = [...semantic.matchAll(/var\((--es-[\w-]+)\)/g)].map((m) => m[1]).filter((t) => !defined.has(t));
+  expect(missing).toEqual([]);
+});
+
+it("every token a component reads is defined", () => {
+  const all = ["base-tokens.css", "theme.css", "typography.css"].map((f) => readFileSync(join(root, "styles", f), "utf8")).join("\n");
+  const defined = new Set([...all.matchAll(/(--es-[\w-]+)\s*:/g)].map((m) => m[1]));
+  const missing: string[] = [];
+  for (const layer of layers) {
+    for (const file of cssFiles(join(root, layer))) {
+      for (const [, t] of readFileSync(file, "utf8").matchAll(/var\((--es-[\w-]+)\)/g)) {
+        if (!defined.has(t)) missing.push(`${relative(root, file)} uses undefined ${t}`);
+      }
+    }
+  }
+  expect(missing).toEqual([]);
+});

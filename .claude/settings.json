@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./docs/archive/**)",
+      "Read(**/docs/archive/**)"
+    ],
+    "ask": [
+      "Edit(./docs/design-system-architecture.md)",
+      "Write(./docs/design-system-architecture.md)"
+    ]
+  }
+}

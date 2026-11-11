@@ -1,0 +1,16 @@
+{
+  "Rules": [
+    {
+      "ID": "abort-incomplete-multipart-after-1-day",
+      "Status": "Enabled",
+      "Filter": {},
+      "AbortIncompleteMultipartUpload": { "DaysAfterInitiation": 1 }
+    },
+    {
+      "ID": "expire-at-retention-limit",
+      "Status": "Enabled",
+      "Filter": {},
+      "Expiration": { "Days": 90 }
+    }
+  ]
+}

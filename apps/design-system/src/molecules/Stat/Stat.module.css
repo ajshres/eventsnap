@@ -1,0 +1,14 @@
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--es-space-0-5);
+}
+.value {
+  font-size: var(--es-type-h3-size);
+  font-weight: var(--es-font-weight-semibold);
+  line-height: var(--es-line-height-tight);
+}
+.label {
+  font-size: var(--es-type-body-sm-size);
+  color: var(--es-color-text-muted);
+}

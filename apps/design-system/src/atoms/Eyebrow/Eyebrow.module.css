@@ -1,0 +1,6 @@
+.eyebrow {
+  font-size: var(--es-type-overline-size);
+  letter-spacing: var(--es-type-overline-tracking);
+  text-transform: uppercase;
+  color: var(--es-color-text-muted);
+}

@@ -1,0 +1,153 @@
+# EventSnap local stack (TR-18). Start with: docker compose up --build
+# Everything here is for local development only. The secrets in .env are throwaway values.
+
+name: eventsnap
+
+services:
+  # S3-compatible object storage (Garage, single node). Auto-creates the key and bucket from the env values.
+  garage:
+    image: dxflrs/garage:v2.5.0
+    command: ["/garage", "server", "--single-node", "--default-bucket"]
+    environment:
+      GARAGE_DEFAULT_ACCESS_KEY: ${S3_ACCESS_KEY}
+      GARAGE_DEFAULT_SECRET_KEY: ${S3_SECRET_KEY}
+      GARAGE_DEFAULT_BUCKET: ${S3_BUCKET}
+    volumes:
+      - ./infra/local/garage.toml:/etc/garage.toml:ro
+      - garage-meta:/var/lib/garage/meta
+      - garage-data:/var/lib/garage/data
+    ports:
+      - "3900:3900" # S3 API: the browser uploads here with presigned POST
+      - "3903:3903" # admin API
+    restart: unless-stopped
+
+  # One-shot job: waits for Garage, then applies the same CORS and lifecycle rules production uses.
+  s3-init:
+    image: amazon/aws-cli:latest
+    depends_on:
+      - garage
+    entrypoint: ["/bin/sh", "/init/s3-init.sh"]
+    environment:
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY}
+      AWS_DEFAULT_REGION: ${S3_REGION}
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+      S3_ENDPOINT: http://garage:3900
+      S3_BUCKET: ${S3_BUCKET}
+    volumes:
+      - ./infra/local:/init:ro
+    restart: "no"
+
+  mongo:
+    image: mongo:7.0
+    volumes:
+      - mongo-data:/data/db
+    ports:
+      - "27017:27017"
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  # Catches every email the app sends (stands in for Amazon SES locally). Web UI on http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "8025:8025"
+      - "1025:1025"
+    restart: unless-stopped
+
+  # Go API, run as a plain HTTP server with hot reload (air). Production runs the same code on Lambda.
+  api:
+    build:
+      context: ./services/api
+      dockerfile: Dockerfile.dev
+    depends_on:
+      mongo:
+        condition: service_healthy
+      s3-init:
+        condition: service_completed_successfully
+      mailpit:
+        condition: service_started
+    environment:
+      APP_ENV: local
+      PORT: "8080"
+      MONGO_URI: mongodb://mongo:27017/eventsnap
+      S3_ENDPOINT_INTERNAL: http://garage:3900
+      S3_ENDPOINT_PUBLIC: ${S3_ENDPOINT_PUBLIC}
+      S3_REGION: ${S3_REGION}
+      S3_BUCKET: ${S3_BUCKET}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY}
+      S3_SECRET_KEY: ${S3_SECRET_KEY}
+      MAX_UPLOAD_BYTES: ${MAX_UPLOAD_BYTES}
+      SMTP_ADDR: mailpit:1025
+      MAIL_FROM: no-reply@eventsnap.local
+    volumes:
+      - ./services/api:/app
+      - go-mod-cache:/go/pkg/mod
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+
+  # Both React apps (client on 5173, guest on 5174), using the prebuilt design system, with Vite hot reload. /api is proxied to the Go API.
+  web:
+    build:
+      context: .
+      dockerfile: apps/Dockerfile.dev
+    depends_on:
+      - api
+    environment:
+      API_PROXY_TARGET: http://api:8080
+    # The apps use the prebuilt design system (apps/design-system/dist), so build it once before they start.
+    command: ["sh", "-c", "pnpm install && pnpm build:ds && pnpm -r --parallel dev"]
+    volumes:
+      - .:/repo
+      - web-node-modules-root:/repo/node_modules
+      - web-node-modules-client:/repo/apps/client/node_modules
+      - web-node-modules-guest:/repo/apps/guest/node_modules
+      - web-node-modules-ds:/repo/apps/design-system/node_modules
+      - pnpm-store:/root/.local/share/pnpm
+    ports:
+      - "5173:5173"
+      - "5174:5174"
+    restart: unless-stopped
+
+  # Optional: runs the real Lambda build (linux/arm64 binary on provided.al2023) with the Lambda Runtime Interface Emulator.
+  # Use it to check packaging before deploying. Start with: docker compose --profile lambda up --build lambda
+  lambda:
+    profiles: ["lambda"]
+    build:
+      context: ./services/api
+      dockerfile: Dockerfile.lambda
+    depends_on:
+      mongo:
+        condition: service_healthy
+      s3-init:
+        condition: service_completed_successfully
+    environment:
+      APP_ENV: local
+      MONGO_URI: mongodb://mongo:27017/eventsnap
+      S3_ENDPOINT_INTERNAL: http://garage:3900
+      S3_ENDPOINT_PUBLIC: ${S3_ENDPOINT_PUBLIC}
+      S3_REGION: ${S3_REGION}
+      S3_BUCKET: ${S3_BUCKET}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY}
+      S3_SECRET_KEY: ${S3_SECRET_KEY}
+      MAX_UPLOAD_BYTES: ${MAX_UPLOAD_BYTES}
+      SMTP_ADDR: mailpit:1025
+    ports:
+      - "9000:8080" # POST /2015-03-31/functions/function/invocations
+
+volumes:
+  garage-meta:
+  garage-data:
+  mongo-data:
+  go-mod-cache:
+  web-node-modules-root:
+  web-node-modules-client:
+  web-node-modules-guest:
+  web-node-modules-ds:
+  pnpm-store:

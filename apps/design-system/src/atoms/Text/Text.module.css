@@ -1,0 +1,14 @@
+.text {
+  margin: 0;
+}
+.lg { font-size: var(--es-type-body-lg-size); line-height: var(--es-type-body-lg-line-height); }
+.base { font-size: var(--es-type-body-size); line-height: var(--es-type-body-line-height); }
+.sm { font-size: var(--es-type-body-sm-size); line-height: var(--es-type-body-sm-line-height); }
+.xs { font-size: var(--es-type-caption-size); line-height: var(--es-type-caption-line-height); }
+.default { color: var(--es-color-text-primary); }
+.body { color: var(--es-color-text-body); }
+.muted { color: var(--es-color-text-muted); }
+.danger { color: var(--es-color-text-danger); }
+.regular { font-weight: var(--es-font-weight-regular); }
+.medium { font-weight: var(--es-font-weight-medium); }
+.semibold { font-weight: var(--es-font-weight-semibold); }

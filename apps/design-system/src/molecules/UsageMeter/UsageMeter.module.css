@@ -1,0 +1,10 @@
+.meter {
+  display: flex;
+  flex-direction: column;
+  gap: var(--es-space-1-5);
+  min-width: calc(var(--es-space-10) * 5);
+}
+.text {
+  font-size: var(--es-type-label-size);
+  font-weight: var(--es-font-weight-semibold);
+}

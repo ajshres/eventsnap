@@ -1,0 +1,21 @@
+.phone {
+  display: flex;
+  flex-direction: column;
+  gap: var(--es-space-6);
+  width: 100%;
+  max-width: 480px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: var(--es-space-8);
+}
+.center {
+  justify-content: center;
+}
+.top {
+  justify-content: flex-start;
+}
+@media (max-width: 360px) {
+  .phone {
+    padding: var(--es-space-6) var(--es-space-4);
+  }
+}

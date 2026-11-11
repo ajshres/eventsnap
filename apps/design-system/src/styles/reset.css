@@ -1,0 +1,81 @@
+/* Longhand font properties only: the font shorthand silently resets style, variant and stretch. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  font-family: var(--es-font-body);
+  font-size: var(--es-type-body-size);
+  line-height: var(--es-type-body-line-height);
+  color: var(--es-color-text-primary);
+  background: var(--es-color-bg-canvas);
+}
+
+/* Plain heading elements follow the type scale too, so raw HTML matches the Heading component. */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  margin: 0;
+  color: var(--es-color-text-primary);
+}
+h1 {
+  font-family: var(--es-type-h1-family);
+  font-size: var(--es-type-h1-size);
+  font-weight: var(--es-type-h1-weight);
+  line-height: var(--es-type-h1-line-height);
+}
+h2 {
+  font-family: var(--es-type-h2-family);
+  font-size: var(--es-type-h2-size);
+  font-weight: var(--es-type-h2-weight);
+  line-height: var(--es-type-h2-line-height);
+}
+h3 {
+  font-family: var(--es-type-h3-family);
+  font-size: var(--es-type-h3-size);
+  font-weight: var(--es-type-h3-weight);
+  line-height: var(--es-type-h3-line-height);
+}
+h4 {
+  font-family: var(--es-type-h4-family);
+  font-size: var(--es-type-h4-size);
+  font-weight: var(--es-type-h4-weight);
+  line-height: var(--es-type-h4-line-height);
+}
+h5 {
+  font-family: var(--es-type-h5-family);
+  font-size: var(--es-type-h5-size);
+  font-weight: var(--es-type-h5-weight);
+  line-height: var(--es-type-h5-line-height);
+}
+h6 {
+  font-family: var(--es-type-h6-family);
+  font-size: var(--es-type-h6-size);
+  font-weight: var(--es-type-h6-weight);
+  line-height: var(--es-type-h6-line-height);
+}
+
+/* Form controls take the surrounding text style instead of the browser's own. */
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--es-color-focus-ring);
+  outline-offset: 2px;
+}

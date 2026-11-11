@@ -1,0 +1,82 @@
+# EventSnap local stack
+
+Everything runs in Docker. Nothing here needs an AWS account, a LocalStack token or an internet connection after the first image pull.
+
+## Start
+
+```
+cp .env.example .env        # once (make up does this for you)
+docker compose up --build   # or: make up
+```
+
+First start takes a few minutes (images, Go modules, pnpm install). Then:
+
+| What | URL |
+| --- | --- |
+| Client app (React) | http://localhost:5173 |
+| Guest app (React) | http://localhost:5174 |
+| API health | http://localhost:8080/api/healthz |
+| Mailpit (every email the app sends) | http://localhost:8025 |
+| S3 API (Garage), used by the browser for uploads | http://localhost:3900 |
+| MongoDB | mongodb://localhost:27017/eventsnap |
+
+Check it end to end (needs Node 22 on your machine):
+
+```
+node scripts/smoke.mjs      # or: make smoke
+```
+
+It checks health, does a real presigned-POST upload, confirms the stored size, and tries an oversized file. If the last step prints WARN, Garage does not enforce `content-length-range`; the server's check when an upload completes (BR-11) is then the only size limit locally, and you test that rule on real AWS.
+
+You can also open the guest app, pick a photo, and watch the log.
+
+## Components
+
+| Service | Image | Stands in for |
+| --- | --- | --- |
+| garage | dxflrs/garage:v2.5.0 | S3 (single node; creates the key and bucket from `.env`) |
+| s3-init | amazon/aws-cli | One-shot job that applies CORS and lifecycle rules like production |
+| mongo | mongo:7.0 | MongoDB Atlas |
+| mailpit | axllent/mailpit | Amazon SES |
+| api | golang:1.24-alpine + air | Lambda (the same code runs as a plain server with hot reload) |
+| web | node:22-alpine | CloudFront and S3 static hosting (two Vite dev servers) |
+| lambda (optional) | AWS provided.al2023 base | The real Lambda build, with the runtime emulator |
+
+Not emulated locally: Cognito sign-in, CloudFront signed cookies, Turnstile. For now the API runs with `APP_ENV=local`. When sign-in is built, `APP_ENV=local` accepts a development login so you can use the client without Google, Facebook or Microsoft. CloudFront behavior, lifecycle timing, versioning, Cognito and the 100-device burst test run on a real AWS dev stack before production (TR-17).
+
+## Day to day
+
+```
+make logs      # follow all logs
+make down      # stop, keep data
+make reset     # stop and delete the database and uploaded files
+```
+
+The Go API reloads when you save a `.go` file. The React apps reload through Vite. Edit files on your machine as usual.
+
+Run the Go API without Docker (needs Go 1.24 and the other services running): `cd services/api && S3_ENDPOINT_INTERNAL=http://localhost:3900 MONGO_URI=mongodb://localhost:27017/eventsnap SMTP_ADDR=localhost:1025 S3_ACCESS_KEY=... S3_SECRET_KEY=... go run ./cmd/server` (use the values in `.env`).
+
+## The upload address rule
+
+The browser uploads straight to S3 with a presigned POST. The signature covers the host, so the API signs for `S3_ENDPOINT_PUBLIC` (http://localhost:3900, what your browser can reach) while its own storage calls use `S3_ENDPOINT_INTERNAL` (http://garage:3900, inside Docker). Do not use one address for both.
+
+## Lambda packaging check (optional)
+
+```
+make lambda
+curl -s "http://localhost:9000/2015-03-31/functions/function/invocations" \
+  -d '{"version":"2.0","rawPath":"/api/healthz","requestContext":{"http":{"method":"GET","path":"/api/healthz"}},"headers":{},"isBase64Encoded":false}'
+```
+
+The image is linux/arm64, as in production. On an Intel machine Docker runs it under emulation, which is slower but works.
+
+## Troubleshooting
+
+- **A port is already in use:** change the left side of the port mapping in `docker-compose.yml` (for example `"3901:3900"`). If you change the S3 port, also change `S3_ENDPOINT_PUBLIC` and the origins in `infra/local/cors.json`.
+- **api keeps restarting:** run `docker compose logs api`. The most common cause is s3-init failing; run `docker compose logs s3-init`.
+- **Uploads fail in the browser with a CORS error:** the page origin must be listed in `infra/local/cors.json`; re-run `docker compose up s3-init`.
+- **pnpm install fails or is stale:** `docker compose down -v` removes the cached modules, then start again.
+
+## Go modules
+
+`services/api/go.mod` lists no dependencies yet. The first start runs `go mod tidy`, which downloads them and writes `go.mod` and `go.sum`; commit both. If the first build fails, send me `docker compose logs api` and I will fix it.

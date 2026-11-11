@@ -1,0 +1,12 @@
+root = "."
+tmp_dir = "tmp"
+
+[build]
+  cmd = "go mod tidy && go build -o ./tmp/server ./cmd/server"
+  bin = "./tmp/server"
+  include_ext = ["go"]
+  exclude_dir = ["tmp", "vendor"]
+  delay = 300
+  # Docker bind mounts on some hosts do not deliver file events; polling makes reload reliable.
+  poll = true
+  poll_interval = 500
