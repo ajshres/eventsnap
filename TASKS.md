@@ -8,9 +8,10 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 
 ## In progress
 
+- T-049 [ds] (haiku › sonnet) `Textarea` with a character counter and limit · C3, FR-C4
+- T-057 [ds] (haiku › sonnet) `NoticePanel` for limit reached, closed, not open, full, expired, offline · G6, G7, FR-G9, BR-12 · replaces part of T-019
 - T-035 [client] (haiku › sonnet) react-i18next with English; `t()` keys; a test that renders a key · NFR-11 · ADR 0007 · blocked by T-031
 - T-036 [guest] (haiku › sonnet) react-i18next with English and Nepali, language from the browser · FR-G12, NFR-11 · ADR 0007 · blocked by T-033
-- T-034 [api] (sonnet › sonnet) `apperr` (PRD error codes as values) and `auth` module with the dev-token adapter · MT-4 · seams: `auth.Authenticator.Authenticate(*http.Request)`; dev tokens rejected outside `APP_ENV=local` · ADR 0012 · blocked by T-014
 - T-010 [api] (sonnet › sonnet) `openapi.yaml` for phase 0–1 core: `/api/me`, `/api/events` CRUD, regenerate-link, `/api/public/events/{slug}`, session, uploads, complete; error schema with every PRD code · seams: Go test loads and validates the spec and asserts these operations exist · ADR 0009 · blocked by T-014
 
 ## Blocked
@@ -40,7 +41,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 - T-011 [api-client] (sonnet › sonnet) `apps/api-client`: types from `openapi-typescript`, `createApiClient({ baseUrl, getToken, getDeviceToken })` with `openapi-fetch`, an `ApiError` carrying the PRD code · seams: client against a mocked `fetch` (auth header set, error code parsed) · ADR 0009 · blocked by T-010
 
 ### Wave 1: design system (from the mockups)
-- T-049 [ds] (haiku › sonnet) `Textarea` with a character counter and limit · C3, FR-C4
 - T-050 [ds] (sonnet › sonnet) `Select` and `Switch` · C3
 - T-051 [ds] (sonnet › sonnet) `PinInput`: 4–6 digits, numeric keypad, touch size, error state · G2, FR-G3, FR-G12
 - T-052 [ds] (sonnet › sonnet) `ColorSwatchPicker` (accent colour) · C3, FR-C4
@@ -48,7 +48,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 - T-054 [ds] (sonnet › sonnet) `SignInProviders` (Google, Facebook, Microsoft buttons) · C1, FR-C1 · replaces part of T-022
 - T-055 [ds] (sonnet › sonnet) `FilePicker` and `AllowanceCounter` ("12 of 20 photos") · G3, FR-G4 · replaces part of T-019
 - T-056 [ds] (sonnet › sonnet) `UploadRow` with progress, done, failed and Retry states · G4, FR-G7 · replaces part of T-019
-- T-057 [ds] (haiku › sonnet) `NoticePanel` for limit reached, closed, not open, full, expired, offline · G6, G7, FR-G9, BR-12 · replaces part of T-019
 - T-058 [ds] (sonnet › sonnet) `ConfirmDialog` with typed confirmation · FR-C8
 - T-024 [ds] (sonnet › sonnet) `QrCode` (SVG, error correction Q, quiet zone ≥4, black on white, accent frame only) and `CopyField` · QR-2, C4, FR-C6
 - T-059 [ds] (sonnet › sonnet) `GalleryGrid` and selectable `Thumbnail` with photo/video filter · C4, FR-C7
@@ -126,3 +125,4 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 - T-031 [client] (haiku › sonnet) Vitest, Testing Library, jsdom; `pnpm test` runs it · seams: `HealthPage` rendered · ADR 0010 · client test passes; typecheck ok; verified by orchestrator
 - T-033 [guest] (haiku › sonnet) Vitest, Testing Library, jsdom; `pnpm test` runs it · seams: `UploadTestPage` rendered · ADR 0010 · guest test passes; typecheck ok; verified by orchestrator
 - T-003 [ds] (haiku › sonnet) `Stack` and `Inline` with token `gap`/`align`/`justify` props · ADR 0005 · ds typecheck, 69 tests, build pass; verifier sonnet: pass
+- T-034 [api] (sonnet › sonnet) `apperr` (PRD error codes as values) and `auth` module with the dev-token adapter · MT-4 · seams: `auth.Authenticator.Authenticate(*http.Request)`; dev tokens rejected outside `APP_ENV=local` · ADR 0012 · blocked by T-014 · gofmt, vet, tests pass; verified by orchestrator (opus)
