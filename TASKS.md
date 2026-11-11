@@ -8,10 +8,10 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 
 ## In progress
 
+- T-038 [api] (sonnet › sonnet) `events` create, list, get: tenant-scoped; slug of 8+ base32 characters, unique; BR-1 limit (`event_limit_reached`, admins exempt, deleted events not counted); FR-C4 validation (message ≤280, PIN 4–6 digits hashed with bcrypt, window within `windowDays`) · MT-2, MT-6, QR-1, BR-1, BR-8, BR-9, FR-C4, FR-C5, SEC-5, SEC-6 · seams: `events.Service`, memory repo, fake clock · blocked by T-037
 - T-037 [api] (sonnet › sonnet) `accounts`: `Ensure(principal)` creates a personal tenant on first sign-in (admins: platform tenant) with entitlements copied from the plan; `Me` returns profile, entitlements, flags and events used · MT-1, MT-5, BR-1, TR-16 · seams: `accounts.Service` with memory repo · ADR 0013 · blocked by T-034
 - T-049 [ds] (haiku › sonnet) `Textarea` with a character counter and limit · C3, FR-C4
 - T-057 [ds] (haiku › sonnet) `NoticePanel` for limit reached, closed, not open, full, expired, offline · G6, G7, FR-G9, BR-12 · replaces part of T-019
-- T-010 [api] (sonnet › sonnet) `openapi.yaml` for phase 0–1 core: `/api/me`, `/api/events` CRUD, regenerate-link, `/api/public/events/{slug}`, session, uploads, complete; error schema with every PRD code · seams: Go test loads and validates the spec and asserts these operations exist · ADR 0009 · blocked by T-014
 
 ## Blocked
 
@@ -23,7 +23,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 ### Wave 0: foundations (no dependencies)
 
 ### Wave 1: API modules
-- T-038 [api] (sonnet › sonnet) `events` create, list, get: tenant-scoped; slug of 8+ base32 characters, unique; BR-1 limit (`event_limit_reached`, admins exempt, deleted events not counted); FR-C4 validation (message ≤280, PIN 4–6 digits hashed with bcrypt, window within `windowDays`) · MT-2, MT-6, QR-1, BR-1, BR-8, BR-9, FR-C4, FR-C5, SEC-5, SEC-6 · seams: `events.Service`, memory repo, fake clock · blocked by T-037
 - T-039 [api] (sonnet › sonnet) `events` update, soft delete, close and reopen, regenerate link (old slug answers "replaced") · FR-C8, QR-7, BR-9 · seams: `events.Service` · blocked by T-038
 - T-040 [api] (sonnet › sonnet) Public event by slug: status `not_open`, `open`, `closed`, `expired`, `replaced`, `disabled`; public fields only (never the PIN hash); `compression` field; guest limits · FR-G1, FR-G2, FR-G9, QR-7, QR-8, TR-16 · seams: `events.Service.Public(slug)` · blocked by T-038
 - T-041 [api] (sonnet › sonnet) `guests`: start or refresh a session by device token; PIN check with lockout after 5 wrong attempts for 15 minutes per device and per IP; remaining allowance · FR-G3, FR-G4, BR-10, SEC-4, SEC-5 · seams: `guests.Service`, fake clock · blocked by T-040
@@ -126,3 +125,4 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 - T-034 [api] (sonnet › sonnet) `apperr` (PRD error codes as values) and `auth` module with the dev-token adapter · MT-4 · seams: `auth.Authenticator.Authenticate(*http.Request)`; dev tokens rejected outside `APP_ENV=local` · ADR 0012 · blocked by T-014 · gofmt, vet, tests pass; verified by orchestrator (opus)
 - T-035 [client] (haiku › sonnet) react-i18next with English; `t()` keys; a test that renders a key · NFR-11 · ADR 0007 · blocked by T-031 · 4 tests, typecheck pass; verified by orchestrator (opus)
 - T-036 [guest] (haiku › sonnet) react-i18next with English and Nepali, language from the browser · FR-G12, NFR-11 · ADR 0007 · blocked by T-033 · 6 tests, typecheck pass; verified by orchestrator (opus)
+- T-010 [api] (sonnet › sonnet) `openapi.yaml` for phase 0–1 core: `/api/me`, `/api/events` CRUD, regenerate-link, `/api/public/events/{slug}`, session, uploads, complete; error schema with every PRD code · seams: Go test loads and validates the spec and asserts these operations exist · ADR 0009 · blocked by T-014 · 5 spec tests pass, go vet ok; verified by orchestrator (opus)
