@@ -1,7 +1,7 @@
 # Tasks
 
 Rules: permanent IDs (`T-NNN`, never reused), one line per task:
-`T-NNN [area] (size › verifier) what · reqs · seams · blocked by`. Sizes and the TDD, verify and retry loop are in root `CLAUDE.md`. Tasks under "Later" are split and sized before work starts. A task moves to Done only after its tests, type check and build pass and its verifier says `pass`. Keep the last 20 Done; move older ones to `docs/archive/tasks/done-YYYY-MM.md`. Run logs: `docs/runs/T-NNN.md`. Next ID: **T-092**.
+`T-NNN [area] (size › verifier) what · reqs · seams · blocked by`. Sizes and the TDD, verify and retry loop are in root `CLAUDE.md`. Tasks under "Later" are split and sized before work starts. A task moves to Done only after its tests, type check and build pass and its verifier says `pass`. Keep the last 20 Done; move older ones to `docs/archive/tasks/done-YYYY-MM.md`. Run logs: `docs/runs/T-NNN.md`. Next ID: **T-093**.
 
 Areas: `[ds]` design system · `[client]` · `[guest]` · `[api]` · `[api-client]` · `[infra]` · `[docs]`
 Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: ADR 0011.
@@ -10,10 +10,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 
 - T-040 [api] (sonnet › sonnet) Public event by slug: status `not_open`, `open`, `closed`, `expired`, `replaced`, `disabled`; public fields only (never the PIN hash); `compression` field; guest limits · FR-G1, FR-G2, FR-G9, QR-7, QR-8, TR-16 · seams: `events.Service.Public(slug)` · blocked by T-038
 - T-067 [guest] (opus › opus) Upload queue engine: queue persisted across refresh, begin → POST to storage → complete, per-file progress, retry with backoff up to 3 times then Retry · FR-G7, NFR-2 · opus because it is a resumable state machine with retries · seams: `createUploadQueue({ api, storage, persistence })` with fakes · blocked by T-011
-- T-050 [ds] (sonnet › sonnet) `Select` and `Switch` · C3
-- T-051 [ds] (sonnet › sonnet) `PinInput`: 4–6 digits, numeric keypad, touch size, error state · G2, FR-G3, FR-G12
-- T-053 [ds] (sonnet › sonnet) `EventCard` (thumbnail or accent, status, uploads, storage) and `EmptySlotCard` · C2, FR-C3 · replaces part of T-022
-- T-054 [ds] (sonnet › sonnet) `SignInProviders` (Google, Facebook, Microsoft buttons) · C1, FR-C1 · replaces part of T-022
 
 ## Blocked
 
@@ -67,6 +63,7 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 - T-007 [ds] Named themes (`[data-theme]`), a `venue` theme for the live wall · ADR 0004
 - T-012 [ds] Design-system text as props (UsageMeter) so apps pass translated strings · ADR 0007
 - T-013 [ds] `CHANGELOG.md` for the design system · ADR 0005
+- T-092 [ds] (haiku › sonnet) `PinInput`: per-digit accessible label as a prop (e.g. `digitLabel(n, total)`) instead of the hard-coded English "Digit n of N"; update its test with the test-writer · FR-G12, ADR 0007
 
 ### Later: phase 1 (split before starting)
 - T-071 [api][client] Gallery: list with signed thumbnail URLs, filter, hide, delete, download one · FR-C7, SEC-1
@@ -126,3 +123,7 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 - T-057 [ds] (haiku › sonnet) `NoticePanel` for limit reached, closed, not open, full, expired, offline · G6, G7, FR-G9, BR-12 · replaces part of T-019 · verifier sonnet: pass
 - T-038 [api] (sonnet › sonnet) `events` create, list, get: tenant-scoped; slug of 8+ base32 characters, unique; BR-1 limit (`event_limit_reached`, admins exempt, deleted events not counted); FR-C4 validation (message ≤280, PIN 4–6 digits hashed with bcrypt, window within `windowDays`) · MT-2, MT-6, QR-1, BR-1, BR-8, BR-9, FR-C4, FR-C5, SEC-5, SEC-6 · seams: `events.Service`, memory repo, fake clock · blocked by T-037 · tests, vet, race pass; verifier sonnet: pass
 - T-039 [api] (sonnet › sonnet) `events` update, soft delete, close and reopen, regenerate link (old slug answers "replaced") · FR-C8, QR-7, BR-9 · seams: `events.Service` · blocked by T-038 · tests, vet, race pass; verified by orchestrator (opus)
+- T-050 [ds] (sonnet › sonnet) `Select` and `Switch` · C3 · 132 ds tests, build, app typechecks pass; verifier sonnet: pass
+- T-051 [ds] (sonnet › sonnet) `PinInput`: 4–6 digits, numeric keypad, touch size, error state · G2, FR-G3, FR-G12 · 132 ds tests, build, app typechecks pass; verifier sonnet: pass
+- T-053 [ds] (sonnet › sonnet) `EventCard` (thumbnail or accent, status, uploads, storage) and `EmptySlotCard` · C2, FR-C3 · replaces part of T-022 · 132 ds tests, build, app typechecks pass; verifier sonnet: pass
+- T-054 [ds] (sonnet › sonnet) `SignInProviders` (Google, Facebook, Microsoft buttons) · C1, FR-C1 · replaces part of T-022 · 132 ds tests, build, app typechecks pass; verifier sonnet: pass

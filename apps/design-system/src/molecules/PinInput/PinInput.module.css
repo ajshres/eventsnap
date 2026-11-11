@@ -1,0 +1,27 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--es-space-2);
+}
+.boxes {
+  display: flex;
+  gap: var(--es-space-3);
+}
+.box {
+  box-sizing: border-box;
+  width: var(--es-size-control-touch);
+  height: var(--es-size-control-touch);
+  padding: 0;
+  border: var(--es-border-width-thick) solid var(--es-color-border-default);
+  border-radius: var(--es-radius-4);
+  background: var(--es-color-bg-surface);
+  color: var(--es-color-text-primary);
+  font-size: var(--es-type-control-touch-size);
+  text-align: center;
+}
+.box:disabled {
+  background: var(--es-color-bg-canvas);
+}
+.invalid {
+  border-color: var(--es-color-border-danger);
+}

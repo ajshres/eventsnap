@@ -1,0 +1,22 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--es-space-2);
+}
+.select {
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--es-size-control-md);
+  padding: 0 var(--es-space-3);
+  border: var(--es-border-width-thin) solid var(--es-color-border-default);
+  border-radius: var(--es-radius-2);
+  background: var(--es-color-bg-surface);
+  color: var(--es-color-text-primary);
+  font-size: var(--es-type-control-size);
+}
+.select:disabled {
+  background: var(--es-color-bg-canvas);
+}
+.invalid {
+  border-color: var(--es-color-border-danger);
+}

@@ -100,3 +100,7 @@ A layer imports only from layers below it (`src/layers.test.ts`).
 3. Use semantic tokens for colour and font, and scale tokens for size.
 4. Test through props and what the user sees or hears (`src/components.test.tsx`), never class names.
 5. Run `pnpm --filter @eventsnap/design-system test`, then `pnpm build:ds`.
+
+## Exception: third-party brand artwork
+
+Provider logos in `SignInProviders` (Google, Facebook, Microsoft) keep their brand colours as hex values inside inline, `aria-hidden` SVGs. Brand artwork must not follow our theme, so it is the one place colours are not tokens. Everything else uses tokens.

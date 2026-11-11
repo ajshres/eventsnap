@@ -8,6 +8,8 @@ export * from "./Inline/Inline";
 export * from "./Input/Input";
 export * from "./Label/Label";
 export * from "./ProgressBar/ProgressBar";
+export * from "./Select/Select";
 export * from "./Stack/Stack";
+export * from "./Switch/Switch";
 export * from "./Text/Text";
 export * from "./Textarea/Textarea";
