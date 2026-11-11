@@ -8,6 +8,7 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ## In progress
 
+- T-110 [ds] (haiku › sonnet) Link safety: ButtonLink and TextLink share one `isExternal`/`safeHref` helper; `javascript:`, `data:` and `vbscript:` hrefs render as `#` (React 18 does not block them) · SEC · seams: ButtonLink and TextLink tests (unsafe scheme → href "#")
 - T-106 [api] (haiku › sonnet) PublicEvent for a replaced slug omits type, accentColor, compression and limits (spec makes them optional when status is replaced) instead of filling defaults · QR-7 · seams: guest_routes_test (replaced slug JSON) · blocked by T-046
 - T-063 [client] (sonnet › sonnet) Event page: guest link, copy, QR, close/reopen, regenerate link (confirm), delete (typed confirm) · C4, FR-C6, FR-C8, QR-6, QR-7 · blocked by T-062, T-024, T-058, T-109 (gallery, picture and print are T-059/FR-C13/C5)
 
@@ -75,7 +76,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 - T-091 [infra] AWS: CDK stages, CloudFront, S3 lifecycle, SES, budgets · TR-3, TR-11, TR-13, TR-15
 - T-097 [api] (sonnet › sonnet) Tries left on a wrong PIN: `pin_invalid` errors carry `attemptsLeft` (spec: optional field on Error), from `guests.Start`; the guest PIN screen shows "N tries left" · G2, FR-G3 · seams: `guests.Service`, httptest, PIN page test · blocked by T-046, T-066
 - T-093 [ds] (sonnet › sonnet) `AuthLayout` template: two-panel sign-in layout with the brand panel (teal, wordmark, tagline) and a content slot, stacking on narrow screens · C1 (`client-sign-in`), FR-C1 · seams: props `brand` (ReactNode text), `children`; what the user sees · blocked by none (T-060 uses a single column until then)
-- T-110 [ds] (haiku › sonnet) Link safety: ButtonLink and TextLink share one `isExternal`/`safeHref` helper; `javascript:`, `data:` and `vbscript:` hrefs render as `#` (React 18 does not block them) · SEC · seams: ButtonLink and TextLink tests (unsafe scheme → href "#")
 
 ## Done
 
