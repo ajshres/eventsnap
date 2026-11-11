@@ -56,4 +56,30 @@ describe("UploadRow", () => {
     setup({ status, progress: 0.5 });
     expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
   });
+
+  it("shows a Remove button that calls onRemove when failed", () => {
+    const onRemove = vi.fn();
+    setup({ status: "failed", statusLabel: "Failed", errorMessage: "Over the limit", retryLabel: "Retry", onRemove, removeLabel: "Remove" });
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    expect(onRemove).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows no Remove button when onRemove is not given", () => {
+    setup({ status: "failed", statusLabel: "Failed", errorMessage: "Network lost", retryLabel: "Retry", removeLabel: "Remove" });
+    expect(screen.queryByRole("button", { name: "Remove" })).not.toBeInTheDocument();
+  });
+
+  it("shows Remove and Retry together when both handlers are given", () => {
+    setup({
+      status: "failed",
+      statusLabel: "Failed",
+      errorMessage: "Network lost",
+      retryLabel: "Retry",
+      onRetry: vi.fn(),
+      onRemove: vi.fn(),
+      removeLabel: "Remove",
+    });
+    expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Remove" })).toBeInTheDocument();
+  });
 });
