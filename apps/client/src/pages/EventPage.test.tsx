@@ -149,6 +149,7 @@ describe("EventPage (C4)", () => {
     expect(screen.getByDisplayValue(OLD_URL)).toBeTruthy();
     expect(screen.getByRole("button", { name: t("event.copyLink") })).toBeTruthy();
     expect(screen.getByRole("link", { name: t("event.print") }).getAttribute("href")).toBe("/events/e1/print");
+    expect(screen.getByRole("link", { name: t("event.print") }).getAttribute("data-variant")).toBe("secondary");
     expect(screen.getByRole("link", { name: t("event.back") }).getAttribute("href")).toBe("/");
   });
 

@@ -149,6 +149,7 @@ describe("NewEventPage (C3)", () => {
   it("returns to the dashboard when Cancel is clicked", async () => {
     const { t } = setup();
     await screen.findByRole("heading", { level: 1, name: t("newEvent.title") });
+    expect(screen.getByRole("link", { name: t("newEvent.cancel") }).getAttribute("data-variant")).toBe("secondary");
     await userEvent.click(screen.getByRole("link", { name: t("newEvent.cancel") }));
     expect(await screen.findByRole("heading", { level: 1, name: t("dashboard.title") })).toBeTruthy();
   });
@@ -193,6 +194,8 @@ describe("NewEventPage (C3)", () => {
     const contact = screen.getByRole("link", { name: t("limit.contact") });
     expect(import.meta.env.VITE_CONTACT_URL).toBeTruthy();
     expect(contact.getAttribute("href")).toBe(import.meta.env.VITE_CONTACT_URL);
+    expect(contact.getAttribute("data-variant")).toBe("primary");
+    expect(screen.getByRole("link", { name: t("limit.manage") }).getAttribute("data-variant")).toBe("secondary");
     await userEvent.click(screen.getByRole("link", { name: t("limit.manage") }));
     expect(await screen.findByRole("heading", { level: 1, name: t("dashboard.title") })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: t("limit.title") })).toBeNull();
