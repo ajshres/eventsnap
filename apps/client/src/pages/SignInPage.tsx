@@ -1,0 +1,54 @@
+import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router";
+import { Button, Heading, SignInProviders, Stack, Text } from "@eventsnap/design-system";
+import { useAuth } from "../auth/AuthProvider";
+import s from "./SignInPage.module.css";
+
+export function SignInPage({ devSignIn }: { devSignIn: boolean }) {
+  const { t } = useTranslation();
+  const { signIn } = useAuth();
+  const navigate = useNavigate();
+  // import.meta.env.DEV is a build-time constant, so production bundles drop the dev branch and its tokens.
+  const showDev = import.meta.env.DEV && devSignIn;
+
+  const devSignInAs = (token: string) => {
+    signIn(token);
+    navigate("/", { replace: true });
+  };
+
+  return (
+    <main className={s.page}>
+      <Stack gap="6">
+        <Stack gap="2">
+          <Heading level={1} size="h1">
+            {t("signIn.title")}
+          </Heading>
+          <Text tone="muted">{t("signIn.tagline")}</Text>
+        </Stack>
+        {showDev ? (
+          <Stack gap="3">
+            <Button size="lg" block onClick={() => devSignInAs("dev-admin")}>
+              {t("signIn.devAdmin")}
+            </Button>
+            <Button size="lg" block onClick={() => devSignInAs("dev-client")}>
+              {t("signIn.devClient")}
+            </Button>
+          </Stack>
+        ) : (
+          <SignInProviders
+            disabled
+            onSelect={() => {}}
+            providers={[
+              { id: "google", label: t("signIn.google") },
+              { id: "facebook", label: t("signIn.facebook") },
+              { id: "microsoft", label: t("signIn.microsoft") },
+            ]}
+          />
+        )}
+        <Text size="sm" tone="muted">
+          {t("signIn.legal")}
+        </Text>
+      </Stack>
+    </main>
+  );
+}
