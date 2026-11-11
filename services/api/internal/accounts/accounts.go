@@ -61,6 +61,10 @@ type Repo interface {
 	PutTenant(ctx context.Context, t Tenant) error
 	GetUser(ctx context.Context, id string) (User, error)
 	PutUser(ctx context.Context, u User) error
+	// EnsureTenant stores t if absent and returns the stored record; an existing one is never overwritten.
+	EnsureTenant(ctx context.Context, t Tenant) (Tenant, error)
+	// EnsureUser stores u if absent and returns the stored record; an existing one is never overwritten.
+	EnsureUser(ctx context.Context, u User) (User, error)
 }
 
 // EventCounter reports how many active events a tenant has.
@@ -85,19 +89,11 @@ func isNotFound(err error) bool { return apperr.CodeOf(err) == apperr.NotFound }
 // Ensure creates the caller's tenant and user on first call and returns them.
 // Existing records are never overwritten.
 func (s *Service) Ensure(ctx context.Context, p auth.Principal) (Me, error) {
-	tenant, err := s.repo.GetTenant(ctx, p.TenantID)
-	if isNotFound(err) {
-		tenant = newTenant(p)
-		err = s.repo.PutTenant(ctx, tenant)
-	}
+	tenant, err := s.repo.EnsureTenant(ctx, newTenant(p))
 	if err != nil {
 		return Me{}, err
 	}
-	user, err := s.repo.GetUser(ctx, p.UserID)
-	if isNotFound(err) {
-		user = User{ID: p.UserID, TenantID: p.TenantID, Email: p.Email, Role: p.Role, CreatedAt: s.now()}
-		err = s.repo.PutUser(ctx, user)
-	}
+	user, err := s.repo.EnsureUser(ctx, User{ID: p.UserID, TenantID: p.TenantID, Email: p.Email, Role: p.Role, CreatedAt: s.now()})
 	if err != nil {
 		return Me{}, err
 	}

@@ -16,7 +16,6 @@ import (
 	"golang.org/x/crypto/bcrypt"
 
 	"eventsnap/api/internal/accounts"
-	"eventsnap/api/internal/apperr"
 	"eventsnap/api/internal/auth"
 )
 
@@ -82,6 +81,10 @@ var ErrSlugTaken = errors.New("events: slug taken")
 // tenant is reported as not found.
 type Repo interface {
 	Insert(ctx context.Context, e Event) error
+	// InsertWithinLimit inserts e unless the tenant already has maxActive active
+	// events (EventLimitReached; 0 = unlimited). The check and insert are atomic.
+	// A taken slug is ErrSlugTaken.
+	InsertWithinLimit(ctx context.Context, e Event, maxActive int) error
 	Get(ctx context.Context, tenantID, id string) (Event, error)
 	List(ctx context.Context, tenantID string) ([]Event, error)
 	Update(ctx context.Context, e Event) error
@@ -121,14 +124,9 @@ func (s *Service) Create(ctx context.Context, p auth.Principal, in Input) (Event
 	if err != nil {
 		return Event{}, err
 	}
-	if p.Role != auth.RoleAdmin && ents.MaxEvents > 0 {
-		n, err := s.repo.CountActive(ctx, p.TenantID)
-		if err != nil {
-			return Event{}, err
-		}
-		if n >= ents.MaxEvents {
-			return Event{}, apperr.New(apperr.EventLimitReached, "event limit reached")
-		}
+	maxActive := ents.MaxEvents
+	if p.Role == auth.RoleAdmin {
+		maxActive = 0
 	}
 	if err := validate(in, ents); err != nil {
 		return Event{}, err
@@ -163,7 +161,7 @@ func (s *Service) Create(ctx context.Context, p auth.Principal, in Input) (Event
 		if now.Before(ev.WindowStart) {
 			ev.Status = StatusDraft
 		}
-		err := s.repo.Insert(ctx, ev)
+		err := s.repo.InsertWithinLimit(ctx, ev, maxActive)
 		if errors.Is(err, ErrSlugTaken) {
 			continue
 		}

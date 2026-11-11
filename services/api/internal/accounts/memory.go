@@ -52,3 +52,23 @@ func (m *memoryRepo) PutUser(_ context.Context, u User) error {
 	m.users[u.ID] = u
 	return nil
 }
+
+func (m *memoryRepo) EnsureTenant(_ context.Context, t Tenant) (Tenant, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if cur, ok := m.tenants[t.ID]; ok {
+		return cur, nil
+	}
+	m.tenants[t.ID] = t
+	return t, nil
+}
+
+func (m *memoryRepo) EnsureUser(_ context.Context, u User) (User, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if cur, ok := m.users[u.ID]; ok {
+		return cur, nil
+	}
+	m.users[u.ID] = u
+	return u, nil
+}

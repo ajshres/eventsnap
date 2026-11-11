@@ -44,3 +44,30 @@ func (r *memoryRepo) Update(_ context.Context, u Upload) error {
 	r.uploads[k] = u
 	return nil
 }
+
+func (r *memoryRepo) transition(eventID, uploadID string, to Status, size int64) (bool, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	k := repoKey(eventID, uploadID)
+	u, ok := r.uploads[k]
+	if !ok {
+		return false, apperr.New(apperr.NotFound, "upload not found")
+	}
+	if u.Status != StatusPending {
+		return false, nil
+	}
+	u.Status = to
+	if to == StatusReady {
+		u.SizeBytes = size
+	}
+	r.uploads[k] = u
+	return true, nil
+}
+
+func (r *memoryRepo) MarkReady(_ context.Context, eventID, uploadID string, size int64) (bool, error) {
+	return r.transition(eventID, uploadID, StatusReady, size)
+}
+
+func (r *memoryRepo) MarkDeleted(_ context.Context, eventID, uploadID string) (bool, error) {
+	return r.transition(eventID, uploadID, StatusDeleted, 0)
+}

@@ -24,9 +24,24 @@ func clone(e Event) Event {
 
 func notFound() error { return apperr.New(apperr.NotFound, "event not found") }
 
-func (r *memoryRepo) Insert(_ context.Context, e Event) error {
+func (r *memoryRepo) Insert(ctx context.Context, e Event) error {
+	return r.InsertWithinLimit(ctx, e, 0)
+}
+
+func (r *memoryRepo) InsertWithinLimit(_ context.Context, e Event, maxActive int) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if maxActive > 0 {
+		n := 0
+		for _, x := range r.events {
+			if x.TenantID == e.TenantID && x.Status != StatusDeleted {
+				n++
+			}
+		}
+		if n >= maxActive {
+			return apperr.New(apperr.EventLimitReached, "event limit reached")
+		}
+	}
 	for _, x := range r.events {
 		if x.Slug == e.Slug || slices.Contains(x.PreviousSlugs, e.Slug) {
 			return ErrSlugTaken

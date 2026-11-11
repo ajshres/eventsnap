@@ -64,6 +64,11 @@ type Repo interface {
 	Insert(ctx context.Context, u Upload) error
 	Get(ctx context.Context, eventID, uploadID string) (Upload, error)
 	Update(ctx context.Context, u Upload) error
+	// MarkReady moves a pending upload to ready with its size. It reports true
+	// only for the call that made the move; NotFound when the upload does not exist.
+	MarkReady(ctx context.Context, eventID, uploadID string, size int64) (bool, error)
+	// MarkDeleted moves a pending upload to deleted, with the same conditional rule.
+	MarkDeleted(ctx context.Context, eventID, uploadID string) (bool, error)
 }
 
 // Events is the slice of the events module uploads needs.
@@ -265,10 +270,21 @@ func (s *Service) Complete(ctx context.Context, slug, deviceToken, uploadID stri
 		return Upload{}, s.reject(ctx, up, apperr.EventFull, "this event has run out of storage")
 	}
 
-	up.Status, up.SizeBytes = StatusReady, obj.Size
-	if err := s.repo.Update(ctx, up); err != nil {
+	moved, err := s.repo.MarkReady(ctx, ev.ID, uploadID, obj.Size)
+	if err != nil {
 		return Upload{}, err
 	}
+	if !moved {
+		cur, err := s.repo.Get(ctx, ev.ID, uploadID)
+		if err != nil {
+			return Upload{}, err
+		}
+		if cur.Status == StatusReady {
+			return cur, nil
+		}
+		return Upload{}, apperr.New(apperr.NotFound, "upload not found")
+	}
+	up.Status, up.SizeBytes = StatusReady, obj.Size
 	if err := s.counter.IncrementCounts(ctx, ev.ID, deviceToken, up.Kind); err != nil {
 		return Upload{}, err
 	}
@@ -283,8 +299,7 @@ func (s *Service) reject(ctx context.Context, up Upload, code apperr.Code, msg s
 	if err := s.storage.Delete(ctx, up.Key); err != nil {
 		return err
 	}
-	up.Status = StatusDeleted
-	if err := s.repo.Update(ctx, up); err != nil {
+	if _, err := s.repo.MarkDeleted(ctx, up.EventID, up.ID); err != nil {
 		return err
 	}
 	return apperr.New(code, msg)
