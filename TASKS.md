@@ -8,6 +8,7 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 
 ## In progress
 
+- T-046 [api] (sonnet › sonnet) `httpapi` guest routes (`/api/public/events/{slug}…`) with the device-token header, including GET …/session (T-101) via `guests.Allowance` · FR-G1 to FR-G8 · seams: `httptest` · blocked by T-043, T-045
 - T-052 [ds] (sonnet › sonnet) `ColorSwatchPicker` (accent colour) · C3, FR-C4
 - T-103 [ds] (haiku › sonnet) `TextLink` atom: inline and nav-style text links in brand colour with focus ring, rendering through `LinkProvider`; the client header's Account link and later nav use it · FR-C10, FR-G12 · seams: props `href`, `children`, `variant?: "inline"|"nav"`; link role · blocked by none
 - T-068 [guest] (sonnet › sonnet) Pick files and Uploading screens on the queue; refuse files over the limit with the limit shown; failed-by-limit items get a Remove action that deletes their stored file (T-067 verifier note) · G3, G4, FR-G4, FR-G6, BR-12 · blocked by T-067, T-055, T-056, T-101, T-102
@@ -23,7 +24,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 
 ### Wave 1: API modules
 - T-094 [api] (sonnet › sonnet) MongoDB adapters for the four repo ports with the data-model indexes, passing the T-044 contract suites when `MONGO_TEST_URI` is set; `uploads.Complete` marks ready and adds counts and storage in one transaction so a failure can't leave a ready upload uncounted (T-044 verifier note) · TR-6, MT-2, MT-6 · ADR 0013 · seams: the contract suites · blocked by T-044, T-016 (Docker) to run live
-- T-046 [api] (sonnet › sonnet) `httpapi` guest routes (`/api/public/events/{slug}…`) with the device-token header, including GET …/session (T-101) via `guests.Allowance` · FR-G1 to FR-G8 · seams: `httptest` · blocked by T-043, T-045
 - T-047 [api] (sonnet › sonnet) Composition: `cmd/server` and `cmd/lambda` wire MongoDB, S3 and dev auth by `APP_ENV`; remove `/api/dev/*`; `scripts/smoke.mjs` runs the full flow (dev client creates an event, a guest uploads) · seams: `config.Load` test; smoke · blocked by T-094, T-046
 - T-048 [api] (sonnet › sonnet) Isolation test over HTTP: `dev-client-2` cannot read, list, change or sign uploads for `dev-client`'s event · MT-9, SEC-6 · seams: `httptest` · blocked by T-046
 
