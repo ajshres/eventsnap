@@ -10,7 +10,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 
 - T-055 [ds] (sonnet › sonnet) `FilePicker` and `AllowanceCounter` ("12 of 20 photos") · G3, FR-G4 · replaces part of T-019
 - T-056 [ds] (sonnet › sonnet) `UploadRow` with progress, done, failed and Retry states · G4, FR-G7 · replaces part of T-019
-- T-040 [api] (sonnet › sonnet) Public event by slug: status `not_open`, `open`, `closed`, `expired`, `replaced`, `disabled`; public fields only (never the PIN hash); `compression` field; guest limits · FR-G1, FR-G2, FR-G9, QR-7, QR-8, TR-16 · seams: `events.Service.Public(slug)` · blocked by T-038
 - T-067 [guest] (opus › opus) Upload queue engine: queue persisted across refresh, begin → POST to storage → complete, per-file progress, retry with backoff up to 3 times then Retry · FR-G7, NFR-2 · opus because it is a resumable state machine with retries · seams: `createUploadQueue({ api, storage, persistence })` with fakes · blocked by T-011
 
 ## Blocked
@@ -127,3 +126,4 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 - T-051 [ds] (sonnet › sonnet) `PinInput`: 4–6 digits, numeric keypad, touch size, error state · G2, FR-G3, FR-G12 · 132 ds tests, build, app typechecks pass; verifier sonnet: pass
 - T-053 [ds] (sonnet › sonnet) `EventCard` (thumbnail or accent, status, uploads, storage) and `EmptySlotCard` · C2, FR-C3 · replaces part of T-022 · 132 ds tests, build, app typechecks pass; verifier sonnet: pass
 - T-054 [ds] (sonnet › sonnet) `SignInProviders` (Google, Facebook, Microsoft buttons) · C1, FR-C1 · replaces part of T-022 · 132 ds tests, build, app typechecks pass; verifier sonnet: pass
+- T-040 [api] (sonnet › sonnet) Public event by slug: status `not_open`, `open`, `closed`, `expired`, `replaced`, `disabled`; public fields only (never the PIN hash); `compression` field; guest limits · FR-G1, FR-G2, FR-G9, QR-7, QR-8, TR-16 · seams: `events.Service.Public(slug)` · blocked by T-038 · tests, vet, race pass; verified by orchestrator (opus)

@@ -89,21 +89,22 @@ type Repo interface {
 	BySlug(ctx context.Context, slug string) (Event, error)
 }
 
-// Entitlements looks up a tenant's limits.
-type Entitlements interface {
+// Tenants looks up a tenant's limits and compression mode.
+type Tenants interface {
 	Entitlements(ctx context.Context, tenantID string) (accounts.Entitlements, error)
+	Compression(ctx context.Context, tenantID string) (string, error)
 }
 
 // Service is the events module interface.
 type Service struct {
 	repo  Repo
-	ents  Entitlements
+	ents  Tenants
 	now   func() time.Time
 	slugs func() string
 }
 
 // New returns a Service. slugs generates candidate slugs.
-func New(repo Repo, ents Entitlements, now func() time.Time, slugs func() string) *Service {
+func New(repo Repo, ents Tenants, now func() time.Time, slugs func() string) *Service {
 	if slugs == nil {
 		slugs = RandomSlug
 	}

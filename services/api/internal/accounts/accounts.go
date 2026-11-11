@@ -130,3 +130,16 @@ func (s *Service) Entitlements(ctx context.Context, tenantID string) (Entitlemen
 	}
 	return t.Entitlements, nil
 }
+
+// Compression returns "bypass" for flagged tenants and the platform tenant
+// (TR-16, computed in code), else "standard".
+func (s *Service) Compression(ctx context.Context, tenantID string) (string, error) {
+	t, err := s.repo.GetTenant(ctx, tenantID)
+	if err != nil {
+		return "", err
+	}
+	if t.Flags.BypassCompression || t.Type == "platform" {
+		return "bypass", nil
+	}
+	return "standard", nil
+}
