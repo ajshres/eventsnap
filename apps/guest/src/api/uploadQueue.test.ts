@@ -204,8 +204,8 @@ describe("uploadQueue", () => {
     expect(failed.attempts).toBe(3);
 
     storage.state.alwaysFail = false;
-    const idleAgain = untilIdle(queue);
     queue.retry(failed.id);
+    const idleAgain = untilIdle(queue);
     const [item] = await idleAgain;
     expect(item.status).toBe("done");
   });
@@ -255,5 +255,40 @@ describe("uploadQueue", () => {
     const [item] = await idle;
 
     expect(persistence.deleted).toContain(item.id);
+  });
+
+  it("keeps strictly one upload in flight when files are added during an upload", async () => {
+    let inFlight = 0;
+    let maxInFlight = 0;
+    const storage = {
+      async post(_t: Ticket, _b: Blob, onProgress: (f: number) => void) {
+        inFlight += 1;
+        maxInFlight = Math.max(maxInFlight, inFlight);
+        await new Promise((r) => setTimeout(r, 5));
+        onProgress(1);
+        inFlight -= 1;
+      },
+    };
+    const { queue } = build({ storage: storage as never });
+    await queue.add([file("a.jpg")]);
+    await untilStatus(queue, "uploading");
+    await queue.add([file("b.jpg")]);
+    const items = await untilIdle(queue);
+
+    expect(maxInFlight).toBe(1);
+    expect(items.map((i) => i.status)).toEqual(["done", "done"]);
+  });
+
+  it("retries a non-limit API error with backoff and ends done", async () => {
+    const sleeper = fakeSleep();
+    const err = { status: 503, code: "unknown_error", message: "x" };
+    const api = fakeApi({ beginErrors: [err, err] });
+    const { queue } = build({ api, sleep: sleeper });
+    const idle = untilIdle(queue);
+    await queue.add([file("a.jpg")]);
+    const [item] = await idle;
+
+    expect(item.status).toBe("done");
+    expect(sleeper.delays).toEqual([1000, 2000]);
   });
 });
