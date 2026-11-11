@@ -17,6 +17,8 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ## Todo
 
+- T-108 [client] (haiku › sonnet) Cancel (C3), Contact us and Manage events (C6), Print QR (C4) use `ButtonLink` (primary/secondary) as in the mockups instead of TextLink · C3, C6 · seams: NewEventPage test (links keep roles and targets) · blocked by T-107, T-062, T-063
+- T-104 [client] (haiku › sonnet) Header Account link uses `TextLink` (nav variant); `RouterLink` type lists `data-variant` · FR-C10 · seams: Account test (link role, navigates) · blocked by T-103
 ### Wave 0: foundations (no dependencies)
 
 ### Wave 1: API modules
@@ -84,8 +86,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 - T-064 [client] (haiku › sonnet) Account page: plan limits and sign out · FR-C10 (delete account later) · blocked by T-060 · 22 client tests, typecheck, build, lint pass; verified by opus: pass (header link unstyled → T-103)
 - T-045 [api] (sonnet › sonnet) `httpapi` client routes (`/api/me`, `/api/events…`) behind auth middleware; JSON errors with PRD codes, matching the spec · SEC-6 · seams: `httptest` against `httpapi.New` with memory adapters · blocked by T-010, T-039 · race, vet, build pass; spec-validated responses; verifier sonnet fail (window default, accent) → pass on attempt 2
 - T-052 [ds] (sonnet › sonnet) `ColorSwatchPicker` (accent colour) · C3, FR-C4 · 197 ds tests, build pass; verifier sonnet: pass
-- T-108 [client] (haiku › sonnet) Cancel (C3), Contact us and Manage events (C6), Print QR (C4) use `ButtonLink` (primary/secondary) as in the mockups instead of TextLink · C3, C6 · seams: NewEventPage test (links keep roles and targets) · blocked by T-107, T-062, T-063
-- T-104 [client] (haiku › sonnet) Header Account link uses `TextLink` (nav variant); `RouterLink` type lists `data-variant` · FR-C10 · seams: Account test (link role, navigates) · blocked by T-103
 - T-103 [ds] (haiku › sonnet) `TextLink` atom: inline and nav-style text links in brand colour with focus ring, rendering through `LinkProvider`; the client header's Account link and later nav use it · FR-C10, FR-G12 · seams: props `href`, `children`, `variant?: "inline"|"nav"`; link role · blocked by none · TextLink; verifier sonnet: pass
 - T-028 [docs] `prd.docx` and `prompt.md` are in the repo; owner to update TR-2, TR-4, TR-17 per ADR 0011 · PRD and prompt v0.8: Go/chi (TR-4), OpenAPI + api-client (TR-2, §13), Garage + dev tokens (TR-17); docx XSD-validated; ADR 0011 archived
 - T-068 [guest] (sonnet › sonnet) Pick files and Uploading screens on the queue; refuse files over the limit with the limit shown; failed-by-limit items get a Remove action that deletes their stored file (T-067 verifier note) · G3, G4, FR-G4, FR-G6, BR-12 · blocked by T-067, T-055, T-056, T-101, T-102 · 54 guest tests, typecheck, build, lint; verifier sonnet fail (allowance maths, queue per mount, remove race) → pass on attempt 2
