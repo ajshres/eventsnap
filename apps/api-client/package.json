@@ -1,0 +1,12 @@
+{
+  "name": "@eventsnap/api-client",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "generate": "openapi-typescript ../../services/api/openapi.yaml -o src/schema.d.ts"
+  },
+  "dependencies": { "openapi-fetch": "^0.13.0" },
+  "devDependencies": { "openapi-typescript": "^7.0.0", "typescript": "^5.6.0", "vitest": "^3.0.0" }
+}
