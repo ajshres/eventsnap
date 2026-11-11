@@ -8,6 +8,7 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 
 ## In progress
 
+- T-060 [client] (sonnet › sonnet) React Router, TanStack Query and the API client; `/sign-in` with "Sign in as admin" / "Sign in as client" in dev builds (provider buttons otherwise); route guard; sign out · FR-C1, ADR 0012 · seams: rendered routes with a mocked API client · blocked by T-011, T-035, T-054 · replaces T-008, T-009 for client
 - T-041 [api] (sonnet › sonnet) `guests`: start or refresh a session by device token; PIN check with lockout after 5 wrong attempts for 15 minutes per device and per IP; remaining allowance · FR-G3, FR-G4, BR-10, SEC-4, SEC-5 · seams: `guests.Service`, fake clock · blocked by T-040
 - T-055 [ds] (sonnet › sonnet) `FilePicker` and `AllowanceCounter` ("12 of 20 photos") · G3, FR-G4 · replaces part of T-019
 - T-056 [ds] (sonnet › sonnet) `UploadRow` with progress, done, failed and Retry states · G4, FR-G7 · replaces part of T-019
@@ -39,7 +40,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 - T-059 [ds] (sonnet › sonnet) `GalleryGrid` and selectable `Thumbnail` with photo/video filter · C4, FR-C7
 
 ### Wave 2: client app
-- T-060 [client] (sonnet › sonnet) React Router, TanStack Query and the API client; `/sign-in` with "Sign in as admin" / "Sign in as client" in dev builds (provider buttons otherwise); route guard; sign out · FR-C1, ADR 0012 · seams: rendered routes with a mocked API client · blocked by T-011, T-035, T-054 · replaces T-008, T-009 for client
 - T-061 [client] (sonnet › sonnet) Dashboard: events with status, uploads, storage, "N of 2 events used" · C2, FR-C3 · blocked by T-060, T-053
 - T-062 [client] (sonnet › sonnet) Create event, and the limit-reached page on `event_limit_reached` · C3, C6, FR-C4, FR-C5 · blocked by T-060, T-049, T-050, T-052
 - T-063 [client] (sonnet › sonnet) Event page: guest link, copy, QR, close/reopen, regenerate link (confirm), delete (typed confirm) · C4, FR-C6, FR-C8, QR-6, QR-7 · blocked by T-062, T-024, T-058
