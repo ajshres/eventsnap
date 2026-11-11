@@ -155,3 +155,35 @@ func TestCreateEventWithoutAccentColorGetsDefaultTeal(t *testing.T) {
 		t.Fatalf("accentColor = %v, want #0E6B5E", ev["accentColor"])
 	}
 }
+
+func TestEventShowsPhotoVideoAndGuestCounts(t *testing.T) {
+	a := newAPI(t)
+	slug, id := a.newEvent("")
+	path := "/api/events/" + id
+	counts := func() [3]any {
+		ev := a.mustStatus(a.do(client, "GET", path, ""), 200).json(t)
+		return [3]any{ev["photoCount"], ev["videoCount"], ev["guestCount"]}
+	}
+	if got := counts(); got != [3]any{float64(0), float64(0), float64(0)} {
+		t.Fatalf("fresh event counts = %v, want 0 0 0", got)
+	}
+
+	mp4 := make([]byte, 1000)
+	copy(mp4, []byte{0, 0, 0, 0x18, 'f', 't', 'y', 'p', 'm', 'p', '4', '2'})
+	complete := func(dev, body, contentType string, data []byte) {
+		a.startSession(slug, dev)
+		tk := a.mustStatus(a.guest(dev, "POST", pubPath(slug, "/uploads"), body), 200).json(t)
+		calls := a.store.Presigns()
+		a.store.Put(calls[len(calls)-1].Key, data, contentType)
+		a.mustStatus(a.guest(dev, "POST", pubPath(slug, "/uploads/"+tk["uploadId"].(string)+"/complete"), ""), 200)
+	}
+	photo := `{"kind":"photo","contentType":"image/jpeg","sizeBytes":1000}`
+	video := `{"kind":"video","contentType":"video/mp4","sizeBytes":1000}`
+	complete(devTok(1), photo, "image/jpeg", jpegBytes(1000))
+	complete(devTok(2), photo, "image/jpeg", jpegBytes(1000))
+	complete(devTok(2), video, "video/mp4", mp4)
+
+	if got := counts(); got != [3]any{float64(2), float64(1), float64(2)} {
+		t.Fatalf("counts (photo, video, guest) = %v, want 2 1 2", got)
+	}
+}

@@ -138,7 +138,7 @@ components:
       enum: [wedding, birthday, graduation, baby_shower, corporate, celebration, other]
     Event:
       type: object
-      required: [id, slug, name, type, eventDate, welcomeMessage, accentColor, pinSet, windowStart, windowEnd, expiresAt, status, guestGalleryVisible, uploadCount, storageBytes, guestUrl]
+      required: [id, slug, name, type, eventDate, welcomeMessage, accentColor, pinSet, windowStart, windowEnd, expiresAt, status, guestGalleryVisible, uploadCount, photoCount, videoCount, guestCount, storageBytes, guestUrl]
       properties:
         id: { type: string }
         slug: { type: string, pattern: '^[a-z2-7]{8,}$' }
@@ -154,6 +154,9 @@ components:
         status: { type: string, enum: [draft, open, closed, expired] }
         guestGalleryVisible: { type: boolean }
         uploadCount: { type: integer }
+        photoCount: { type: integer }
+        videoCount: { type: integer }
+        guestCount: { type: integer, description: 'Guests with at least one ready upload.' }
         storageBytes: { type: integer, format: int64 }
         guestUrl: { type: string }
     EventInput:
