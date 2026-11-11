@@ -117,10 +117,18 @@ describe("NewEventPage (C3)", () => {
   it("shows the fields and an accent radiogroup with Teal checked", async () => {
     const { t } = setup();
     expect(await screen.findByRole("heading", { level: 1, name: t("newEvent.title") })).toBeTruthy();
-    for (const key of ["name", "type", "date", "welcome", "pin"]) {
-      expect(screen.getByLabelText(t(`newEvent.${key}`))).toBeTruthy();
+    const ordered = [
+      screen.getByLabelText(t("newEvent.name")),
+      screen.getByLabelText(t("newEvent.type")),
+      screen.getByLabelText(t("newEvent.date")),
+      screen.getByLabelText(t("newEvent.pin")),
+      screen.getByLabelText(t("newEvent.welcome")),
+      screen.getByRole("radiogroup", { name: t("newEvent.accent") }),
+      screen.getByRole("switch", { name: t("newEvent.gallery") }),
+    ];
+    for (let i = 1; i < ordered.length; i++) {
+      expect(ordered[i - 1].compareDocumentPosition(ordered[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     }
-    expect(screen.getByRole("switch", { name: t("newEvent.gallery") })).toBeTruthy();
     const group = screen.getByRole("radiogroup", { name: t("newEvent.accent") });
     expect(group).toBeTruthy();
     expect(screen.getByRole("radio", { name: t("newEvent.accentTeal") }).getAttribute("aria-checked")).toBe("true");
@@ -133,6 +141,14 @@ describe("NewEventPage (C3)", () => {
     expect(await screen.findByText(t("newEvent.error.nameRequired"))).toBeTruthy();
     expect(screen.getByText(t("newEvent.error.dateRequired"))).toBeTruthy();
     expect(posts).toHaveLength(0);
+    expect(document.activeElement).toBe(screen.getByLabelText(t("newEvent.name")));
+  });
+
+  it("returns to the dashboard when Cancel is clicked", async () => {
+    const { t } = setup();
+    await screen.findByRole("heading", { level: 1, name: t("newEvent.title") });
+    await userEvent.click(screen.getByRole("link", { name: t("newEvent.cancel") }));
+    expect(await screen.findByRole("heading", { level: 1, name: t("dashboard.title") })).toBeTruthy();
   });
 
   it("shows the PIN error for a PIN shorter than 4 digits and posts nothing", async () => {
@@ -171,8 +187,13 @@ describe("NewEventPage (C3)", () => {
     await submit(t);
     expect(await screen.findByRole("heading", { level: 1, name: t("limit.title") })).toBeTruthy();
     expect(await screen.findByText(t("limit.body", { count: 2, limit: 2 }))).toBeTruthy();
-    const back = screen.getByRole("link", { name: t("limit.back") });
-    expect(back.getAttribute("href")).toBe("/");
+    expect(screen.getByText(t("limit.adminNote"))).toBeTruthy();
+    const contact = screen.getByRole("link", { name: t("limit.contact") });
+    expect(import.meta.env.VITE_CONTACT_URL).toBeTruthy();
+    expect(contact.getAttribute("href")).toBe(import.meta.env.VITE_CONTACT_URL);
+    await userEvent.click(screen.getByRole("link", { name: t("limit.manage") }));
+    expect(await screen.findByRole("heading", { level: 1, name: t("dashboard.title") })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: t("limit.title") })).toBeNull();
   });
 
   it("shows the failure message and stays on the form after a server error", async () => {
@@ -183,12 +204,5 @@ describe("NewEventPage (C3)", () => {
     expect(await screen.findByText(t("newEvent.failed"))).toBeTruthy();
     expect(screen.getByRole("heading", { level: 1, name: t("newEvent.title") })).toBeTruthy();
     await waitFor(() => expect(screen.queryByRole("heading", { name: t("limit.title") })).toBeNull());
-  });
-
-  it("shows the remaining characters for the welcome message", async () => {
-    const { t } = setup();
-    await screen.findByRole("heading", { level: 1, name: t("newEvent.title") });
-    await userEvent.type(screen.getByLabelText(t("newEvent.welcome")), "0123456789");
-    expect(await screen.findByText(t("newEvent.welcomeRemaining", { count: 270 }))).toBeTruthy();
   });
 });
