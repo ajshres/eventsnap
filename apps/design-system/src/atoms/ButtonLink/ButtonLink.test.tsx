@@ -66,4 +66,50 @@ describe("ButtonLink", () => {
     );
     expect(screen.getByRole("link", { name: "Go" })).toHaveAttribute("aria-describedby", "hint");
   });
+
+  it.each([
+    "javascript:alert(1)",
+    "JavaScript:alert(1)",
+    "  javascript:alert(1)",
+    "java\tscript:alert(1)",
+    "data:text/html,x",
+    "vbscript:x",
+  ])("renders href # and skips the provider for unsafe %j", (unsafe) => {
+    const Spy = vi.fn(({ href, children }: { href: string; children: ReactNode }) => (
+      <a href={href}>{children}</a>
+    ));
+    render(
+      <LinkProvider component={Spy}>
+        <ButtonLink to={unsafe}>Unsafe</ButtonLink>
+      </LinkProvider>,
+    );
+    expect(Spy).not.toHaveBeenCalled();
+    expect(screen.getByRole("link", { name: "Unsafe" })).toHaveAttribute("href", "#");
+  });
+
+  it.each(["https://x.test", "mailto:a@b.test"])("keeps safe external %s as a plain anchor", (safe) => {
+    const Spy = vi.fn(({ href, children }: { href: string; children: ReactNode }) => (
+      <a href={href}>{children}</a>
+    ));
+    render(
+      <LinkProvider component={Spy}>
+        <ButtonLink to={safe}>Safe</ButtonLink>
+      </LinkProvider>,
+    );
+    expect(Spy).not.toHaveBeenCalled();
+    expect(screen.getByRole("link", { name: "Safe" })).toHaveAttribute("href", safe);
+  });
+
+  it("sends an internal path through the provider", () => {
+    const Spy = vi.fn(({ href, children }: { href: string; children: ReactNode }) => (
+      <a href={href}>{children}</a>
+    ));
+    render(
+      <LinkProvider component={Spy}>
+        <ButtonLink to="/events/1">Internal</ButtonLink>
+      </LinkProvider>,
+    );
+    expect(Spy).toHaveBeenCalled();
+    expect(screen.getByRole("link", { name: "Internal" })).toHaveAttribute("href", "/events/1");
+  });
 });
