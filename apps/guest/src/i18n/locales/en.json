@@ -17,6 +17,8 @@
     "label": "PIN",
     "continue": "Continue",
     "wrong": "That PIN is not right.",
+    "triesLeft_one": "1 try left",
+    "triesLeft_other": "{{count}} tries left",
     "locked": "Too many wrong tries. Try again in 15 minutes.",
     "failed": "We could not check the PIN. Please try again.",
     "lockNote": "After 5 wrong tries this device waits 15 minutes."

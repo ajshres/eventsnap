@@ -15,6 +15,7 @@ export function PinPage() {
   const [pin, setPin] = useState("");
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const [locked, setLocked] = useState(false);
+  const [triesLeft, setTriesLeft] = useState<number | null>(null);
 
   if (event.data && !event.data.pinRequired) {
     return <Navigate to={`/e/${slug}`} replace />;
@@ -25,12 +26,19 @@ export function PinPage() {
 
   const submit = () => {
     setErrorKey(null);
+    setTriesLeft(null);
     session.mutate(displayName ? { pin, displayName } : { pin }, {
       onSuccess: () => navigate(`/e/${slug}/upload`),
       onError: (error) => {
         const code = error instanceof ApiError ? error.code : null;
         if (code === "pin_invalid") {
-          setErrorKey("pin.wrong");
+          const attempts = error instanceof ApiError ? error.attemptsLeft : undefined;
+          if (attempts === undefined) {
+            setErrorKey("pin.wrong");
+          } else {
+            setErrorKey("pin.triesLeft");
+            setTriesLeft(attempts);
+          }
           setPin("");
         } else if (code === "pin_locked") {
           setErrorKey("pin.locked");
@@ -64,7 +72,7 @@ export function PinPage() {
           value={pin}
           disabled={locked}
           onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
-          error={errorKey ? t(errorKey) : undefined}
+          error={errorKey === "pin.triesLeft" && triesLeft !== null ? t(errorKey, { count: triesLeft }) : errorKey ? t(errorKey) : undefined}
         />
         <Button size="touch" block loading={session.isPending} disabled={!valid || locked} onClick={submit}>
           {t("pin.continue")}
