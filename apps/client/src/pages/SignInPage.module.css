@@ -1,11 +1,4 @@
-.page {
-  display: grid;
-  place-items: center;
-  min-height: 100vh;
-  padding: var(--es-space-6);
-}
-
-.page > * {
+.content {
   width: 100%;
   max-width: 380px;
 }

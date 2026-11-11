@@ -1,4 +1,7 @@
 {
+  "brand": {
+    "wordmark": "EventSnap"
+  },
   "app": {
     "name": "EventSnap"
   },
@@ -34,7 +37,10 @@
   },
   "signIn": {
     "title": "Sign in to manage your events",
-    "tagline": "Use the account you already have.",
+    "tagline": "Every guest's photos and videos, in one place.",
+    "subline": "Print a QR code. Guests scan and upload from their phone. No app, no sign-up.",
+    "footnote": "2 free events per account",
+    "lead": "Use the account you already have.",
     "devAdmin": "Sign in as admin",
     "devClient": "Sign in as client",
     "google": "Continue with Google",

@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
-import { Button, Heading, SignInProviders, Stack, Text } from "@eventsnap/design-system";
+import { AuthLayout, Button, Heading, SignInProviders, Stack, Text } from "@eventsnap/design-system";
 import { useAuth } from "../auth/AuthProvider";
 import s from "./SignInPage.module.css";
 
@@ -17,38 +17,47 @@ export function SignInPage({ devSignIn }: { devSignIn: boolean }) {
   };
 
   return (
-    <main className={s.page}>
-      <Stack gap="6">
-        <Stack gap="2">
-          <Heading level={1} size="h1">
-            {t("signIn.title")}
-          </Heading>
-          <Text tone="muted">{t("signIn.tagline")}</Text>
-        </Stack>
-        {showDev ? (
-          <Stack gap="3">
-            <Button size="lg" block onClick={() => devSignInAs("dev-admin")}>
-              {t("signIn.devAdmin")}
-            </Button>
-            <Button size="lg" block onClick={() => devSignInAs("dev-client")}>
-              {t("signIn.devClient")}
-            </Button>
+    <AuthLayout
+      brand={{
+        wordmark: t("brand.wordmark"),
+        tagline: t("signIn.tagline"),
+        subline: t("signIn.subline"),
+        footnote: t("signIn.footnote"),
+      }}
+    >
+      <div className={s.content}>
+        <Stack gap="6">
+          <Stack gap="2">
+            <Heading level={1} size="h1">
+              {t("signIn.title")}
+            </Heading>
+            <Text tone="muted">{t("signIn.lead")}</Text>
           </Stack>
-        ) : (
-          <SignInProviders
-            disabled
-            onSelect={() => {}}
-            providers={[
-              { id: "google", label: t("signIn.google") },
-              { id: "facebook", label: t("signIn.facebook") },
-              { id: "microsoft", label: t("signIn.microsoft") },
-            ]}
-          />
-        )}
-        <Text size="sm" tone="muted">
-          {t("signIn.legal")}
-        </Text>
-      </Stack>
-    </main>
+          {showDev ? (
+            <Stack gap="3">
+              <Button size="lg" block onClick={() => devSignInAs("dev-admin")}>
+                {t("signIn.devAdmin")}
+              </Button>
+              <Button size="lg" block onClick={() => devSignInAs("dev-client")}>
+                {t("signIn.devClient")}
+              </Button>
+            </Stack>
+          ) : (
+            <SignInProviders
+              disabled
+              onSelect={() => {}}
+              providers={[
+                { id: "google", label: t("signIn.google") },
+                { id: "facebook", label: t("signIn.facebook") },
+                { id: "microsoft", label: t("signIn.microsoft") },
+              ]}
+            />
+          )}
+          <Text size="sm" tone="muted">
+            {t("signIn.legal")}
+          </Text>
+        </Stack>
+      </div>
+    </AuthLayout>
   );
 }
