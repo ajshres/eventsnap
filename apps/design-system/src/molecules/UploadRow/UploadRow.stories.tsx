@@ -14,3 +14,13 @@ export const Done: Story = { args: { status: "done", statusLabel: "Uploaded", pr
 export const Failed: Story = {
   args: { status: "failed", statusLabel: "Failed", errorMessage: "Network lost", onRetry: () => {} },
 };
+export const FailedWithRemove: Story = {
+  args: {
+    status: "failed",
+    statusLabel: "Failed",
+    errorMessage: "Over the limit",
+    onRetry: () => {},
+    removeLabel: "Remove",
+    onRemove: () => {},
+  },
+};

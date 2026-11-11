@@ -1,4 +1,5 @@
 import { Button } from "../../atoms/Button/Button";
+import { Inline } from "../../atoms/Inline/Inline";
 import { ProgressBar } from "../../atoms/ProgressBar/ProgressBar";
 import s from "./UploadRow.module.css";
 
@@ -18,10 +19,24 @@ export type UploadRowProps = {
   /** Translated Retry button text. */
   retryLabel: string;
   onRetry?: () => void;
+  /** Translated Remove button text. Shown when status is failed and onRemove is given. */
+  removeLabel?: string;
+  onRemove?: () => void;
 };
 
-/** One file in the upload list: thumbnail, name, progress, status and Retry. */
-export function UploadRow({ name, status, statusLabel, progress, thumbnailSrc, errorMessage, retryLabel, onRetry }: UploadRowProps) {
+/** One file in the upload list: thumbnail, name, progress, status, Retry and Remove. */
+export function UploadRow({
+  name,
+  status,
+  statusLabel,
+  progress,
+  thumbnailSrc,
+  errorMessage,
+  retryLabel,
+  onRetry,
+  removeLabel,
+  onRemove,
+}: UploadRowProps) {
   return (
     <div className={s.row} data-status={status}>
       <div className={s.thumb}>{thumbnailSrc ? <img className={s.image} src={thumbnailSrc} alt="" /> : null}</div>
@@ -32,9 +47,18 @@ export function UploadRow({ name, status, statusLabel, progress, thumbnailSrc, e
         {status === "failed" && errorMessage ? <span className={s.status}>{errorMessage}</span> : null}
       </div>
       {status === "failed" ? (
-        <Button variant="danger" size="md" onClick={onRetry}>
-          {retryLabel}
-        </Button>
+        <Inline gap="2" align="center">
+          {onRetry ? (
+            <Button variant="danger" size="md" onClick={onRetry}>
+              {retryLabel}
+            </Button>
+          ) : null}
+          {onRemove ? (
+            <Button variant="secondary" size="md" onClick={onRemove}>
+              {removeLabel}
+            </Button>
+          ) : null}
+        </Inline>
       ) : null}
     </div>
   );
