@@ -51,6 +51,7 @@ function fakeQueue(initial: QueueItem[] = []) {
   };
   return {
     set,
+    allowance: null as { photosLeft: number; videosLeft: number } | null,
     add: vi.fn(async (files: File[]) => {
       set([
         ...items,
@@ -212,5 +213,20 @@ describe("guest upload page (G3, G4)", () => {
   it("redirects to the landing page when there is no guest session (403)", async () => {
     setup({ noSession: true });
     expect(await screen.findByRole("button", { name: "Start" })).toBeTruthy();
+  });
+
+  it("takes the allowance from the queue when it has one, minus pending items", async () => {
+    const queue = fakeQueue();
+    queue.allowance = { photosLeft: 5, videosLeft: 5 };
+    const { pick, i18n } = setup({ queue });
+    await pick([jpeg("a.jpg")]);
+    expect(await screen.findByText(i18n.t("upload.left", { count: 4 }))).toBeTruthy();
+  });
+
+  it("falls back to the session allowance minus pending items when the queue has none", async () => {
+    const queue = fakeQueue();
+    const { pick, i18n } = setup({ queue });
+    await pick([jpeg("a.jpg")]);
+    expect(await screen.findByText(i18n.t("upload.left", { count: 7 }))).toBeTruthy();
   });
 });

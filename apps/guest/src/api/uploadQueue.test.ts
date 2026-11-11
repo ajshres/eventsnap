@@ -362,4 +362,58 @@ describe("uploadQueue", () => {
     expect(second.queue.items().map((i) => i.id)).toEqual([id]);
     expect(p2.deleted).not.toContain(id);
   });
+
+  it("exposes allowance via a getter: null at first, then the last complete response, also when subscribers run", async () => {
+    let n = 0;
+    const api = fakeApi();
+    api.complete = async () => {
+      n += 1;
+      return { allowance: { photosLeft: 10 - n, videosLeft: 3 } };
+    };
+    const { queue } = build({ api });
+    expect(queue.allowance).toBeNull();
+
+    const seen: unknown[] = [];
+    queue.subscribe((items) => {
+      if (items.every((i) => i.status === "done")) seen.push(queue.allowance);
+    });
+    const idle = untilIdle(queue);
+    await queue.add([file("a.jpg")]);
+    await idle;
+    expect(queue.allowance).toEqual({ photosLeft: 9, videosLeft: 3 });
+    expect(seen).toContainEqual({ photosLeft: 9, videosLeft: 3 });
+
+    const idle2 = new Promise<void>((resolve) => {
+      const un = queue.subscribe((items) => {
+        if (items.length === 2 && items.every((i) => i.status === "done")) {
+          un();
+          resolve();
+        }
+      });
+    });
+    await queue.add([file("b.jpg")]);
+    await idle2;
+    expect(queue.allowance).toEqual({ photosLeft: 8, videosLeft: 3 });
+  });
+
+  it("never posts a restored queued item that is removed while its stored file is still loading", async () => {
+    const base = fakePersistence({
+      seed: [
+        { id: "x1", name: "a.jpg", kind: "photo", size: 1, contentType: "image/jpeg", status: "queued", progress: 0, attempts: 0 },
+      ],
+      seedFiles: ["x1"],
+    });
+    let release!: (b: Blob | undefined) => void;
+    const gate = new Promise<Blob | undefined>((r) => (release = r));
+    const persistence = { ...base, getFile: async () => gate } as unknown as ReturnType<typeof fakePersistence>;
+    const storage = fakeStorage();
+    const { queue } = build({ persistence, storage });
+    await queue.restore();
+    queue.remove("x1");
+    release(new Blob(["x"]));
+    await new Promise((r) => setTimeout(r, 20));
+
+    expect(storage.state.posts).toBe(0);
+    expect(queue.items()).toEqual([]);
+  });
 });

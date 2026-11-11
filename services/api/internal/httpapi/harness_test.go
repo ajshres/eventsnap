@@ -40,6 +40,7 @@ type api struct {
 	t      *testing.T
 	srv    *httptest.Server
 	router routers.Router
+	store  *uploads.FakeStorage
 }
 
 func newAPI(t *testing.T) *api {
@@ -59,7 +60,8 @@ func newAPI(t *testing.T) *api {
 	evs = events.New(events.NewMemoryRepo(), acc, now, nil)
 	gst := guests.New(guests.NewMemoryRepo(), evs, acc, now)
 	n := 0
-	upl := uploads.New(uploads.NewFakeStorage(), uploads.NewMemoryRepo(), evs, gst, acc,
+	store := uploads.NewFakeStorage()
+	upl := uploads.New(store, uploads.NewMemoryRepo(), evs, gst, acc,
 		uploads.GuestCounter{Guests: gst}, evs, now,
 		func() string { n++; return "up" + string(rune('a'+n)) })
 
@@ -73,7 +75,7 @@ func newAPI(t *testing.T) *api {
 	})
 	srv := httptest.NewServer(h)
 	t.Cleanup(srv.Close)
-	return &api{t: t, srv: srv, router: router}
+	return &api{t: t, srv: srv, router: router, store: store}
 }
 
 type resp struct {
@@ -94,6 +96,16 @@ func (r resp) json(t *testing.T) map[string]any {
 // token "" sends no Authorization header.
 func (a *api) do(token, method, path, rawBody string) resp {
 	a.t.Helper()
+	h := map[string]string{}
+	if token != "" {
+		h["Authorization"] = "Bearer " + token
+	}
+	return a.doHeaders(h, method, path, rawBody)
+}
+
+// doHeaders is do with arbitrary request headers.
+func (a *api) doHeaders(headers map[string]string, method, path, rawBody string) resp {
+	a.t.Helper()
 	var body io.Reader
 	if rawBody != "" {
 		body = bytes.NewBufferString(rawBody)
@@ -105,8 +117,8 @@ func (a *api) do(token, method, path, rawBody string) resp {
 	if rawBody != "" {
 		req.Header.Set("Content-Type", "application/json")
 	}
-	if token != "" {
-		req.Header.Set("Authorization", "Bearer "+token)
+	for k, v := range headers {
+		req.Header.Set(k, v)
 	}
 	res, err := http.DefaultClient.Do(req)
 	if err != nil {
