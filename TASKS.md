@@ -8,6 +8,7 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ## In progress
 
+- T-107 [ds] (sonnet › sonnet) `ButtonLink`: a link styled as Button (variants primary/secondary, sizes), rendered through LinkProvider, 44px target, focus ring · C3, C6 · seams: ButtonLink test (link role, href, variant attribute), story
 - T-070 [guest] (haiku › sonnet) Bundle budget check: the build fails above 150 KB of gzipped JavaScript; at T-065 it was 125 KB (react-router, query-core, react-dom, i18next dominate) — levers: lazy routes for every screen after landing, design-system `sideEffects` listing only CSS so unused parts tree-shake · NFR-1 · blocked by T-065
 - T-109 [api] (haiku › sonnet) Event gains `photoCount`, `videoCount` and `guestCount` (guests with at least one ready upload), required in the spec and filled from uploads/guests; regenerate `@eventsnap/api-client` · C4, FR-C6 · seams: client_routes_test (GET event counts after a guest upload), events/guests module interface
 - T-063 [client] (sonnet › sonnet) Event page: guest link, copy, QR, close/reopen, regenerate link (confirm), delete (typed confirm) · C4, FR-C6, FR-C8, QR-6, QR-7 · blocked by T-062, T-024, T-058, T-109 (gallery, picture and print are T-059/FR-C13/C5)
@@ -133,7 +134,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 - T-045 [api] (sonnet › sonnet) `httpapi` client routes (`/api/me`, `/api/events…`) behind auth middleware; JSON errors with PRD codes, matching the spec · SEC-6 · seams: `httptest` against `httpapi.New` with memory adapters · blocked by T-010, T-039 · race, vet, build pass; spec-validated responses; verifier sonnet fail (window default, accent) → pass on attempt 2
 - T-052 [ds] (sonnet › sonnet) `ColorSwatchPicker` (accent colour) · C3, FR-C4 · 197 ds tests, build pass; verifier sonnet: pass
 - T-108 [client] (haiku › sonnet) Cancel (C3), Contact us and Manage events (C6) use `ButtonLink` (primary/secondary) as in the mockups instead of TextLink · C3, C6 · seams: NewEventPage test (links keep roles and targets) · blocked by T-107, T-062
-- T-107 [ds] (sonnet › sonnet) `ButtonLink`: a link styled as Button (variants primary/secondary, sizes), rendered through LinkProvider, 44px target, focus ring · C3, C6 · seams: ButtonLink test (link role, href, variant attribute), story
 - T-106 [api] (haiku › sonnet) PublicEvent for a replaced slug omits type, accentColor, compression and limits (spec makes them optional when status is replaced) instead of filling defaults · QR-7 · seams: guest_routes_test (replaced slug JSON) · blocked by T-046
 - T-105 [ds] (haiku › sonnet) Textarea `counterLabel?: (length, max) => ReactNode` so apps can render the mockup's "32 of 280 characters" through i18n; default stays "n / max" · C3 · seams: Textarea test (custom label shown, default unchanged)
 - T-104 [client] (haiku › sonnet) Header Account link uses `TextLink` (nav variant); `RouterLink` type lists `data-variant` · FR-C10 · seams: Account test (link role, navigates) · blocked by T-103
