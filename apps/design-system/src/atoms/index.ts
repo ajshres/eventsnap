@@ -10,3 +10,4 @@ export * from "./Label/Label";
 export * from "./ProgressBar/ProgressBar";
 export * from "./Stack/Stack";
 export * from "./Text/Text";
+export * from "./Textarea/Textarea";
