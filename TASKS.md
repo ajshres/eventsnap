@@ -8,7 +8,11 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 
 ## In progress
 
-_None._
+- T-034 [api] (sonnet › sonnet) `apperr` (PRD error codes as values) and `auth` module with the dev-token adapter · MT-4 · seams: `auth.Authenticator.Authenticate(*http.Request)`; dev tokens rejected outside `APP_ENV=local` · ADR 0012 · blocked by T-014
+- T-010 [api] (sonnet › sonnet) `openapi.yaml` for phase 0–1 core: `/api/me`, `/api/events` CRUD, regenerate-link, `/api/public/events/{slug}`, session, uploads, complete; error schema with every PRD code · seams: Go test loads and validates the spec and asserts these operations exist · ADR 0009 · blocked by T-014
+- T-031 [client] (haiku › sonnet) Vitest, Testing Library, jsdom; `pnpm test` runs it · seams: `HealthPage` rendered · ADR 0010
+- T-033 [guest] (haiku › sonnet) Vitest, Testing Library, jsdom; `pnpm test` runs it · seams: `UploadTestPage` rendered · ADR 0010
+- T-003 [ds] (haiku › sonnet) `Stack` and `Inline` with token `gap`/`align`/`justify` props · ADR 0005
 
 ## Blocked
 
@@ -18,13 +22,6 @@ _None._
 ## Todo
 
 ### Wave 0: foundations (no dependencies)
-- T-014 [api] (haiku › sonnet) Go 1.26: `go.mod` with the `require` block and `go.sum` from `go mod tidy`; both Dockerfiles on `golang:1.26` · seams: none (`go build`, `go vet`, `go test` pass)
-- T-015 [infra] (haiku › sonnet) `.env.example` with every variable `docker-compose.yml` reads · check: `docker compose --env-file .env.example config` succeeds
-- T-031 [client] (haiku › sonnet) Vitest, Testing Library, jsdom; `pnpm test` runs it · seams: `HealthPage` rendered · ADR 0010
-- T-033 [guest] (haiku › sonnet) Vitest, Testing Library, jsdom; `pnpm test` runs it · seams: `UploadTestPage` rendered · ADR 0010
-- T-034 [api] (sonnet › sonnet) `apperr` (PRD error codes as values) and `auth` module with the dev-token adapter · MT-4 · seams: `auth.Authenticator.Authenticate(*http.Request)`; dev tokens rejected outside `APP_ENV=local` · ADR 0012 · blocked by T-014
-- T-010 [api] (sonnet › sonnet) `openapi.yaml` for phase 0–1 core: `/api/me`, `/api/events` CRUD, regenerate-link, `/api/public/events/{slug}`, session, uploads, complete; error schema with every PRD code · seams: Go test loads and validates the spec and asserts these operations exist · ADR 0009 · blocked by T-014
-- T-003 [ds] (haiku › sonnet) `Stack` and `Inline` with token `gap`/`align`/`justify` props · ADR 0005
 - T-035 [client] (haiku › sonnet) react-i18next with English; `t()` keys; a test that renders a key · NFR-11 · ADR 0007 · blocked by T-031
 - T-036 [guest] (haiku › sonnet) react-i18next with English and Nepali, language from the browser · FR-G12, NFR-11 · ADR 0007 · blocked by T-033
 
@@ -127,3 +124,5 @@ _None._
 - T-905 [infra] ESLint and Stylelint for client and guest (`pnpm lint`, `make lint`); every rule checked against sample violations; today's 4 failures are T-001 · ADR 0005
 - T-030 [docs] Project definitions, screen-to-project map and the task-splitting steps in root `CLAUDE.md`; `services/api/CLAUDE.md` · ADR 0008
 - T-032 [docs] TDD with a separate test agent, task sizes, `test-writer`, `implementer` and `verifier` agents, run logs; ADRs 0010–0013 · ADR 0010
+- T-014 [api] (haiku › sonnet) Go 1.26: `go.mod` with the `require` block and `go.sum` from `go mod tidy`; both Dockerfiles on `golang:1.26` · seams: none (`go build`, `go vet`, `go test` pass) · go build, vet, test pass; verified by orchestrator
+- T-015 [infra] (haiku › sonnet) `.env.example` with every variable `docker-compose.yml` reads · check: `docker compose --env-file .env.example config` succeeds · compose config passes with it; verified by orchestrator
