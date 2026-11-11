@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Avatar, DesktopLayout, Heading, Text } from "@eventsnap/design-system";
+import { Avatar, DesktopLayout, Heading, Stack, Text } from "@eventsnap/design-system";
 import { fetchHealth, type Health } from "../api/health";
 import { HealthChecks } from "../organisms/HealthChecks";
 
@@ -14,10 +14,10 @@ export function HealthPage() {
 
   return (
     <DesktopLayout headerEnd={<><span>Local dev</span><Avatar name="Dev" /></>}>
-      <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+      <Stack gap="2">
         <Heading level={1}>EventSnap client (local)</Heading>
         <Text tone="muted">This is a placeholder. Real screens come from the PRD and the mockups.</Text>
-      </div>
+      </Stack>
       {error && <Text tone="danger">{error}</Text>}
       {health ? <HealthChecks health={health} /> : !error && <Text tone="muted">Checking...</Text>}
       <Text size="sm" tone="muted">

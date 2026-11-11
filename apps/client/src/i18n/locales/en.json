@@ -1,5 +1,21 @@
 {
   "app": {
     "name": "EventSnap"
+  },
+  "auth": {
+    "signOut": "Sign out"
+  },
+  "signIn": {
+    "title": "Sign in to manage your events",
+    "tagline": "Use the account you already have.",
+    "devAdmin": "Sign in as admin",
+    "devClient": "Sign in as client",
+    "google": "Continue with Google",
+    "facebook": "Continue with Facebook",
+    "microsoft": "Continue with Microsoft",
+    "legal": "By continuing you agree to the Terms and Privacy Policy. We never post to your accounts. Your guests never need to sign in."
+  },
+  "dashboard": {
+    "title": "Your events"
   }
 }

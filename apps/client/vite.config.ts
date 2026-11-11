@@ -14,5 +14,5 @@ export default defineConfig({
     proxy: { "/api": { target, changeOrigin: true } },
     watch: { usePolling: true }, // reliable file watching on Docker bind mounts
   },
-  test: { environment: "jsdom" },
+  test: { environment: "jsdom", setupFiles: ["./src/test-setup.ts"] },
 });

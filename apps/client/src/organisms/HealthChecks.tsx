@@ -1,4 +1,4 @@
-import { Badge, Card, Heading, Text } from "@eventsnap/design-system";
+import { Badge, Card, Heading, Inline, Text } from "@eventsnap/design-system";
 import type { Health } from "../api/health";
 
 /** Client-only organism: one row per dependency the API checks. */
@@ -9,12 +9,12 @@ export function HealthChecks({ health }: { health: Health }) {
         API health ({health.env})
       </Heading>
       {Object.entries(health.checks).map(([name, status]) => (
-        <div key={name} style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center" }}>
+        <Inline key={name} gap="3" justify="between" align="center">
           <Text weight="semibold">{name}</Text>
           <Badge tone={status === "ok" ? "success" : "danger"} title={status}>
             {status === "ok" ? "ok" : "down"}
           </Badge>
-        </div>
+        </Inline>
       ))}
     </Card>
   );
