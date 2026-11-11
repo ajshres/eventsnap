@@ -64,6 +64,35 @@ describe("unwrap", () => {
     expect(thrown).toMatchObject({ status: 409, ...error });
   });
 
+  it("carries attemptsLeft from the error body onto the ApiError", async () => {
+    const error = { code: "pin_invalid", message: "wrong PIN", attemptsLeft: 3 };
+    const { fetch } = fakeFetch(422, error);
+    const client = createApiClient({ baseUrl, fetch });
+    const result = await client.GET("/api/me");
+    let thrown: unknown;
+    try {
+      unwrap(result);
+    } catch (e) {
+      thrown = e;
+    }
+    expect(thrown).toBeInstanceOf(ApiError);
+    expect((thrown as ApiError).attemptsLeft).toBe(3);
+  });
+
+  it("leaves attemptsLeft undefined when the error body has none", async () => {
+    const { fetch } = fakeFetch(422, { code: "pin_invalid", message: "wrong PIN" });
+    const client = createApiClient({ baseUrl, fetch });
+    const result = await client.GET("/api/me");
+    let thrown: unknown;
+    try {
+      unwrap(result);
+    } catch (e) {
+      thrown = e;
+    }
+    expect(thrown).toBeInstanceOf(ApiError);
+    expect((thrown as ApiError).attemptsLeft).toBeUndefined();
+  });
+
   it("returns the parsed data on success", async () => {
     const data = { id: "u1" };
     const { fetch } = fakeFetch(200, data);
