@@ -8,6 +8,8 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 
 ## In progress
 
+- T-055 [ds] (sonnet › sonnet) `FilePicker` and `AllowanceCounter` ("12 of 20 photos") · G3, FR-G4 · replaces part of T-019
+- T-056 [ds] (sonnet › sonnet) `UploadRow` with progress, done, failed and Retry states · G4, FR-G7 · replaces part of T-019
 - T-040 [api] (sonnet › sonnet) Public event by slug: status `not_open`, `open`, `closed`, `expired`, `replaced`, `disabled`; public fields only (never the PIN hash); `compression` field; guest limits · FR-G1, FR-G2, FR-G9, QR-7, QR-8, TR-16 · seams: `events.Service.Public(slug)` · blocked by T-038
 - T-067 [guest] (opus › opus) Upload queue engine: queue persisted across refresh, begin → POST to storage → complete, per-file progress, retry with backoff up to 3 times then Retry · FR-G7, NFR-2 · opus because it is a resumable state machine with retries · seams: `createUploadQueue({ api, storage, persistence })` with fakes · blocked by T-011
 
@@ -34,8 +36,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 
 ### Wave 1: design system (from the mockups)
 - T-052 [ds] (sonnet › sonnet) `ColorSwatchPicker` (accent colour) · C3, FR-C4
-- T-055 [ds] (sonnet › sonnet) `FilePicker` and `AllowanceCounter` ("12 of 20 photos") · G3, FR-G4 · replaces part of T-019
-- T-056 [ds] (sonnet › sonnet) `UploadRow` with progress, done, failed and Retry states · G4, FR-G7 · replaces part of T-019
 - T-058 [ds] (sonnet › sonnet) `ConfirmDialog` with typed confirmation · FR-C8
 - T-024 [ds] (sonnet › sonnet) `QrCode` (SVG, error correction Q, quiet zone ≥4, black on white, accent frame only) and `CopyField` · QR-2, C4, FR-C6
 - T-059 [ds] (sonnet › sonnet) `GalleryGrid` and selectable `Thumbnail` with photo/video filter · C4, FR-C7
