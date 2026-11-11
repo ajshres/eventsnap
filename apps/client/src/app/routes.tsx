@@ -1,4 +1,6 @@
-import { createBrowserRouter, createMemoryRouter, Navigate, type RouteObject } from "react-router";
+import { createBrowserRouter, createMemoryRouter, Navigate, Outlet, type RouteObject } from "react-router";
+import { LinkProvider } from "@eventsnap/design-system";
+import { RouterLink } from "./RouterLink";
 import { RequireAuth } from "./RequireAuth";
 import { AppLayout } from "../organisms/AppLayout";
 import { DashboardPage } from "../pages/DashboardPage";
@@ -9,22 +11,31 @@ import { SignInPage } from "../pages/SignInPage";
 
 export function createAppRouter({ devSignIn, initialEntries }: { devSignIn: boolean; initialEntries?: string[] }) {
   const routes: RouteObject[] = [
-    { path: "/sign-in", element: <SignInPage devSignIn={devSignIn} /> },
     {
-      path: "/",
       element: (
-        <RequireAuth>
-          <AppLayout />
-        </RequireAuth>
+        <LinkProvider component={RouterLink}>
+          <Outlet />
+        </LinkProvider>
       ),
       children: [
-        { index: true, element: <DashboardPage /> },
-        { path: "events/new", element: <NewEventPage /> },
-        { path: "events/:id", element: <EventPage /> },
+        { path: "/sign-in", element: <SignInPage devSignIn={devSignIn} /> },
+        {
+          path: "/",
+          element: (
+            <RequireAuth>
+              <AppLayout />
+            </RequireAuth>
+          ),
+          children: [
+            { index: true, element: <DashboardPage /> },
+            { path: "events/new", element: <NewEventPage /> },
+            { path: "events/:id", element: <EventPage /> },
+          ],
+        },
+        { path: "/health", element: <HealthPage /> },
+        { path: "*", element: <Navigate to="/" replace /> },
       ],
     },
-    { path: "/health", element: <HealthPage /> },
-    { path: "*", element: <Navigate to="/" replace /> },
   ];
   return initialEntries ? createMemoryRouter(routes, { initialEntries }) : createBrowserRouter(routes);
 }
