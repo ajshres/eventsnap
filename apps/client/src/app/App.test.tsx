@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient } from "@tanstack/react-query";
 import { RouterProvider } from "react-router";
@@ -127,5 +127,29 @@ describe("client app sign-in", () => {
     const { storage } = setup({ stored: "dev-client", unauthenticated: true });
     expect(await screen.findByRole("button", { name: "Sign in as client" })).toBeTruthy();
     expect(storage.getItem(TOKEN_KEY)).toBeNull();
+  });
+});
+
+describe("client sign-in page landmarks", () => {
+  const i18n = createI18n("en");
+
+  it("shows the wordmark, tagline, subline and footnote in the complementary landmark", async () => {
+    setup({});
+    const brand = within(await screen.findByRole("complementary"));
+    for (const key of ["brand.wordmark", "signIn.tagline", "signIn.subline", "signIn.footnote"]) {
+      expect(brand.getByText(i18n.t(key))).toBeTruthy();
+    }
+  });
+
+  it("puts the sign-in heading in the main landmark", async () => {
+    setup({});
+    const main = within(await screen.findByRole("main"));
+    expect(main.getByRole("heading", { level: 1, name: i18n.t("signIn.title") })).toBeTruthy();
+  });
+
+  it("has exactly one h1", async () => {
+    setup({});
+    await screen.findByRole("main");
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
   });
 });
