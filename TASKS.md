@@ -9,7 +9,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 ## In progress
 
 - T-113 [ds] (sonnet › sonnet) AuthLayout and Text follow-ups from the T-093 verifier: Text tests and story for `size="display"` and `tone="onBrand"`; Text `family="display"` (Fraunces) and `weight="bold"` for the wordmark; tagline semibold; `brand.subline?` and `brand.footnote?`; space tokens 12 (48px) and 16 (64px) and the 64px panel padding; stack on a container query instead of the raw 720px media query · C1 · seams: Text and AuthLayout tests
-- T-112 [api-client] (haiku › sonnet) `ApiError` carries optional `attemptsLeft` from the error body through `unwrap` · FR-G3 · seams: api-client index.test (unwrap of a 422 with attemptsLeft) · hand-off from T-111
 - T-111 [guest] (haiku › sonnet) PIN screen shows "N tries left" (`pin.triesLeft`, en+ne) from `attemptsLeft` on a `pin_invalid` error; nothing when absent · G2, FR-G3 · seams: PinPage test · blocked by T-097, T-112
 
 ## Blocked
@@ -103,3 +102,4 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 - T-097 [api] (sonnet › sonnet) Tries left on a wrong PIN: `pin_invalid` errors carry `attemptsLeft` (spec: optional field on Error), from `guests.Start` · G2, FR-G3 · seams: `guests.Service`, httptest · blocked by T-046 (guest side is T-111) · apperr.WithAttemptsLeft/AttemptsLeftOf; min(device, IP); race/vet/build, api-client regenerated, pnpm typecheck; verified by orchestrator (opus)
 - T-104 [client] (haiku › sonnet) Header Account link uses `TextLink` (nav variant); `RouterLink` type lists `data-variant` · FR-C10 · seams: Account test (link role, navigates) · blocked by T-103 · TextLink nav in header; RouterLink types data-variant; 39 client tests, typecheck, build, lint; verified by orchestrator (opus)
 - T-093 [ds] (sonnet › sonnet) `AuthLayout` template: two-panel sign-in layout with the brand panel (teal, wordmark, tagline) and a content slot, stacking on narrow screens · C1 (`client-sign-in`), FR-C1 · seams: props `brand` (ReactNode text), `children`; what the user sees · blocked by none (T-060 uses a single column until then) · 226 ds tests, build:ds, pnpm typecheck; Text gained size display + tone onBrand; verifier sonnet: pass with follow-ups (T-113)
+- T-112 [api-client] (haiku › sonnet) `ApiError` carries optional `attemptsLeft` from the error body through `unwrap` · FR-G3 · seams: api-client index.test (unwrap of a 422 with attemptsLeft) · hand-off from T-111 · 8 api-client tests, pnpm typecheck, lint; verified by orchestrator (opus)

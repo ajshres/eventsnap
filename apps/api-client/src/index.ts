@@ -14,11 +14,13 @@ export interface ApiClientOptions {
 export class ApiError extends Error {
   status: number;
   code: string;
-  constructor(status: number, code: string, message: string) {
+  attemptsLeft?: number;
+  constructor(status: number, code: string, message: string, attemptsLeft?: number) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.code = code;
+    this.attemptsLeft = attemptsLeft;
   }
 }
 
@@ -38,11 +40,12 @@ export function createApiClient({ baseUrl, getToken, getDeviceToken, fetch }: Ap
 
 export function unwrap<T>(result: { data?: T; error?: unknown; response: Response }): T {
   if (result.error !== undefined || !result.response.ok) {
-    const body = (result.error ?? {}) as { code?: string; message?: string };
+    const body = (result.error ?? {}) as { code?: string; message?: string; attemptsLeft?: unknown };
     throw new ApiError(
       result.response.status,
       body.code ?? "unknown_error",
       body.message ?? result.response.statusText,
+      typeof body.attemptsLeft === "number" ? body.attemptsLeft : undefined,
     );
   }
   return result.data as T;
