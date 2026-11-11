@@ -61,6 +61,9 @@ type harness struct {
 	repo    uploads.Repo
 	events  *fakeEvents
 	guests  *fakeGuests
+	counter *fakeCounter
+	estore  *fakeEventStorage
+	clock   *time.Time
 }
 
 func newHarness() *harness {
@@ -72,10 +75,12 @@ func newHarness() *harness {
 	free := accounts.Entitlements{PhotosPerGuest: 20, VideosPerGuest: 5, PhotoMaxMB: 15, VideoMaxMB: 50, EventCapGB: 5}
 	st, repo := uploads.NewFakeStorage(), uploads.NewMemoryRepo()
 	n := 0
+	clock := fixedNow
+	counter, estore := &fakeCounter{}, &fakeEventStorage{}
 	newID := func() string { n++; return "up" + string(rune('0'+n)) }
 	return &harness{
-		svc:     uploads.New(st, repo, ev, g, fakeEnts{free}, func() time.Time { return fixedNow }, newID),
-		storage: st, repo: repo, events: ev, guests: g,
+		svc:     uploads.New(st, repo, ev, g, fakeEnts{free}, counter, estore, func() time.Time { return clock }, newID),
+		storage: st, repo: repo, events: ev, guests: g, counter: counter, estore: estore, clock: &clock,
 	}
 }
 
