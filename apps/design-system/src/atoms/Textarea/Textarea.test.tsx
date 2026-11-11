@@ -21,6 +21,16 @@ describe("Textarea", () => {
     expect(screen.getByText("20 / 280")).toBeInTheDocument();
   });
 
+  it("renders the counterLabel result in place of the default counter", () => {
+    render(<Controlled initial="0123456789" counterLabel={(n, max) => `${n} of ${max} characters`} />);
+    expect(screen.getByText("10 of 280 characters")).toBeInTheDocument();
+  });
+
+  it("keeps the default 'n / max' counter when no counterLabel is given", () => {
+    render(<Controlled initial="0123456789" />);
+    expect(screen.getByText("10 / 280")).toBeInTheDocument();
+  });
+
   it("sets the native maxLength so input cannot exceed it", () => {
     render(<Controlled />);
     expect(screen.getByLabelText("Welcome message")).toHaveAttribute("maxlength", "280");
