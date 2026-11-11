@@ -16,6 +16,31 @@
     "legal": "By continuing you agree to the Terms and Privacy Policy. We never post to your accounts. Your guests never need to sign in."
   },
   "dashboard": {
-    "title": "Your events"
+    "title": "Your events",
+    "eventsUsed": "{{count}} of {{limit}} events used",
+    "eventsUnit": "events",
+    "loading": "Loading your events...",
+    "loadError": "We could not load your events. Please try again.",
+    "stat": {
+      "uploads": "uploads",
+      "storage": "storage"
+    },
+    "emptySlot": {
+      "title": "Add another event",
+      "description": "Create an event for any gathering. Deleting an event frees up its slot.",
+      "action": "Create event"
+    }
+  },
+  "event": {
+    "title": "Event",
+    "status": {
+      "draft": "Draft",
+      "open": "Open",
+      "closed": "Closed",
+      "expired": "Expired"
+    }
+  },
+  "newEvent": {
+    "title": "Create event"
   }
 }

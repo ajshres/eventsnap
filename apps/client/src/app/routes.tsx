@@ -2,7 +2,9 @@ import { createBrowserRouter, createMemoryRouter, Navigate, type RouteObject } f
 import { RequireAuth } from "./RequireAuth";
 import { AppLayout } from "../organisms/AppLayout";
 import { DashboardPage } from "../pages/DashboardPage";
+import { EventPage } from "../pages/EventPage";
 import { HealthPage } from "../pages/HealthPage";
+import { NewEventPage } from "../pages/NewEventPage";
 import { SignInPage } from "../pages/SignInPage";
 
 export function createAppRouter({ devSignIn, initialEntries }: { devSignIn: boolean; initialEntries?: string[] }) {
@@ -15,7 +17,11 @@ export function createAppRouter({ devSignIn, initialEntries }: { devSignIn: bool
           <AppLayout />
         </RequireAuth>
       ),
-      children: [{ index: true, element: <DashboardPage /> }],
+      children: [
+        { index: true, element: <DashboardPage /> },
+        { path: "events/new", element: <NewEventPage /> },
+        { path: "events/:id", element: <EventPage /> },
+      ],
     },
     { path: "/health", element: <HealthPage /> },
     { path: "*", element: <Navigate to="/" replace /> },

@@ -1,0 +1,13 @@
+.page {
+  padding: var(--es-space-6);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  gap: var(--es-space-6);
+}
+
+.meter {
+  max-width: 240px;
+}
