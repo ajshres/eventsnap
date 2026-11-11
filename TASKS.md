@@ -8,6 +8,8 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ## In progress
 
+- T-026 [infra] CI: typecheck, test, lint, design-system build, `go vet`/`go test` on every push
+- T-027 [docs] Add the design system and Storybook to `README-local.md`
 - T-113 [ds] (sonnet › sonnet) AuthLayout and Text follow-ups from the T-093 verifier: Text tests and story for `size="display"` and `tone="onBrand"`; Text `family="display"` (Fraunces) and `weight="bold"` for the wordmark; tagline semibold; `brand.subline?` and `brand.footnote?`; space tokens 12 (48px) and 16 (64px) and the 64px panel padding; stack on a container query instead of the raw 720px media query · C1 · seams: Text and AuthLayout tests
 
 ## Blocked
@@ -68,8 +70,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ### Infra and docs
 - T-025 [infra] Push the repository to GitHub (the local git repository exists)
-- T-026 [infra] CI: typecheck, test, lint, design-system build, `go vet`/`go test` on every push
-- T-027 [docs] Add the design system and Storybook to `README-local.md`
 - T-029 [ds] Accessibility pass in Storybook (a11y addon set to error) across all stories; include EventHero with a long welcome on a light accent (scrim covers only the bottom half — T-095 verifier note)
 - T-091 [infra] AWS: CDK stages, CloudFront, S3 lifecycle, SES, budgets · TR-3, TR-11, TR-13, TR-15
 
