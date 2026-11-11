@@ -80,7 +80,9 @@ function setup(opts: { entitlements?: Record<string, number>; initialPath?: stri
 describe("AccountPage (C8)", () => {
   it("opens from the dashboard header link and shows the title and signed-in email", async () => {
     const { t } = setup();
-    await userEvent.click(await screen.findByRole("link", { name: t("nav.account") }));
+    const link = await screen.findByRole("link", { name: t("nav.account") });
+    expect(link.getAttribute("data-variant")).toBe("nav");
+    await userEvent.click(link);
     expect(await screen.findByRole("heading", { level: 1, name: t("account.title") })).toBeTruthy();
     // The header already shows the email, so expect at least one more copy on the account page.
     expect(screen.getAllByText(EMAIL).length).toBeGreaterThanOrEqual(2);
