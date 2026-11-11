@@ -1,20 +1,22 @@
 .text {
   margin: 0;
 }
-.lg { font-size: var(--es-type-body-lg-size); line-height: var(--es-type-body-lg-line-height); }
-.base { font-size: var(--es-type-body-size); line-height: var(--es-type-body-line-height); }
-.sm { font-size: var(--es-type-body-sm-size); line-height: var(--es-type-body-sm-line-height); }
-.xs { font-size: var(--es-type-caption-size); line-height: var(--es-type-caption-line-height); }
-.default { color: var(--es-color-text-primary); }
-.body { color: var(--es-color-text-body); }
-.muted { color: var(--es-color-text-muted); }
-.danger { color: var(--es-color-text-danger); }
-.regular { font-weight: var(--es-font-weight-regular); }
-.medium { font-weight: var(--es-font-weight-medium); }
-.semibold { font-weight: var(--es-font-weight-semibold); }
-.display {
+.text[data-size="display"] {
   font-family: var(--es-type-display-family);
   font-size: var(--es-type-display-size);
   line-height: var(--es-type-display-line-height);
 }
-.onBrand { color: var(--es-color-text-on-brand); }
+.text[data-size="lg"] { font-size: var(--es-type-body-lg-size); line-height: var(--es-type-body-lg-line-height); }
+.text[data-size="base"] { font-size: var(--es-type-body-size); line-height: var(--es-type-body-line-height); }
+.text[data-size="sm"] { font-size: var(--es-type-body-sm-size); line-height: var(--es-type-body-sm-line-height); }
+.text[data-size="xs"] { font-size: var(--es-type-caption-size); line-height: var(--es-type-caption-line-height); }
+.text[data-tone="default"] { color: var(--es-color-text-primary); }
+.text[data-tone="body"] { color: var(--es-color-text-body); }
+.text[data-tone="muted"] { color: var(--es-color-text-muted); }
+.text[data-tone="danger"] { color: var(--es-color-text-danger); }
+.text[data-tone="onBrand"] { color: var(--es-color-text-on-brand); }
+.text[data-family="display"] { font-family: var(--es-font-display); }
+.text[data-weight="regular"] { font-weight: var(--es-font-weight-regular); }
+.text[data-weight="medium"] { font-weight: var(--es-font-weight-medium); }
+.text[data-weight="semibold"] { font-weight: var(--es-font-weight-semibold); }
+.text[data-weight="bold"] { font-weight: var(--es-font-weight-bold); }

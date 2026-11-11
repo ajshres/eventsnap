@@ -9,7 +9,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 ## In progress
 
 - T-026 [infra] CI: typecheck, test, lint, design-system build, `go vet`/`go test` on every push
-- T-113 [ds] (sonnet › sonnet) AuthLayout and Text follow-ups from the T-093 verifier: Text tests and story for `size="display"` and `tone="onBrand"`; Text `family="display"` (Fraunces) and `weight="bold"` for the wordmark; tagline semibold; `brand.subline?` and `brand.footnote?`; space tokens 12 (48px) and 16 (64px) and the 64px panel padding; stack on a container query instead of the raw 720px media query · C1 · seams: Text and AuthLayout tests
 
 ## Blocked
 
@@ -103,3 +102,4 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 - T-111 [guest] (haiku › sonnet) PIN screen shows "N tries left" (`pin.triesLeft`, en+ne) from `attemptsLeft` on a `pin_invalid` error; nothing when absent · G2, FR-G3 · seams: PinPage test · blocked by T-097, T-112 · 63 guest tests, typecheck, build (129.4 KB), lint; verified by orchestrator (opus)
 - T-021 [client][guest] Delete the stale npm `package-lock.json` files · stale npm lockfiles removed; pnpm install --frozen-lockfile passes
 - T-027 [docs] Add the design system and Storybook to `README-local.md` · README-local section; commands checked against Makefile and package.json; CLAUDE.md pnpm test line corrected
+- T-113 [ds] (sonnet › sonnet) AuthLayout and Text follow-ups from the T-093 verifier: Text tests and story for `size="display"` and `tone="onBrand"`; Text `family="display"` (Fraunces) and `weight="bold"` for the wordmark; tagline semibold; `brand.subline?` and `brand.footnote?`; space tokens 12 (48px) and 16 (64px) and the 64px panel padding; stack on a container query instead of the raw 720px media query · C1 · seams: Text and AuthLayout tests · Text data-* variants, family, bold; space-12/16; AuthLayout subline/footnote, container query; 234 ds tests, build:ds, pnpm typecheck; verifier sonnet: pass

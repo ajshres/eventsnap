@@ -23,3 +23,24 @@ export const Sizes: Story = {
     </div>
   ),
 };
+export const AllVariants: Story = {
+  render: () => (
+    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+      {(["display", "lg", "base", "sm", "xs"] as const).map((size) => (
+        <Text key={size} size={size}>size {size}</Text>
+      ))}
+      {(["default", "body", "muted", "danger"] as const).map((tone) => (
+        <Text key={tone} tone={tone}>tone {tone}</Text>
+      ))}
+      <div style={{ background: "var(--es-color-bg-brand)", padding: 8 }}>
+        <Text tone="onBrand">tone onBrand</Text>
+      </div>
+      {(["sans", "display"] as const).map((family) => (
+        <Text key={family} family={family}>family {family}</Text>
+      ))}
+      {(["regular", "medium", "semibold", "bold"] as const).map((weight) => (
+        <Text key={weight} weight={weight}>weight {weight}</Text>
+      ))}
+    </div>
+  ),
+};

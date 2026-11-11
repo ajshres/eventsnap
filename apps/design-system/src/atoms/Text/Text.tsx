@@ -10,9 +10,11 @@ export type TextProps = HTMLAttributes<HTMLElement> & {
   /** default: main text. body: long-form copy. muted: secondary. danger: errors. onBrand: on the brand colour. Default default. */
   tone?: "default" | "body" | "muted" | "danger" | "onBrand";
   /** Overrides the weight. Default regular. */
-  weight?: "regular" | "medium" | "semibold";
+  weight?: "regular" | "medium" | "semibold" | "bold";
+  /** display: the display typeface (brand text). Omit for the size's own family. */
+  family?: "sans" | "display";
 };
 
-export function Text({ as: Tag = "p", size = "base", tone = "default", weight = "regular", className, ...rest }: TextProps) {
-  return <Tag className={cx(s.text, s[size], s[tone], s[weight], className)} {...rest} />;
+export function Text({ as: Tag = "p", size = "base", tone = "default", weight = "regular", family, className, ...rest }: TextProps) {
+  return <Tag className={cx(s.text, className)} data-size={size} data-tone={tone} data-family={family} data-weight={weight} {...rest} />;
 }
