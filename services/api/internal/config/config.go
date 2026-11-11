@@ -16,6 +16,8 @@ type Config struct {
 	PublicURL   string
 	AdminEmails []string
 	Uploads     uploads.Config
+	// TrustProxy makes the API use the first X-Forwarded-For hop as the client IP.
+	TrustProxy bool
 }
 
 func env(key, fallback string) string {
@@ -57,6 +59,7 @@ func Load() Config {
 		SMTPAddr:    env("SMTP_ADDR", "mailpit:1025"),
 		PublicURL:   publicURL(appEnv),
 		AdminEmails: adminEmails(appEnv),
+		TrustProxy:  env("TRUST_PROXY", "false") == "true",
 		Uploads: uploads.Config{
 			Bucket:           env("S3_BUCKET", "eventsnap-media"),
 			Region:           env("S3_REGION", "garage"),

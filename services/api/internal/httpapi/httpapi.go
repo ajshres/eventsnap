@@ -49,6 +49,7 @@ func New(d Deps) http.Handler {
 	r.Use(middleware.RequestID, middleware.Recoverer, requestLog)
 	r.Get("/api/healthz", s.healthz)
 	r.Group(s.clientRoutes)
+	r.Group(s.guestRoutes)
 
 	return r
 }
