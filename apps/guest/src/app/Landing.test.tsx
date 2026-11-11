@@ -125,4 +125,19 @@ describe("guest landing page (G1)", () => {
     expect(label).not.toBe(en.t("landing.start"));
     await waitFor(() => expect(screen.getByRole("button", { name: label })).toBeTruthy());
   });
+
+  it("shows the cover photo with the event name in its alt text, and the name stays a level-1 heading", async () => {
+    const name = "Asha and Ravi's Wedding";
+    const { i18n } = setup({ event: { coverUrl: "https://cdn.example/cover.jpg" } });
+    const cover = await screen.findByRole("img", { name: i18n.t("landing.coverAlt", { name }) });
+    expect(cover.getAttribute("src")).toBe("https://cdn.example/cover.jpg");
+    expect(screen.getByRole("heading", { level: 1, name })).toBeTruthy();
+  });
+
+  it("shows no image and the event name as a level-1 heading when the event has no cover", async () => {
+    const name = "Asha and Ravi's Wedding";
+    setup();
+    expect(await screen.findByRole("heading", { level: 1, name })).toBeTruthy();
+    expect(screen.queryByRole("img")).toBeNull();
+  });
 });
