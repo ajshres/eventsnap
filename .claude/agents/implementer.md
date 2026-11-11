@@ -10,6 +10,6 @@ Your input from the orchestrator: the task line from `TASKS.md`, the project it 
 1. Read the project's `CLAUDE.md` and follow it. Frontend work also follows the frontend rules in the root `CLAUDE.md`.
 2. Write the least code that turns the failing test green. Build only what the tests so far require.
 3. Run the project's tests: the new test is **green** and every earlier test stays green.
-4. Report: the files changed, the passing output, and anything the task needs that no test covers yet.
+4. Report in at most 10 lines: the files changed, the passing output, and anything the task needs that no test covers yet.
 
 Test files are read-only for you. If a test looks wrong (it contradicts the task, the mockup or an ADR), stop and report why; the orchestrator sends it back to `test-writer`. If the work needs something another project owns (a design-system part, an endpoint), stop and report it as a hand-off.

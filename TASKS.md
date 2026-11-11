@@ -1,8 +1,10 @@
 # Tasks
 
-Rules: permanent IDs (`T-NNN`, never reused), one line per task: `T-NNN [area] (haiku|sonnet) what · seams: … · ADR`. Older tasks without a size or seams get split and sized (see root `CLAUDE.md`) before work starts. A task moves to Done only after its tests, type check and build pass. Keep the last 20 Done; move older ones to `docs/archive/tasks/done-YYYY-MM.md`. Next ID: **T-034**.
+Rules: permanent IDs (`T-NNN`, never reused), one line per task:
+`T-NNN [area] (size › verifier) what · reqs · seams · blocked by`. Sizes and the TDD, verify and retry loop are in root `CLAUDE.md`. Tasks under "Later" are split and sized before work starts. A task moves to Done only after its tests, type check and build pass and its verifier says `pass`. Keep the last 20 Done; move older ones to `docs/archive/tasks/done-YYYY-MM.md`. Run logs: `docs/runs/T-NNN.md`. Next ID: **T-092**.
 
 Areas: `[ds]` design system · `[client]` · `[guest]` · `[api]` · `[api-client]` · `[infra]` · `[docs]`
+Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: ADR 0011.
 
 ## In progress
 
@@ -10,51 +12,110 @@ _None._
 
 ## Blocked
 
-- T-017 [api] `events` module: events, PIN check-in, open/closed; `uploads.Begin` takes a guest session and enforces the per-guest and closed-event rules · ADR 0002 · blocked by T-010 (spec first)
+- T-016 [api] (haiku › sonnet) Run the `uploads` storage tests and `make smoke` against the local stack; fix what fails · ADR 0002 · blocked by: Docker is not running on this machine
+- T-017 [api] Replaced by T-038 to T-043 (kept for history; do not start)
 
 ## Todo
 
+### Wave 0: foundations (no dependencies)
+- T-014 [api] (haiku › sonnet) Go 1.26: `go.mod` with the `require` block and `go.sum` from `go mod tidy`; both Dockerfiles on `golang:1.26` · seams: none (`go build`, `go vet`, `go test` pass)
+- T-015 [infra] (haiku › sonnet) `.env.example` with every variable `docker-compose.yml` reads · check: `docker compose --env-file .env.example config` succeeds
+- T-031 [client] (haiku › sonnet) Vitest, Testing Library, jsdom; `pnpm test` runs it · seams: `HealthPage` rendered · ADR 0010
+- T-033 [guest] (haiku › sonnet) Vitest, Testing Library, jsdom; `pnpm test` runs it · seams: `UploadTestPage` rendered · ADR 0010
+- T-034 [api] (sonnet › sonnet) `apperr` (PRD error codes as values) and `auth` module with the dev-token adapter · MT-4 · seams: `auth.Authenticator.Authenticate(*http.Request)`; dev tokens rejected outside `APP_ENV=local` · ADR 0012 · blocked by T-014
+- T-010 [api] (sonnet › sonnet) `openapi.yaml` for phase 0–1 core: `/api/me`, `/api/events` CRUD, regenerate-link, `/api/public/events/{slug}`, session, uploads, complete; error schema with every PRD code · seams: Go test loads and validates the spec and asserts these operations exist · ADR 0009 · blocked by T-014
+- T-003 [ds] (haiku › sonnet) `Stack` and `Inline` with token `gap`/`align`/`justify` props · ADR 0005
+- T-035 [client] (haiku › sonnet) react-i18next with English; `t()` keys; a test that renders a key · NFR-11 · ADR 0007 · blocked by T-031
+- T-036 [guest] (haiku › sonnet) react-i18next with English and Nepali, language from the browser · FR-G12, NFR-11 · ADR 0007 · blocked by T-033
+
+### Wave 1: API modules
+- T-037 [api] (sonnet › sonnet) `accounts`: `Ensure(principal)` creates a personal tenant on first sign-in (admins: platform tenant) with entitlements copied from the plan; `Me` returns profile, entitlements, flags and events used · MT-1, MT-5, BR-1, TR-16 · seams: `accounts.Service` with memory repo · ADR 0013 · blocked by T-034
+- T-038 [api] (sonnet › sonnet) `events` create, list, get: tenant-scoped; slug of 8+ base32 characters, unique; BR-1 limit (`event_limit_reached`, admins exempt, deleted events not counted); FR-C4 validation (message ≤280, PIN 4–6 digits hashed with bcrypt, window within `windowDays`) · MT-2, MT-6, QR-1, BR-1, BR-8, BR-9, FR-C4, FR-C5, SEC-5, SEC-6 · seams: `events.Service`, memory repo, fake clock · blocked by T-037
+- T-039 [api] (sonnet › sonnet) `events` update, soft delete, close and reopen, regenerate link (old slug answers "replaced") · FR-C8, QR-7, BR-9 · seams: `events.Service` · blocked by T-038
+- T-040 [api] (sonnet › sonnet) Public event by slug: status `not_open`, `open`, `closed`, `expired`, `replaced`, `disabled`; public fields only (never the PIN hash); `compression` field; guest limits · FR-G1, FR-G2, FR-G9, QR-7, QR-8, TR-16 · seams: `events.Service.Public(slug)` · blocked by T-038
+- T-041 [api] (sonnet › sonnet) `guests`: start or refresh a session by device token; PIN check with lockout after 5 wrong attempts for 15 minutes per device and per IP; remaining allowance · FR-G3, FR-G4, BR-10, SEC-4, SEC-5 · seams: `guests.Service`, fake clock · blocked by T-040
+- T-042 [api] (sonnet › sonnet) `uploads.Begin` with a storage port (S3 adapter + fake): per-guest photo and video counts, size per kind, event storage cap, upload window, content-type allowlist, key layout, ticket ≤15 minutes · BR-2 to BR-6, BR-8, BR-10, BR-11, SEC-2, SEC-3, MT-3, TR-17 · seams: `uploads.Service.Begin`, fake storage · blocked by T-041
+- T-043 [api] (sonnet › sonnet) `uploads.Complete`: re-check size and limits, check the file type from its first bytes, update event and session counters exactly once, delete oversized files · FR-G8, BR-11, SEC-3 · seams: `uploads.Service.Complete`, fake storage · blocked by T-042
+- T-044 [api] (sonnet › sonnet) MongoDB adapters for the accounts, events, guests and uploads repos, with the data-model indexes; contract tests run against memory always and MongoDB when `MONGO_TEST_URI` is set · TR-6, MT-2 · ADR 0013 · blocked by T-043
+- T-045 [api] (sonnet › sonnet) `httpapi` client routes (`/api/me`, `/api/events…`) behind auth middleware; JSON errors with PRD codes, matching the spec · SEC-6 · seams: `httptest` against `httpapi.New` with memory adapters · blocked by T-010, T-039
+- T-046 [api] (sonnet › sonnet) `httpapi` guest routes (`/api/public/events/{slug}…`) with the device-token header · FR-G1 to FR-G8 · seams: `httptest` · blocked by T-043, T-045
+- T-047 [api] (sonnet › sonnet) Composition: `cmd/server` and `cmd/lambda` wire MongoDB, S3 and dev auth by `APP_ENV`; remove `/api/dev/*`; `scripts/smoke.mjs` runs the full flow (dev client creates an event, a guest uploads) · seams: `config.Load` test; smoke · blocked by T-044, T-046
+- T-048 [api] (sonnet › sonnet) Isolation test over HTTP: `dev-client-2` cannot read, list, change or sign uploads for `dev-client`'s event · MT-9, SEC-6 · seams: `httptest` · blocked by T-046
+
+### Wave 1: API client
+- T-011 [api-client] (sonnet › sonnet) `apps/api-client`: types from `openapi-typescript`, `createApiClient({ baseUrl, getToken, getDeviceToken })` with `openapi-fetch`, an `ApiError` carrying the PRD code · seams: client against a mocked `fetch` (auth header set, error code parsed) · ADR 0009 · blocked by T-010
+
+### Wave 1: design system (from the mockups)
+- T-049 [ds] (haiku › sonnet) `Textarea` with a character counter and limit · C3, FR-C4
+- T-050 [ds] (sonnet › sonnet) `Select` and `Switch` · C3
+- T-051 [ds] (sonnet › sonnet) `PinInput`: 4–6 digits, numeric keypad, touch size, error state · G2, FR-G3, FR-G12
+- T-052 [ds] (sonnet › sonnet) `ColorSwatchPicker` (accent colour) · C3, FR-C4
+- T-053 [ds] (sonnet › sonnet) `EventCard` (thumbnail or accent, status, uploads, storage) and `EmptySlotCard` · C2, FR-C3 · replaces part of T-022
+- T-054 [ds] (sonnet › sonnet) `SignInProviders` (Google, Facebook, Microsoft buttons) · C1, FR-C1 · replaces part of T-022
+- T-055 [ds] (sonnet › sonnet) `FilePicker` and `AllowanceCounter` ("12 of 20 photos") · G3, FR-G4 · replaces part of T-019
+- T-056 [ds] (sonnet › sonnet) `UploadRow` with progress, done, failed and Retry states · G4, FR-G7 · replaces part of T-019
+- T-057 [ds] (haiku › sonnet) `NoticePanel` for limit reached, closed, not open, full, expired, offline · G6, G7, FR-G9, BR-12 · replaces part of T-019
+- T-058 [ds] (sonnet › sonnet) `ConfirmDialog` with typed confirmation · FR-C8
+- T-024 [ds] (sonnet › sonnet) `QrCode` (SVG, error correction Q, quiet zone ≥4, black on white, accent frame only) and `CopyField` · QR-2, C4, FR-C6
+- T-059 [ds] (sonnet › sonnet) `GalleryGrid` and selectable `Thumbnail` with photo/video filter · C4, FR-C7
+
+### Wave 2: client app
+- T-060 [client] (sonnet › sonnet) React Router, TanStack Query and the API client; `/sign-in` with "Sign in as admin" / "Sign in as client" in dev builds (provider buttons otherwise); route guard; sign out · FR-C1, ADR 0012 · seams: rendered routes with a mocked API client · blocked by T-011, T-035, T-054 · replaces T-008, T-009 for client
+- T-061 [client] (sonnet › sonnet) Dashboard: events with status, uploads, storage, "N of 2 events used" · C2, FR-C3 · blocked by T-060, T-053
+- T-062 [client] (sonnet › sonnet) Create event, and the limit-reached page on `event_limit_reached` · C3, C6, FR-C4, FR-C5 · blocked by T-060, T-049, T-050, T-052
+- T-063 [client] (sonnet › sonnet) Event page: guest link, copy, QR, close/reopen, regenerate link (confirm), delete (typed confirm) · C4, FR-C6, FR-C8, QR-6, QR-7 · blocked by T-062, T-024, T-058
+- T-064 [client] (haiku › sonnet) Account page: plan limits and sign out · FR-C10 (delete account later) · blocked by T-060
+
+### Wave 2: guest app
+- T-065 [guest] (sonnet › sonnet) React Router, TanStack Query, API client, device token; landing at `/e/:slug` with picture or accent, welcome message, optional name · G1, FR-G1, FR-G2 · blocked by T-011, T-036 · replaces T-008, T-009 for guest
+- T-066 [guest] (sonnet › sonnet) PIN screen with the lockout message · G2, FR-G3 · blocked by T-065, T-051
+- T-067 [guest] (opus › opus) Upload queue engine: queue persisted across refresh, begin → POST to storage → complete, per-file progress, retry with backoff up to 3 times then Retry · FR-G7, NFR-2 · opus because it is a resumable state machine with retries · seams: `createUploadQueue({ api, storage, persistence })` with fakes · blocked by T-011
+- T-068 [guest] (sonnet › sonnet) Pick files and Uploading screens on the queue; refuse files over the limit with the limit shown · G3, G4, FR-G4, FR-G6, BR-12 · blocked by T-067, T-055, T-056
+- T-069 [guest] (sonnet › sonnet) Thank-you (Upload more while allowance remains), limit reached, closed, not open, full, expired, offline · G5, G6, G7, FR-G9, FR-G10 · blocked by T-065, T-057
+- T-070 [guest] (haiku › sonnet) Bundle budget check: the build fails above 150 KB of gzipped JavaScript · NFR-1 · blocked by T-065
+
 ### Frontend rules (ADR 0005)
-- T-001 [client][guest] Move inline `style` props into layout CSS Modules or design-system props so `pnpm lint` passes · ADR 0005
-- T-002 [ds][client][guest] Remove `className`/`style` from design-system component props (breaking: update both apps and CHANGELOG) · ADR 0005
-- T-003 [ds] Add `Stack` and `Inline` with token `gap`/`align`/`justify` props · ADR 0005
+- T-001 [client][guest] Move inline `style` props into layout CSS Modules so `pnpm lint` passes · ADR 0005 · resolved by T-060 and T-065 replacing the test pages
+- T-002 [ds] Remove `className`/`style` from design-system component props (breaking: update both apps and CHANGELOG) · ADR 0005
 - T-004 [ds] Component-level tokens (`--es-button-*`, `--es-input-*`, …) defaulting to semantic tokens · ADR 0004
 - T-005 [ds] Layout tokens: `--es-layout-max-width`, page gutters, header height · ADR 0005
-- T-006 [ds][client][guest] Named breakpoints with `@custom-media`, `postcss-custom-media` in both apps, and a Stylelint rule against raw px media queries · ADR 0005
-- T-007 [ds] Named themes (`[data-theme]`); a `venue` theme for the live wall, replacing ad-hoc `[data-type-scale]` · ADR 0004
-- T-013 [ds] Add `CHANGELOG.md` to the design system · ADR 0005
+- T-006 [ds][client][guest] Named breakpoints with `@custom-media` and a Stylelint rule against raw px media queries · ADR 0005
+- T-007 [ds] Named themes (`[data-theme]`), a `venue` theme for the live wall · ADR 0004
+- T-012 [ds] Design-system text as props (UsageMeter) so apps pass translated strings · ADR 0007
+- T-013 [ds] `CHANGELOG.md` for the design system · ADR 0005
 
-### App foundations
-- T-008 [client][guest] React Router (library mode), one page per route · ADR 0006
-- T-009 [client][guest] TanStack Query provider; move health and dev-upload calls into query/mutation hooks in `src/api/` · ADR 0006
-- T-012 [ds][client][guest] react-i18next with English and Nepali; design-system text as props or keys (UsageMeter); lint against hard-coded strings · ADR 0007
-- T-031 [client] (haiku) Vitest, Testing Library and jsdom, run by `pnpm test` · seams: `HealthPage` rendered through its props · ADR 0010
-- T-033 [guest] (haiku) Vitest, Testing Library and jsdom, run by `pnpm test` · seams: `UploadTestPage` rendered through its props · ADR 0010
-- T-021 [client][guest] Delete the stale npm `package-lock.json` files (pnpm is the package manager)
+### Later: phase 1 (split before starting)
+- T-071 [api][client] Gallery: list with signed thumbnail URLs, filter, hide, delete, download one · FR-C7, SEC-1
+- T-072 [api][client] ZIP of everything · FR-C7
+- T-073 [api][client][ds] Event picture and thumbnail, or one of 6 sample pictures · FR-C13
+- T-074 [client][ds] Print QR: templates, exports, size guidance, labels, tags and series · C5, P1–P4, QR-3 to QR-11 · includes T-020
+- T-075 [api] Expiry job and reminder emails · BR-7, BR-13, FR-C9 · includes T-018
+- T-076 [client] Storage meter and expiry countdown · FR-C9
+- T-077 [api][client] Admin: list events and tenants, edit entitlements, disable an event, audit log · FR-C11, SEC-11
+- T-078 [api][guest][client] Report and takedown · SEC-7
+- T-079 [api] Rate limits on guest endpoints · SEC-4
+- T-080 [guest] Browser downsizing with wasm-vips in a Web Worker, with fallback · TR-16, FR-G5, BR-3
+- T-081 [api][guest] Multipart uploads for videos with resume after a dropped part · FR-G7, TR-17
+- T-082 [api][client] Real sign-in with Cognito (Google, Facebook, Microsoft), identity linking, email verification · FR-C1, FR-C2, FR-C12, TR-5
+- T-083 [api][client] Delete account (all events and files) · FR-C10, SEC-9
+- T-084 [api] Phase 0 scripts: create an event by hand, download all files of an event
+- T-085 [guest] Playwright guest flow on a mobile viewport · TR-14
 
-### API contract
-- T-010 [api] Write `services/api/openapi.yaml` for the current endpoints; generate Go types with `oapi-codegen` · ADR 0009
-- T-011 [api-client] Create `apps/api-client` with types and fetch functions generated by `openapi-typescript` · ADR 0009
-
-### API
-- T-014 [api] Go toolchain: the current AWS SDK needs Go 1.26, but the Dockerfiles use 1.24. Pin the SDK or move the images to 1.26.
-- T-016 [api] Run the `uploads` storage tests and `make smoke` against the local stack; fix what fails · ADR 0002
-- T-018 [api] `notify` module: Mailer port with smtp (Mailpit) and ses adapters · ADR 0002
-
-### Design system: screens (from the mockups)
-- T-019 [ds] Guest-flow organisms: file picker, upload progress list row, notice banner (limit reached, closed) · G3–G7
-- T-020 [ds] Print templates P1–P4 with print CSS, including the Nepali card · ADR 0005
-- T-022 [ds] Client organisms: event card, empty-slot card, sign-in providers · C1–C4
-- T-023 [ds] Live wall: venue screen template and moderator tiles · G8–G9
-- T-024 [ds] Wrapped QR renderer for print and the event page · ADR 0005
+### Later: phase 2
+- T-086 [api][client][ds] Live wall settings · C7, FR-C14, BR-14
+- T-087 [api][client][guest] Moderation queue and moderator link · G8, FR-C15, SEC-12
+- T-088 [guest][ds] Live display page · G9, FR-C16, NFR-12 · includes T-023
+- T-089 [guest] Live wall notice on the thank-you screen · FR-G13
+- T-090 [api][guest] Guest gallery · FR-G11
 
 ### Infra and docs
-- T-015 [infra] Add `.env.example`; `make up` copies it, but it is missing
-- T-025 [infra] Put the repository under git and push it to GitHub
+- T-025 [infra] Push the repository to GitHub (the local git repository exists)
 - T-026 [infra] CI: typecheck, test, lint, design-system build, `go vet`/`go test` on every push
 - T-027 [docs] Add the design system and Storybook to `README-local.md`
-- T-028 [docs] Write `PRD.md` or link the PRD v0.7 source; requirement IDs (MT-3, SEC-2, BR-11, TR-4) are cited but not in the repo
+- T-028 [docs] `prd.docx` and `prompt.md` are in the repo; owner to update TR-2, TR-4, TR-17 per ADR 0011
 - T-029 [ds] Accessibility pass in Storybook (a11y addon set to error) across all stories
+- T-021 [client][guest] Delete the stale npm `package-lock.json` files
+- T-091 [infra] AWS: CDK stages, CloudFront, S3 lifecycle, SES, budgets · TR-3, TR-11, TR-13, TR-15
 
 ## Done
 
@@ -65,4 +126,4 @@ _None._
 - T-904 [docs] CLAUDE.md files, ADRs 0001–0009, frozen frontend rules, GLOSSARY, TASKS, archive with a read-deny rule · ADR 0008
 - T-905 [infra] ESLint and Stylelint for client and guest (`pnpm lint`, `make lint`); every rule checked against sample violations; today's 4 failures are T-001 · ADR 0005
 - T-030 [docs] Project definitions, screen-to-project map and the task-splitting steps in root `CLAUDE.md`; `services/api/CLAUDE.md` · ADR 0008
-- T-032 [docs] TDD with a separate test agent, haiku/sonnet task sizes, `test-writer` and `implementer` agents · ADR 0010
+- T-032 [docs] TDD with a separate test agent, task sizes, `test-writer`, `implementer` and `verifier` agents, run logs; ADRs 0010–0013 · ADR 0010

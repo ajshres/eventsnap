@@ -14,8 +14,10 @@ Most work is done by agents. When the agent that writes the code also writes its
   - `test-writer` (sonnet) writes one failing test at a time and edits test files only.
   - `implementer` makes that test pass and never edits test files. A test it believes is wrong goes back to `test-writer`.
   - Both are defined in `.claude/agents/`.
-- **The main session orchestrates:** it splits work, dispatches the agents, runs the checks, reviews the change with `code-review` (where refactoring happens), and marks tasks Done.
-- **Task sizes:** every task is sized `haiku` (fully specified, no design choices) or `sonnet` (choices inside an agreed interface). Bigger work, or work with an undecided interface, is split or settled first. The size is the implementer's model.
+- **The main session (Opus) orchestrates:** it plans and splits work, dispatches up to 3 agents at once on tasks that share no files, runs the checks, and marks tasks Done with one commit per task.
+- **Verification:** a `verifier` agent (sonnet; opus for an opus task) checks each finished task against its requirement IDs, mockup and checks. A failed task goes back for another attempt, at most 5; then it is Blocked with the findings.
+- **Task sizes:** `haiku` (fully specified, no design choices), `sonnet` (choices inside an agreed interface), or rarely `opus` (cannot be cut smaller; the reason is written down). Bigger work, or work with an undecided interface, is split or settled first. The size is the implementer's model.
+- **Resumable:** each task in progress has a run log in `docs/runs/` with its step, attempt and remaining slices, so work continues from there after a pause.
 - **Exception:** docs-only tasks have no tests; they name the check that proves them.
 
 ## Consequences

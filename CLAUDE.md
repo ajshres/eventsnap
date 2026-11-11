@@ -48,18 +48,30 @@ When a request arrives as a mockup, a screen code or a prompt, split it before b
 |---|---|
 | `haiku` | One project, a few files, behaviour fully specified, no design choices: a token, a prop, a story, a text key, an error mapping, a config entry. |
 | `sonnet` | One project, a component, page or module with choices inside an already agreed interface. |
+| `opus` | Rare: a task that cannot be cut smaller without losing its point (concurrency, security-critical rules, a tricky algorithm). Say why in the task line. |
 
-Anything bigger, or anything whose interface is still undecided, is not a task yet: settle the interface with the owner, then split.
+Anything bigger, or anything whose interface is still undecided, is not a task yet: settle the interface first, then split. Planning and splitting always run on the main (Opus) session.
+
+Every task line also names its **verifier**: `sonnet`, or `opus` when the task is `opus`.
 
 ## Building every task: TDD with a separate test agent
 
 Every task and every bug is built test-first with the `/tdd` skill (`mattpocock-skills:tdd`): red, then green, one vertical slice at a time, tests only at the agreed seams. A bug starts with a test that reproduces it.
 
-The main session is the **orchestrator**: it splits the work, dispatches agents, reviews, and moves the task to Done. Tests and implementation are written by two different agents:
+The main session is the **orchestrator**: it splits the work, dispatches agents (up to 3 at once, on tasks in different projects or with no shared files), and moves tasks to Done. Three agents do the work:
 
-1. **`test-writer`** (`.claude/agents/test-writer.md`, sonnet) writes the next single failing test at an agreed seam and shows it red for the right reason. It changes test files only.
+1. **`test-writer`** (`.claude/agents/test-writer.md`, sonnet) writes the failing test for the next behaviour (one behaviour per slice; table cases of that one behaviour are fine) at an agreed seam, and shows it red for the right reason. It changes test files only. The orchestrator then stages the tests (`git add`), so any later change to them shows in `git diff`.
 2. **`implementer`** (`.claude/agents/implementer.md`, dispatched with the task's size as its model) writes the least code that turns that test green, without touching test files. If it believes a test is wrong, it stops and reports; the test goes back to `test-writer`.
-3. Repeat 1–2 until every behaviour in the task is covered, then run the project's checks and review the change with the `code-review` skill. Refactoring happens there, with the tests staying green.
+3. Repeat 1–2 until every behaviour in the task is covered.
+4. **`verifier`** (`.claude/agents/verifier.md`, the task's verifier model) checks the task against its requirement IDs, the mockup and the checks. Verdict `pass` or `fail` with findings.
+5. On `fail`, the findings go back to `implementer` (or `test-writer` for a missing test) and the task is verified again. **At most 5 attempts**; after the 5th failure the task moves to Blocked with the findings.
+6. On `pass`: run the project's checks, mark the task Done, and commit (one commit per task, message `T-NNN: …`).
+
+### Run logs and resuming
+
+Each task in progress has a run log at `docs/runs/T-NNN.md`: the current step (`red`, `green`, `verify`), the attempt number (n of 5), the slices done and left, and the last verifier findings. The orchestrator updates it after every agent returns, before dispatching the next.
+
+To resume after a pause: read "In progress" in `TASKS.md`, open each task's run log, check `git status` for unfinished work, and continue from the recorded step. A task with no run log restarts at `red`. Work since the last commit that the run log does not explain is checked by `verifier` before it is kept.
 
 Tasks with no runtime behaviour (docs only) name the command or check that proves them instead.
 
