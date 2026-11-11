@@ -10,7 +10,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 - T-097 [api] (sonnet › sonnet) Tries left on a wrong PIN: `pin_invalid` errors carry `attemptsLeft` (spec: optional field on Error), from `guests.Start` · G2, FR-G3 · seams: `guests.Service`, httptest · blocked by T-046 (guest side is T-111)
 - T-108 [client] (haiku › sonnet) Cancel (C3), Contact us and Manage events (C6), Print QR (C4) use `ButtonLink` (primary/secondary) as in the mockups instead of TextLink · C3, C6 · seams: NewEventPage test (links keep roles and targets) · blocked by T-107, T-062, T-063
-- T-110 [ds] (haiku › sonnet) Link safety: ButtonLink and TextLink share one `isExternal`/`safeHref` helper; `javascript:`, `data:` and `vbscript:` hrefs render as `#` (React 18 does not block them) · SEC · seams: ButtonLink and TextLink tests (unsafe scheme → href "#")
 
 ## Blocked
 
@@ -100,3 +99,4 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 - T-105 [ds] (haiku › sonnet) Textarea `counterLabel?: (length, max) => ReactNode` so apps can render the mockup's "32 of 280 characters" through i18n; default stays "n / max" · C3 · seams: Textarea test (custom label shown, default unchanged) · 205 ds tests, typecheck, build:ds; verified by orchestrator (opus)
 - T-106 [api] (haiku › sonnet) PublicEvent for a replaced slug omits type, accentColor, compression and limits (spec makes them optional when status is replaced) instead of filling defaults · QR-7 · seams: guest_routes_test (replaced slug JSON) · blocked by T-046 · replacedEventDTO; race/vet/build, pnpm typecheck, 61 guest tests, lint; guest pages guard optional fields (upload page shows replaced); verified by orchestrator (opus)
 - T-063 [client] (sonnet › sonnet) Event page: guest link, copy, QR, close/reopen, regenerate link (confirm), delete (typed confirm) · C4, FR-C6, FR-C8, QR-6, QR-7 · blocked by T-062, T-024, T-058, T-109 (gallery, picture and print are T-059/FR-C13/C5) · 39 client tests, typecheck, build, lint; verifier sonnet: pass
+- T-110 [ds] (haiku › sonnet) Link safety: ButtonLink and TextLink share one `isExternal`/`safeHref` helper; `javascript:`, `data:` and `vbscript:` hrefs render as `#` (React 18 does not block them) · SEC · seams: ButtonLink and TextLink tests (unsafe scheme → href "#") · Link/href.ts shared; 223 ds tests, typecheck, build:ds; verified by orchestrator (opus)

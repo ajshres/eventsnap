@@ -3,6 +3,7 @@ import { cx } from "../../internal/cx";
 import buttonStyles from "../Button/Button.module.css";
 import { useLinkComponent, type LinkComponentProps } from "../Link/LinkProvider";
 import type { ButtonProps } from "../Button/Button";
+import { isExternal, safeHref } from "../Link/href";
 import s from "./ButtonLink.module.css";
 
 export type ButtonLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href" | "className" | "style"> & {
@@ -16,15 +17,13 @@ export type ButtonLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "hre
   block?: boolean;
 };
 
-const EXTERNAL = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i;
-
 /** A link that looks exactly like a Button, for navigation. */
 export function ButtonLink({ to, variant = "primary", size = "md", block, children, ...rest }: ButtonLinkProps) {
   const Link = useLinkComponent();
   const className = cx(buttonStyles.button, buttonStyles[variant], buttonStyles[size], block && buttonStyles.block, s.link);
-  if (EXTERNAL.test(to)) {
+  if (isExternal(to)) {
     return (
-      <a href={to} className={className} data-variant={variant} {...rest}>
+      <a href={safeHref(to)} className={className} data-variant={variant} {...rest}>
         {children}
       </a>
     );
