@@ -23,14 +23,14 @@ export function ThanksPage() {
   }
 
   const sent = items.filter((i) => i.status === "done").length;
-  const { limits } = event.data;
+  const limits = event.data.limits;
 
   if (allowance.photosLeft <= 0 && allowance.videosLeft <= 0) {
     return (
       <PhoneLayout>
         <Stack gap="4">
           <Heading level={1} size="h1">
-            {t("limit.title", { count: limits.photosPerGuest })}
+            {t("limit.title", { count: limits?.photosPerGuest })}
           </Heading>
           <Text tone="body">{t("limit.body")}</Text>
         </Stack>

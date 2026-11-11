@@ -331,22 +331,23 @@ export interface components {
             windowEnd?: string;
             guestGalleryVisible?: boolean;
         };
+        /** @description type, eventDate, welcomeMessage, accentColor, pinRequired, compression and limits are present for every status except replaced, where only slug, name and status are returned. */
         PublicEvent: {
             slug: string;
             name: string;
-            type: components["schemas"]["EventType"];
+            type?: components["schemas"]["EventType"];
             /** Format: date */
-            eventDate: string;
-            welcomeMessage: string;
-            accentColor: string;
+            eventDate?: string;
+            welcomeMessage?: string;
+            accentColor?: string;
             coverUrl?: string;
             coverPresetId?: string;
             /** @enum {string} */
             status: "not_open" | "open" | "closed" | "expired" | "replaced" | "disabled";
-            pinRequired: boolean;
+            pinRequired?: boolean;
             /** @enum {string} */
-            compression: "standard" | "bypass";
-            limits: {
+            compression?: "standard" | "bypass";
+            limits?: {
                 photosPerGuest: number;
                 videosPerGuest: number;
                 photoMaxMb: number;

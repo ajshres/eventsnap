@@ -70,6 +70,10 @@ export function UploadPage() {
   }
 
   const { limits } = event.data;
+  if (!limits) {
+    // replaced slugs carry no limits and never reach the upload flow
+    return <StatusScreen variant="replaced" eventName={event.data.name} />;
+  }
   const pending = (kind: Kind) => items.filter((i) => i.kind === kind && (i.status === "queued" || i.status === "uploading")).length;
   const base = queue.allowance ?? session.data.allowance;
   const left = {

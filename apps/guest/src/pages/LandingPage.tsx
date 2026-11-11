@@ -31,9 +31,10 @@ export function LandingPage() {
   }
 
   const data = event.data;
-  const date = new Intl.DateTimeFormat(i18n.language, { dateStyle: "long", timeZone: "UTC" }).format(
-    new Date(`${data.eventDate}T00:00:00Z`),
-  );
+  // replaced slugs carry no eventDate
+  const date = data.eventDate
+    ? new Intl.DateTimeFormat(i18n.language, { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${data.eventDate}T00:00:00Z`))
+    : undefined;
   if (data.status !== "open") {
     return <StatusScreen variant={data.status} eventName={data.name} date={date} />;
   }
@@ -54,11 +55,11 @@ export function LandingPage() {
       <Stack gap="5">
         <EventHero
           name={data.name}
-          dateLabel={date}
+          dateLabel={date ?? ""}
           welcome={data.welcomeMessage || undefined}
           coverUrl={data.coverUrl}
           coverAlt={t("landing.coverAlt", { name: data.name })}
-          accentColor={data.accentColor}
+          accentColor={data.accentColor ?? ""}
         />
         <FormField
           label={t("landing.nameLabel")}

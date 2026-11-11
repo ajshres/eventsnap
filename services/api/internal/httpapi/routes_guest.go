@@ -75,13 +75,23 @@ type publicEventDTO struct {
 	} `json:"limits"`
 }
 
-func toPublicEvent(p events.Public) publicEventDTO {
+// replacedEventDTO is all a replaced slug reveals (QR-7).
+type replacedEventDTO struct {
+	Slug   string `json:"slug"`
+	Name   string `json:"name"`
+	Status string `json:"status"`
+}
+
+func toPublicEvent(p events.Public) any {
+	if p.Status == events.PublicReplaced {
+		return replacedEventDTO{Slug: p.Slug, Name: p.Name, Status: string(p.Status)}
+	}
 	d := publicEventDTO{
 		Slug: p.Slug, Name: p.Name, Type: string(p.Type), EventDate: p.EventDate.UTC().Format(dateLayout),
 		WelcomeMessage: p.WelcomeMessage, AccentColor: p.AccentColor, Status: string(p.Status),
 		PinRequired: p.PinRequired, Compression: p.Compression,
 	}
-	if d.Type == "" { // replaced slugs carry only slug and name
+	if d.Type == "" {
 		d.Type = "other"
 	}
 	if p.AccentColor == "" {
