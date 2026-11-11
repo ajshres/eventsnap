@@ -40,7 +40,7 @@ const publicEvent = (over: Record<string, unknown> = {}) => ({
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
-function setup(opts: { start?: string; event?: Record<string, unknown>; sessionError?: { status: number; code: string } } = {}) {
+function setup(opts: { start?: string; event?: Record<string, unknown>; sessionError?: { status: number; code: string; attemptsLeft?: number } } = {}) {
   const storage = fakeStorage();
   const requests: Request[] = [];
   const fakeFetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -48,7 +48,7 @@ function setup(opts: { start?: string; event?: Record<string, unknown>; sessionE
     requests.push(req);
     const path = new URL(req.url, "http://localhost").pathname;
     if (path.endsWith("/session")) {
-      if (opts.sessionError) return json({ code: opts.sessionError.code, message: "no" }, opts.sessionError.status);
+      if (opts.sessionError) return json({ code: opts.sessionError.code, message: "no", ...(opts.sessionError.attemptsLeft === undefined ? {} : { attemptsLeft: opts.sessionError.attemptsLeft }) }, opts.sessionError.status);
       return json({ allowance: { photosLeft: 10, videosLeft: 1 } });
     }
     return json(publicEvent(opts.event));
@@ -117,6 +117,22 @@ describe("guest PIN page (G2)", () => {
     await userEvent.click(screen.getByRole("button", { name: i18n.t("pin.continue") }));
     expect(await screen.findByText(i18n.t("pin.wrong"))).toBeTruthy();
     expect(field.value).toBe("");
+  });
+
+  it("shows how many tries are left when pin_invalid carries attemptsLeft", async () => {
+    const { i18n } = setup({ sessionError: { status: 422, code: "pin_invalid", attemptsLeft: 3 } });
+    await userEvent.type(await screen.findByLabelText(i18n.t("pin.label")), "1234");
+    await userEvent.click(screen.getByRole("button", { name: i18n.t("pin.continue") }));
+    expect(await screen.findByText(i18n.t("pin.triesLeft", { count: 3 }))).toBeTruthy();
+  });
+
+  it("shows only the wrong-PIN message when pin_invalid has no attemptsLeft", async () => {
+    const { i18n } = setup({ sessionError: { status: 422, code: "pin_invalid" } });
+    await userEvent.type(await screen.findByLabelText(i18n.t("pin.label")), "1234");
+    await userEvent.click(screen.getByRole("button", { name: i18n.t("pin.continue") }));
+    expect(await screen.findByText(i18n.t("pin.wrong"))).toBeTruthy();
+    expect(screen.queryByText(i18n.t("pin.triesLeft", { count: 3 }))).toBeNull();
+    expect(screen.queryByText(/tries? left/i)).toBeNull();
   });
 
   it("shows the locked message and disables the field and Continue on pin_locked", async () => {
