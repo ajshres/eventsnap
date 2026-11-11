@@ -8,6 +8,8 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ## In progress
 
+- T-059 [ds] (sonnet › sonnet) `GalleryGrid` and selectable `Thumbnail` with photo/video filter · C4, FR-C7
+- T-114 [client] (haiku › sonnet) Sign-in page (C1) uses `AuthLayout` with translated wordmark, tagline, subline and footnote · C1, FR-C1 · seams: SignIn test (main + complementary landmarks, one h1) · blocked by T-113
 
 ## Blocked
 
@@ -16,7 +18,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ## Todo
 
-- T-114 [client] (haiku › sonnet) Sign-in page (C1) uses `AuthLayout` with translated wordmark, tagline, subline and footnote · C1, FR-C1 · seams: SignIn test (main + complementary landmarks, one h1) · blocked by T-113
 ### Wave 0: foundations (no dependencies)
 
 ### Wave 1: API modules
@@ -26,7 +27,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 ### Wave 1: API client
 
 ### Wave 1: design system (from the mockups)
-- T-059 [ds] (sonnet › sonnet) `GalleryGrid` and selectable `Thumbnail` with photo/video filter · C4, FR-C7
 
 ### Wave 2: client app
 
