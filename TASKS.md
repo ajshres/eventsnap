@@ -8,6 +8,7 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ## In progress
 
+- T-093 [ds] (sonnet › sonnet) `AuthLayout` template: two-panel sign-in layout with the brand panel (teal, wordmark, tagline) and a content slot, stacking on narrow screens · C1 (`client-sign-in`), FR-C1 · seams: props `brand` (ReactNode text), `children`; what the user sees · blocked by none (T-060 uses a single column until then)
 - T-097 [api] (sonnet › sonnet) Tries left on a wrong PIN: `pin_invalid` errors carry `attemptsLeft` (spec: optional field on Error), from `guests.Start` · G2, FR-G3 · seams: `guests.Service`, httptest · blocked by T-046 (guest side is T-111)
 - T-108 [client] (haiku › sonnet) Cancel (C3), Contact us and Manage events (C6), Print QR (C4) use `ButtonLink` (primary/secondary) as in the mockups instead of TextLink · C3, C6 · seams: NewEventPage test (links keep roles and targets) · blocked by T-107, T-062, T-063
 
@@ -75,7 +76,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 - T-029 [ds] Accessibility pass in Storybook (a11y addon set to error) across all stories; include EventHero with a long welcome on a light accent (scrim covers only the bottom half — T-095 verifier note)
 - T-021 [client][guest] Delete the stale npm `package-lock.json` files
 - T-091 [infra] AWS: CDK stages, CloudFront, S3 lifecycle, SES, budgets · TR-3, TR-11, TR-13, TR-15
-- T-093 [ds] (sonnet › sonnet) `AuthLayout` template: two-panel sign-in layout with the brand panel (teal, wordmark, tagline) and a content slot, stacking on narrow screens · C1 (`client-sign-in`), FR-C1 · seams: props `brand` (ReactNode text), `children`; what the user sees · blocked by none (T-060 uses a single column until then)
 
 ## Done
 
