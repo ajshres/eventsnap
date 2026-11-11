@@ -8,6 +8,7 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 
 ## In progress
 
+- T-037 [api] (sonnet › sonnet) `accounts`: `Ensure(principal)` creates a personal tenant on first sign-in (admins: platform tenant) with entitlements copied from the plan; `Me` returns profile, entitlements, flags and events used · MT-1, MT-5, BR-1, TR-16 · seams: `accounts.Service` with memory repo · ADR 0013 · blocked by T-034
 - T-049 [ds] (haiku › sonnet) `Textarea` with a character counter and limit · C3, FR-C4
 - T-057 [ds] (haiku › sonnet) `NoticePanel` for limit reached, closed, not open, full, expired, offline · G6, G7, FR-G9, BR-12 · replaces part of T-019
 - T-035 [client] (haiku › sonnet) react-i18next with English; `t()` keys; a test that renders a key · NFR-11 · ADR 0007 · blocked by T-031
@@ -24,7 +25,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 ### Wave 0: foundations (no dependencies)
 
 ### Wave 1: API modules
-- T-037 [api] (sonnet › sonnet) `accounts`: `Ensure(principal)` creates a personal tenant on first sign-in (admins: platform tenant) with entitlements copied from the plan; `Me` returns profile, entitlements, flags and events used · MT-1, MT-5, BR-1, TR-16 · seams: `accounts.Service` with memory repo · ADR 0013 · blocked by T-034
 - T-038 [api] (sonnet › sonnet) `events` create, list, get: tenant-scoped; slug of 8+ base32 characters, unique; BR-1 limit (`event_limit_reached`, admins exempt, deleted events not counted); FR-C4 validation (message ≤280, PIN 4–6 digits hashed with bcrypt, window within `windowDays`) · MT-2, MT-6, QR-1, BR-1, BR-8, BR-9, FR-C4, FR-C5, SEC-5, SEC-6 · seams: `events.Service`, memory repo, fake clock · blocked by T-037
 - T-039 [api] (sonnet › sonnet) `events` update, soft delete, close and reopen, regenerate link (old slug answers "replaced") · FR-C8, QR-7, BR-9 · seams: `events.Service` · blocked by T-038
 - T-040 [api] (sonnet › sonnet) Public event by slug: status `not_open`, `open`, `closed`, `expired`, `replaced`, `disabled`; public fields only (never the PIN hash); `compression` field; guest limits · FR-G1, FR-G2, FR-G9, QR-7, QR-8, TR-16 · seams: `events.Service.Public(slug)` · blocked by T-038
