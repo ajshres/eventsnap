@@ -9,6 +9,7 @@
     "nameLabel": "Your name (optional)",
     "start": "Start",
     "startError": "We could not start. Please try again.",
+    "coverAlt": "Cover photo for {{name}}",
     "notice": {
       "not_open": {
         "title": "Not open yet",

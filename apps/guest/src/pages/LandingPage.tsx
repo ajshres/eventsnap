@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router";
 import { ApiError } from "@eventsnap/api-client";
-import { Button, FormField, Heading, NoticePanel, PhoneLayout, Stack, Text } from "@eventsnap/design-system";
+import { Button, EventHero, FormField, NoticePanel, PhoneLayout, Stack, Text } from "@eventsnap/design-system";
 import { usePublicEvent, useStartSession } from "../api/publicEvent";
 
 const NOTICE_STATUSES = ["not_open", "closed", "expired", "replaced", "disabled"] as const;
@@ -61,13 +61,14 @@ export function LandingPage() {
   return (
     <PhoneLayout>
       <Stack gap="5">
-        <Stack gap="2">
-          <Heading level={1} size="h1">
-            {data.name}
-          </Heading>
-          <Text tone="muted">{date}</Text>
-        </Stack>
-        {data.welcomeMessage ? <Text>{data.welcomeMessage}</Text> : null}
+        <EventHero
+          name={data.name}
+          dateLabel={date}
+          welcome={data.welcomeMessage || undefined}
+          coverUrl={data.coverUrl}
+          coverAlt={t("landing.coverAlt", { name: data.name })}
+          accentColor={data.accentColor}
+        />
         <FormField
           label={t("landing.nameLabel")}
           value={name}
