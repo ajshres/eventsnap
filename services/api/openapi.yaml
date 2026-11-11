@@ -94,6 +94,10 @@ components:
             - file_type_not_allowed
             - not_uploaded
         message: { type: string }
+        attemptsLeft:
+          type: integer
+          minimum: 0
+          description: PIN tries left before lockout. Present only on pin_invalid.
     Entitlements:
       type: object
       required: [maxEvents, photosPerGuest, videosPerGuest, photoMaxMb, videoMaxMb, eventCapGb, retentionDays, windowDays, liveWallMax]

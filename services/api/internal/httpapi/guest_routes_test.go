@@ -261,3 +261,22 @@ func TestReplacedSlugPublicEventCarriesOnlySlugNameAndStatus(t *testing.T) {
 		}
 	}
 }
+
+func TestWrongPinCarriesAttemptsLeftOnlyOnPinInvalid(t *testing.T) {
+	a := newAPI(t)
+	slug, _ := a.newEvent("4821")
+	d := devTok(1)
+	path := pubPath(slug, "/session")
+
+	req := a.guest(d, "POST", path, `{"displayName":"Asha"}`)
+	a.wantError(req, 403, "pin_required")
+	if _, has := req.json(t)["attemptsLeft"]; has {
+		t.Fatalf("pin_required must have no attemptsLeft: %s", req.body)
+	}
+
+	r := a.guest(d, "POST", path, `{"pin":"0000"}`)
+	a.wantError(r, 422, "pin_invalid")
+	if got := r.json(t)["attemptsLeft"]; got != float64(4) {
+		t.Fatalf("attemptsLeft = %v, want 4: %s", got, r.body)
+	}
+}

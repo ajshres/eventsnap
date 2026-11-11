@@ -262,3 +262,34 @@ func TestCorrectPinClearsDeviceFailures(t *testing.T) {
 		wantCode(t, try("0000"), apperr.PinInvalid)
 	}
 }
+
+func TestWrongPinReportsAttemptsLeftThenLocks(t *testing.T) {
+	v := newEnv(t, "1234")
+	for _, want := range []int{4, 3, 2, 1} {
+		_, _, err := v.start(device, "1.1.1.1", "0000")
+		wantCode(t, err, apperr.PinInvalid)
+		got, ok := apperr.AttemptsLeftOf(err) // seam gap: apperr has no extra fields yet
+		if !ok || got != want {
+			t.Fatalf("attempts left = %d (present %v), want %d", got, ok, want)
+		}
+	}
+	_, _, err := v.start(device, "1.1.1.1", "0000")
+	wantCode(t, err, apperr.PinLocked)
+	if _, ok := apperr.AttemptsLeftOf(err); ok {
+		t.Fatalf("pin_locked must not carry attempts left")
+	}
+}
+
+func TestWrongPinAttemptsLeftIsTighterOfDeviceAndIPBudget(t *testing.T) {
+	v := newEnv(t, "1234")
+	for i := 1; i <= 3; i++ { // devices A, B, C spend 3 of the IP's 5 tries
+		_, _, err := v.start(fmt.Sprintf("device-token-%014d", i), "2.2.2.2", "0000")
+		wantCode(t, err, apperr.PinInvalid)
+	}
+	_, _, err := v.start("device-token-00000000000004", "2.2.2.2", "0000") // device D, own budget 4
+	wantCode(t, err, apperr.PinInvalid)
+	got, ok := apperr.AttemptsLeftOf(err)
+	if !ok || got != 1 {
+		t.Fatalf("attempts left = %d (present %v), want 1 (IP budget)", got, ok)
+	}
+}
