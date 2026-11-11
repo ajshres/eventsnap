@@ -32,6 +32,8 @@ var statusByCode = map[apperr.Code]int{
 type errorBody struct {
 	Code    string `json:"code"`
 	Message string `json:"message"`
+
+	AttemptsLeft *int `json:"attemptsLeft,omitempty"`
 }
 
 // writeError is the only place an error becomes a response. Unknown errors
@@ -40,7 +42,11 @@ func writeError(w http.ResponseWriter, err error) {
 	var ae *apperr.Error
 	if errors.As(err, &ae) {
 		if status, ok := statusByCode[ae.Code]; ok {
-			writeJSON(w, status, errorBody{Code: string(ae.Code), Message: ae.Message})
+			body := errorBody{Code: string(ae.Code), Message: ae.Message}
+			if n, ok := apperr.AttemptsLeftOf(ae); ok {
+				body.AttemptsLeft = &n
+			}
+			writeJSON(w, status, body)
 			return
 		}
 	}

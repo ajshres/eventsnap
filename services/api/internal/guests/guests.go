@@ -151,6 +151,7 @@ func (s *Service) checkPin(ctx context.Context, ev events.Event, in StartInput, 
 			return err
 		}
 		locked := false
+		left := maxPinFailures
 		for _, k := range []string{devKey, ipKey} {
 			n, err := s.repo.RecordFailure(ctx, k, now, pinWindow)
 			if err != nil {
@@ -159,6 +160,7 @@ func (s *Service) checkPin(ctx context.Context, ev events.Event, in StartInput, 
 			if n >= maxPinFailures {
 				locked = true
 			}
+			left = min(left, maxPinFailures-n)
 		}
 		if locked {
 			until := now.Add(pinLockout)
@@ -169,7 +171,7 @@ func (s *Service) checkPin(ctx context.Context, ev events.Event, in StartInput, 
 			}
 			return apperr.New(apperr.PinLocked, "too many attempts, try again later")
 		}
-		return apperr.New(apperr.PinInvalid, "wrong PIN")
+		return apperr.New(apperr.PinInvalid, "wrong PIN").WithAttemptsLeft(left)
 	}
 	return s.repo.ClearFailures(ctx, devKey)
 }

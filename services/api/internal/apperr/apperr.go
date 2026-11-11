@@ -41,6 +41,25 @@ const (
 type Error struct {
 	Code    Code
 	Message string
+
+	attemptsLeft *int
+}
+
+// WithAttemptsLeft returns a copy of e that carries the PIN attempts left.
+func (e *Error) WithAttemptsLeft(n int) *Error {
+	c := *e
+	c.attemptsLeft = &n
+	return &c
+}
+
+// AttemptsLeftOf returns the attempts left carried by the first *Error in
+// err's chain, if any.
+func AttemptsLeftOf(err error) (int, bool) {
+	var e *Error
+	if errors.As(err, &e) && e.attemptsLeft != nil {
+		return *e.attemptsLeft, true
+	}
+	return 0, false
 }
 
 func (e *Error) Error() string { return string(e.Code) + ": " + e.Message }

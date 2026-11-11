@@ -241,6 +241,8 @@ export interface components {
             /** @enum {string} */
             code: "event_limit_reached" | "guest_photo_limit" | "guest_video_limit" | "file_too_large" | "event_full" | "window_not_open" | "window_closed" | "event_expired" | "pin_required" | "pin_locked" | "live_disabled" | "live_token_invalid" | "live_wall_full" | "unauthenticated" | "forbidden" | "not_found" | "invalid_request" | "pin_invalid" | "event_replaced" | "event_disabled" | "file_type_not_allowed" | "not_uploaded";
             message: string;
+            /** @description PIN tries left before lockout. Present only on pin_invalid. */
+            attemptsLeft?: number;
         };
         Entitlements: {
             maxEvents: number;
