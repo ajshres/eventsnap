@@ -4,6 +4,8 @@ storybook-static/
 .env
 .env.*
 !.env.example
+# Public build defaults (no secrets ever): the client's contact link
+!apps/client/.env
 .DS_Store
 *.log
 tmp/
