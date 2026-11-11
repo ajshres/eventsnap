@@ -8,6 +8,8 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 
 ## In progress
 
+- T-044 [api] (sonnet › sonnet) Repository contract suites and atomic operations: one exported contract suite per port (`accounts`, `events`, `guests`, `uploads`) run against the memory adapters; tenant and user insert-if-absent (T-037 note); event insert enforces maxEvents atomically (T-038 note); upload pending→ready is a conditional transition and counts and storage are added only when it matched (T-043 note); `guests.Counter` adapter for `uploads` · TR-6, MT-2, BR-1, BR-2, BR-4, BR-6 · ADR 0013 · seams: each module's `Repo` port; contract suites `RunRepoContract(t, newRepo)` · blocked by T-043
+- T-065 [guest] (sonnet › sonnet) React Router, TanStack Query, API client, device token; landing at `/e/:slug` with picture or accent, welcome message, optional name · G1, FR-G1, FR-G2 · blocked by T-011, T-036; hero visuals by T-095 · replaces T-008, T-009 for guest
 - T-058 [ds] (sonnet › sonnet) `ConfirmDialog` with typed confirmation · FR-C8
 - T-024 [ds] (sonnet › sonnet) `QrCode` (SVG, error correction Q, quiet zone ≥4, black on white, accent frame only) and `CopyField` · QR-2, C4, FR-C6
 
@@ -21,7 +23,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 ### Wave 0: foundations (no dependencies)
 
 ### Wave 1: API modules
-- T-044 [api] (sonnet › sonnet) Repository contract suites and atomic operations: one exported contract suite per port (`accounts`, `events`, `guests`, `uploads`) run against the memory adapters; tenant and user insert-if-absent (T-037 note); event insert enforces maxEvents atomically (T-038 note); upload pending→ready is a conditional transition and counts and storage are added only when it matched (T-043 note); `guests.Counter` adapter for `uploads` · TR-6, MT-2, BR-1, BR-2, BR-4, BR-6 · ADR 0013 · seams: each module's `Repo` port; contract suites `RunRepoContract(t, newRepo)` · blocked by T-043
 - T-094 [api] (sonnet › sonnet) MongoDB adapters for the four repo ports with the data-model indexes, passing the T-044 contract suites when `MONGO_TEST_URI` is set · TR-6, MT-2, MT-6 · ADR 0013 · seams: the contract suites · blocked by T-044, T-016 (Docker) to run live
 - T-045 [api] (sonnet › sonnet) `httpapi` client routes (`/api/me`, `/api/events…`) behind auth middleware; JSON errors with PRD codes, matching the spec · SEC-6 · seams: `httptest` against `httpapi.New` with memory adapters · blocked by T-010, T-039
 - T-046 [api] (sonnet › sonnet) `httpapi` guest routes (`/api/public/events/{slug}…`) with the device-token header · FR-G1 to FR-G8 · seams: `httptest` · blocked by T-043, T-045
@@ -41,7 +42,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 - T-064 [client] (haiku › sonnet) Account page: plan limits and sign out · FR-C10 (delete account later) · blocked by T-060
 
 ### Wave 2: guest app
-- T-065 [guest] (sonnet › sonnet) React Router, TanStack Query, API client, device token; landing at `/e/:slug` with picture or accent, welcome message, optional name · G1, FR-G1, FR-G2 · blocked by T-011, T-036; hero visuals by T-095 · replaces T-008, T-009 for guest
 - T-066 [guest] (sonnet › sonnet) PIN screen with the lockout message · G2, FR-G3 · blocked by T-065, T-051
 - T-068 [guest] (sonnet › sonnet) Pick files and Uploading screens on the queue; refuse files over the limit with the limit shown; failed-by-limit items get a Remove action that deletes their stored file (T-067 verifier note) · G3, G4, FR-G4, FR-G6, BR-12 · blocked by T-067, T-055, T-056
 - T-069 [guest] (sonnet › sonnet) Thank-you (Upload more while allowance remains), limit reached, closed, not open, full, expired, offline · G5, G6, G7, FR-G9, FR-G10 · blocked by T-065, T-057
