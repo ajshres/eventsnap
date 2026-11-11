@@ -1,0 +1,264 @@
+package guests_test
+
+import (
+	"context"
+	"fmt"
+	"strings"
+	"testing"
+	"time"
+
+	"golang.org/x/crypto/bcrypt"
+
+	"eventsnap/api/internal/accounts"
+	"eventsnap/api/internal/apperr"
+	"eventsnap/api/internal/events"
+	"eventsnap/api/internal/guests"
+)
+
+const (
+	slug   = "wedding-2026"
+	device = "device-token-0123456789"
+)
+
+type fakeEvents struct {
+	byslug map[string]events.Event
+	status events.PublicStatus
+}
+
+func (f *fakeEvents) Resolve(_ context.Context, s string) (events.Event, error) {
+	e, ok := f.byslug[s]
+	if !ok {
+		return events.Event{}, apperr.New(apperr.NotFound, "event not found")
+	}
+	return e, nil
+}
+
+func (f *fakeEvents) GuestStatus(events.Event) events.PublicStatus { return f.status }
+
+type fakeEnts struct{}
+
+func (fakeEnts) Entitlements(context.Context, string) (accounts.Entitlements, error) {
+	return accounts.Entitlements{PhotosPerGuest: 20, VideosPerGuest: 5}, nil
+}
+
+type env struct {
+	svc  *guests.Service
+	repo guests.Repo
+	evs  *fakeEvents
+	now  time.Time
+}
+
+func newEnv(t *testing.T, pin string) *env {
+	t.Helper()
+	e := events.Event{ID: "ev1", TenantID: "t1", Slug: slug}
+	if pin != "" {
+		h, err := bcrypt.GenerateFromPassword([]byte(pin), bcrypt.MinCost)
+		if err != nil {
+			t.Fatal(err)
+		}
+		e.PinHash = string(h)
+	}
+	v := &env{
+		repo: guests.NewMemoryRepo(),
+		evs:  &fakeEvents{byslug: map[string]events.Event{slug: e}, status: events.PublicOpen},
+		now:  time.Date(2026, 6, 1, 12, 0, 0, 0, time.UTC),
+	}
+	v.svc = guests.New(v.repo, v.evs, fakeEnts{}, func() time.Time { return v.now })
+	return v
+}
+
+func (v *env) start(dev, ip, pin string) (guests.Session, guests.Allowance, error) {
+	return v.svc.Start(context.Background(), slug, guests.StartInput{DeviceToken: dev, IP: ip, Pin: pin, DisplayName: "Asha"})
+}
+
+func wantCode(t *testing.T, err error, want apperr.Code) {
+	t.Helper()
+	if got := apperr.CodeOf(err); got != want {
+		t.Fatalf("error code = %q (err %v), want %q", got, err, want)
+	}
+}
+
+func TestStartCreatesSessionAndReturnsAllowance(t *testing.T) {
+	v := newEnv(t, "")
+	s1, al, err := v.start(device, "1.1.1.1", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s1.ID == "" || s1.EventID != "ev1" || s1.TenantID != "t1" || s1.DisplayName != "Asha" {
+		t.Fatalf("session = %+v", s1)
+	}
+	if al.PhotosLeft != 20 || al.VideosLeft != 5 {
+		t.Fatalf("allowance = %+v, want 20/5", al)
+	}
+	v.now = v.now.Add(time.Hour)
+	s2, _, err := v.start(device, "1.1.1.1", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s2.ID != s1.ID {
+		t.Errorf("second Start ID %q, want %q", s2.ID, s1.ID)
+	}
+	if !s2.LastSeenAt.Equal(v.now) {
+		t.Errorf("LastSeenAt = %v, want %v", s2.LastSeenAt, v.now)
+	}
+}
+
+func TestStartRejectsBadDeviceToken(t *testing.T) {
+	for name, tok := range map[string]string{"missing": "", "short": "123456789012345"} {
+		t.Run(name, func(t *testing.T) {
+			_, _, err := newEnv(t, "").start(tok, "1.1.1.1", "")
+			wantCode(t, err, apperr.InvalidRequest)
+		})
+	}
+}
+
+func TestStartMapsEventStatusToErrors(t *testing.T) {
+	cases := map[events.PublicStatus]apperr.Code{
+		events.PublicNotOpen:  apperr.WindowNotOpen,
+		events.PublicClosed:   apperr.WindowClosed,
+		events.PublicExpired:  apperr.EventExpired,
+		events.PublicDisabled: apperr.EventDisabled,
+	}
+	for st, code := range cases {
+		t.Run(string(st), func(t *testing.T) {
+			v := newEnv(t, "")
+			v.evs.status = st
+			_, _, err := v.start(device, "1.1.1.1", "")
+			wantCode(t, err, code)
+		})
+	}
+	t.Run("unknown slug", func(t *testing.T) {
+		v := newEnv(t, "")
+		_, _, err := v.svc.Start(context.Background(), "nope", guests.StartInput{DeviceToken: device, IP: "1.1.1.1"})
+		wantCode(t, err, apperr.NotFound)
+	})
+}
+
+func TestStartChecksPin(t *testing.T) {
+	v := newEnv(t, "1234")
+	_, _, err := v.start(device, "1.1.1.1", "")
+	wantCode(t, err, apperr.PinRequired)
+	_, _, err = v.start(device, "1.1.1.1", "9999")
+	wantCode(t, err, apperr.PinInvalid)
+	s, _, err := v.start(device, "1.1.1.1", "1234")
+	if err != nil || s.ID == "" {
+		t.Fatalf("correct PIN: %+v %v", s, err)
+	}
+}
+
+func TestPinLockoutPerDevice(t *testing.T) {
+	v := newEnv(t, "1234")
+	for i := 1; i <= 4; i++ {
+		_, _, err := v.start(device, "1.1.1.1", "0000")
+		wantCode(t, err, apperr.PinInvalid)
+	}
+	_, _, err := v.start(device, "1.1.1.1", "0000")
+	wantCode(t, err, apperr.PinLocked)
+
+	v.now = v.now.Add(14 * time.Minute)
+	_, _, err = v.start(device, "1.1.1.1", "1234")
+	wantCode(t, err, apperr.PinLocked)
+
+	v.now = v.now.Add(2 * time.Minute) // 16 minutes after the lock
+	if _, _, err = v.start(device, "1.1.1.1", "1234"); err != nil {
+		t.Fatalf("after lockout: %v", err)
+	}
+}
+
+func TestPinLockoutPerIP(t *testing.T) {
+	v := newEnv(t, "1234")
+	for i := 1; i <= 5; i++ {
+		_, _, err := v.start(fmt.Sprintf("device-token-%014d", i), "2.2.2.2", "0000")
+		if i < 5 {
+			wantCode(t, err, apperr.PinInvalid)
+		} else {
+			wantCode(t, err, apperr.PinLocked)
+		}
+	}
+	_, _, err := v.start("device-token-00000000000006", "2.2.2.2", "1234")
+	wantCode(t, err, apperr.PinLocked)
+	if _, _, err = v.start("device-token-00000000000007", "3.3.3.3", "1234"); err != nil {
+		t.Fatalf("other IP: %v", err)
+	}
+}
+
+func TestAllowanceReflectsCounts(t *testing.T) {
+	v := newEnv(t, "")
+	if _, _, err := v.start(device, "1.1.1.1", ""); err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	if err := v.repo.IncrementCounts(ctx, "ev1", device, 18, 5); err != nil {
+		t.Fatal(err)
+	}
+	_, al, err := v.start(device, "1.1.1.1", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if al.PhotosLeft != 2 || al.VideosLeft != 0 {
+		t.Fatalf("allowance = %+v, want 2/0", al)
+	}
+	if err := v.repo.IncrementCounts(ctx, "ev1", device, 5, 3); err != nil {
+		t.Fatal(err)
+	}
+	_, al, _ = v.start(device, "1.1.1.1", "")
+	if al.PhotosLeft != 0 || al.VideosLeft != 0 {
+		t.Fatalf("over-limit allowance = %+v, want floored 0/0", al)
+	}
+}
+
+func TestDisplayNameTooLong(t *testing.T) {
+	v := newEnv(t, "")
+	in := guests.StartInput{DeviceToken: device, IP: "1.1.1.1", DisplayName: strings.Repeat("é", 61)}
+	_, _, err := v.svc.Start(context.Background(), slug, in)
+	wantCode(t, err, apperr.InvalidRequest)
+	in.DisplayName = strings.Repeat("é", 60)
+	if _, _, err = v.svc.Start(context.Background(), slug, in); err != nil {
+		t.Fatalf("60 runes: %v", err)
+	}
+}
+
+func TestAllowanceForUploads(t *testing.T) {
+	v := newEnv(t, "")
+	ctx := context.Background()
+	ents := accounts.Entitlements{PhotosPerGuest: 20, VideosPerGuest: 5}
+	if _, _, err := v.svc.Allowance(ctx, "ev1", device, ents); err == nil {
+		t.Fatal("no session: want NotFound, got nil")
+	} else {
+		wantCode(t, err, apperr.NotFound)
+	}
+	started, _, err := v.start(device, "1.1.1.1", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := v.repo.IncrementCounts(ctx, "ev1", device, 3, 1); err != nil {
+		t.Fatal(err)
+	}
+	s, al, err := v.svc.Allowance(ctx, "ev1", device, ents)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.ID != started.ID || al.PhotosLeft != 17 || al.VideosLeft != 4 {
+		t.Fatalf("session %+v allowance %+v, want same session and 17/4", s, al)
+	}
+}
+
+func TestCorrectPinClearsDeviceFailures(t *testing.T) {
+	v := newEnv(t, "1234")
+	// Each attempt uses its own IP so only the device key accumulates failures.
+	n := 0
+	try := func(pin string) error {
+		n++
+		_, _, err := v.start(device, fmt.Sprintf("10.0.0.%d", n), pin)
+		return err
+	}
+	for i := 0; i < 4; i++ {
+		wantCode(t, try("0000"), apperr.PinInvalid)
+	}
+	if err := try("1234"); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 4; i++ {
+		wantCode(t, try("0000"), apperr.PinInvalid)
+	}
+}
