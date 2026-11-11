@@ -8,6 +8,7 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ## In progress
 
+- T-111 [guest] (haiku › sonnet) PIN screen shows "N tries left" (`pin.triesLeft`, en+ne) from `attemptsLeft` on a `pin_invalid` error; nothing when absent · G2, FR-G3 · seams: PinPage test · blocked by T-097
 - T-104 [client] (haiku › sonnet) Header Account link uses `TextLink` (nav variant); `RouterLink` type lists `data-variant` · FR-C10 · seams: Account test (link role, navigates) · blocked by T-103
 - T-093 [ds] (sonnet › sonnet) `AuthLayout` template: two-panel sign-in layout with the brand panel (teal, wordmark, tagline) and a content slot, stacking on narrow screens · C1 (`client-sign-in`), FR-C1 · seams: props `brand` (ReactNode text), `children`; what the user sees · blocked by none (T-060 uses a single column until then)
 
@@ -18,7 +19,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ## Todo
 
-- T-111 [guest] (haiku › sonnet) PIN screen shows "N tries left" (`pin.triesLeft`, en+ne) from `attemptsLeft` on a `pin_invalid` error; nothing when absent · G2, FR-G3 · seams: PinPage test · blocked by T-097
 ### Wave 0: foundations (no dependencies)
 
 ### Wave 1: API modules
