@@ -15,7 +15,7 @@ function fakeApi(opts: { beginErrors?: (ApiErr | undefined)[] } = {}) {
   let n = 0;
   return {
     calls,
-    async begin(input: { kind: string; contentType: string; sizeBytes: number }) {
+    async begin() {
       n += 1;
       const id = `up-${n}`;
       calls.push(`begin:${n}`);
@@ -59,9 +59,11 @@ function fakeStorage(
 }
 
 type Persisted = { id: string } & Record<string, unknown>;
-function fakePersistence() {
-  let items: Persisted[] = [];
-  const files = new Map<string, Blob>();
+function fakePersistence(
+  opts: { seed?: Persisted[]; seedFiles?: string[]; failSave?: boolean; failPutFile?: boolean } = {},
+) {
+  let items: Persisted[] = opts.seed ?? [];
+  const files = new Map<string, Blob>((opts.seedFiles ?? []).map((id) => [id, new Blob([id])]));
   const deleted: string[] = [];
   const fetched: string[] = [];
   return {
@@ -71,6 +73,7 @@ function fakePersistence() {
       return structuredClone(items) as never;
     },
     async save(next: Persisted[]) {
+      if (opts.failSave) throw new Error("save failed");
       items = structuredClone(next);
     },
     async getFile(id: string) {
@@ -78,6 +81,7 @@ function fakePersistence() {
       return files.get(id);
     },
     async putFile(id: string, blob: Blob) {
+      if (opts.failPutFile) throw new Error("putFile failed");
       files.set(id, blob);
     },
     async deleteFile(id: string) {
@@ -142,8 +146,8 @@ describe("uploadQueue", () => {
     const api = fakeApi();
     const origBegin = api.begin.bind(api);
     const origComplete = api.complete.bind(api);
-    api.begin = async (i) => {
-      const r = await origBegin(i);
+    api.begin = async () => {
+      const r = await origBegin();
       log.push(`begin:${r.uploadId}`);
       return r;
     };
@@ -290,5 +294,48 @@ describe("uploadQueue", () => {
 
     expect(item.status).toBe("done");
     expect(sleeper.delays).toEqual([1000, 2000]);
+  });
+
+  it.each([
+    ["save", { failSave: true }],
+    ["putFile", { failPutFile: true }],
+  ])("still processes the item when persistence.%s rejects during add", async (_n, opts) => {
+    const { queue } = build({ persistence: fakePersistence(opts) });
+    const idle = untilIdle(queue);
+    await queue.add([file("a.jpg")]).catch(() => {});
+    const [item] = await idle;
+
+    expect(item.status).toBe("done");
+  });
+
+  it("keeps processing when a subscriber throws", async () => {
+    const { queue } = build({});
+    queue.subscribe(() => {
+      throw new Error("listener broke");
+    });
+    const idle = untilIdle(queue);
+    await queue.add([file("a.jpg"), file("b.jpg")]).catch(() => {});
+    const items = await idle;
+
+    expect(items.map((i) => i.status)).toEqual(["done", "done"]);
+  });
+
+  it("restores an interrupted item as queued with attempts reset, then gives it the full 3 attempts", async () => {
+    const persistence = fakePersistence({
+      seed: [
+        {
+          id: "x1", name: "a.jpg", kind: "photo", size: 1, contentType: "image/jpeg",
+          status: "uploading", progress: 0.3, attempts: 2,
+        },
+      ],
+      seedFiles: ["x1"],
+    });
+    const { queue } = build({ persistence, storage: fakeStorage({ retryableFailures: 2 }) });
+    const idle = untilIdle(queue);
+    await queue.restore();
+    const [item] = await idle;
+
+    expect(item.status).toBe("done");
+    expect(item.attempts).toBe(3);
   });
 });
