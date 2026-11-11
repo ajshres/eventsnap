@@ -4,6 +4,7 @@ import { useNavigate, useParams } from "react-router";
 import { ApiError } from "@eventsnap/api-client";
 import {
   Button,
+  ButtonLink,
   ConfirmDialog,
   CopyField,
   Heading,
@@ -116,7 +117,7 @@ export function EventPage() {
                 copiedLabel={t("event.copied")}
               />
             </div>
-            <TextLink href={`/events/${e.id}/print`}>{t("event.print")}</TextLink>
+            <ButtonLink to={`/events/${e.id}/print`} variant="secondary">{t("event.print")}</ButtonLink>
             <Text size="sm" tone="muted">
               {t("event.regenerateHint")}
             </Text>

@@ -2,7 +2,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { ApiError, type Schemas } from "@eventsnap/api-client";
-import { Button, ColorSwatchPicker, FormField, Heading, Select, Stack, Switch, Text, Textarea, TextLink } from "@eventsnap/design-system";
+import { Button, ColorSwatchPicker, FormField, Heading, Select, Stack, Switch, Text, Textarea, ButtonLink } from "@eventsnap/design-system";
 import { useCreateEvent } from "../api/events";
 import { useMe } from "../api/me";
 import s from "./NewEventPage.module.css";
@@ -103,7 +103,7 @@ export function NewEventPage() {
             <Button type="submit" loading={create.isPending}>
               {t("newEvent.submit")}
             </Button>
-            <TextLink href="/">{t("newEvent.cancel")}</TextLink>
+            <ButtonLink to="/" variant="secondary">{t("newEvent.cancel")}</ButtonLink>
           </div>
         </Stack>
       </form>
