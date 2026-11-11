@@ -294,6 +294,10 @@ export interface components {
             status: "draft" | "open" | "closed" | "expired";
             guestGalleryVisible: boolean;
             uploadCount: number;
+            photoCount: number;
+            videoCount: number;
+            /** @description Guests with at least one ready upload. */
+            guestCount: number;
             /** Format: int64 */
             storageBytes: number;
             guestUrl: string;

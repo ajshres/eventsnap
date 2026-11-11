@@ -60,7 +60,12 @@ func (s *server) listEvents(w http.ResponseWriter, r *http.Request) {
 	}
 	out := make([]eventDTO, 0, len(list))
 	for _, e := range list {
-		out = append(out, toEvent(e, s.cfg.PublicURL))
+		dto, err := s.eventDTO(r.Context(), e)
+		if err != nil {
+			writeError(w, err)
+			return
+		}
+		out = append(out, dto)
 	}
 	writeJSON(w, http.StatusOK, out)
 }
@@ -81,7 +86,12 @@ func (s *server) createEvent(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusCreated, toEvent(ev, s.cfg.PublicURL))
+	dto, err := s.eventDTO(r.Context(), ev)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, dto)
 }
 
 func (s *server) getEvent(w http.ResponseWriter, r *http.Request) {
@@ -90,7 +100,12 @@ func (s *server) getEvent(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, toEvent(ev, s.cfg.PublicURL))
+	dto, err := s.eventDTO(r.Context(), ev)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, dto)
 }
 
 func (s *server) updateEvent(w http.ResponseWriter, r *http.Request) {
@@ -109,7 +124,12 @@ func (s *server) updateEvent(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, toEvent(ev, s.cfg.PublicURL))
+	dto, err := s.eventDTO(r.Context(), ev)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, dto)
 }
 
 func (s *server) deleteEvent(w http.ResponseWriter, r *http.Request) {

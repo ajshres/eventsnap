@@ -61,7 +61,12 @@ func (s *server) lifecycle(w http.ResponseWriter, r *http.Request, op func(conte
 		writeError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, toEvent(ev, s.cfg.PublicURL))
+	dto, err := s.eventDTO(r.Context(), ev)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, dto)
 }
 
 // requestLog records method, route pattern, status and duration only. It never

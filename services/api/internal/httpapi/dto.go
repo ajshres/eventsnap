@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"time"
 
 	"eventsnap/api/internal/accounts"
@@ -69,6 +70,9 @@ type eventDTO struct {
 	GuestGalleryVisible bool   `json:"guestGalleryVisible"`
 	UploadCount         int    `json:"uploadCount"`
 	StorageBytes        int64  `json:"storageBytes"`
+	PhotoCount          int    `json:"photoCount"`
+	VideoCount          int    `json:"videoCount"`
+	GuestCount          int    `json:"guestCount"`
 	GuestURL            string `json:"guestUrl"`
 }
 
@@ -85,6 +89,17 @@ func toEvent(e events.Event, publicURL string) eventDTO {
 		UploadCount:         e.UploadCount, StorageBytes: e.StorageBytes,
 		GuestURL: publicURL + "/e/" + e.Slug,
 	}
+}
+
+// eventDTO builds the event response, filling the ready-upload counts from the uploads module.
+func (s *server) eventDTO(ctx context.Context, e events.Event) (eventDTO, error) {
+	c, err := s.uploads.CountReady(ctx, e.TenantID, e.ID)
+	if err != nil {
+		return eventDTO{}, err
+	}
+	d := toEvent(e, s.cfg.PublicURL)
+	d.PhotoCount, d.VideoCount, d.GuestCount = c.Photos, c.Videos, c.Guests
+	return d, nil
 }
 
 // eventFields are the spec's EventInput/EventPatch fields; absent ones stay nil.

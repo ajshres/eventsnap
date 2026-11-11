@@ -71,3 +71,21 @@ func (r *memoryRepo) MarkReady(_ context.Context, eventID, uploadID string, size
 func (r *memoryRepo) MarkDeleted(_ context.Context, eventID, uploadID string) (bool, error) {
 	return r.transition(eventID, uploadID, StatusDeleted, 0)
 }
+
+func (r *memoryRepo) CountReady(_ context.Context, tenantID, eventID string) (photos, videos, guests int, err error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	devices := map[string]bool{}
+	for _, u := range r.uploads {
+		if u.TenantID != tenantID || u.EventID != eventID || u.Status != StatusReady {
+			continue
+		}
+		if u.Kind == KindVideo {
+			videos++
+		} else {
+			photos++
+		}
+		devices[u.DeviceToken] = true
+	}
+	return photos, videos, len(devices), nil
+}

@@ -69,6 +69,10 @@ type Repo interface {
 	MarkReady(ctx context.Context, eventID, uploadID string, size int64) (bool, error)
 	// MarkDeleted moves a pending upload to deleted, with the same conditional rule.
 	MarkDeleted(ctx context.Context, eventID, uploadID string) (bool, error)
+	// CountReady counts the event's ready photos and videos and the distinct
+	// devices with at least one ready upload. Scoped to the tenant: an event of
+	// another tenant counts as zero.
+	CountReady(ctx context.Context, tenantID, eventID string) (photos, videos, guests int, err error)
 }
 
 // Events is the slice of the events module uploads needs.
@@ -130,6 +134,15 @@ type Service struct {
 // New builds a Service.
 func New(storage Storage, repo Repo, ev Events, g Guests, ents Entitlements, counter Counter, estore EventStorage, now func() time.Time, newID func() string) *Service {
 	return &Service{storage: storage, repo: repo, events: ev, guests: g, ents: ents, counter: counter, estore: estore, now: now, newID: newID}
+}
+
+// Counts is an event's ready-upload totals.
+type Counts struct{ Photos, Videos, Guests int }
+
+// CountReady returns the ready-upload totals of one of the tenant's events.
+func (s *Service) CountReady(ctx context.Context, tenantID, eventID string) (Counts, error) {
+	p, v, g, err := s.repo.CountReady(ctx, tenantID, eventID)
+	return Counts{Photos: p, Videos: v, Guests: g}, err
 }
 
 // Ping reports whether object storage is reachable.
