@@ -66,7 +66,7 @@ describe("ProgressBar and UsageMeter", () => {
   });
 
   it("states usage in words and in the bar", () => {
-    render(<UsageMeter used={1} limit={2} unit="events" />);
+    render(<UsageMeter used={1} limit={2} label="1 of 2 events used" />);
     expect(screen.getByText("1 of 2 events used")).toBeInTheDocument();
     expect(screen.getByRole("progressbar", { name: "1 of 2 events used" })).toHaveAttribute("aria-valuenow", "1");
   });
