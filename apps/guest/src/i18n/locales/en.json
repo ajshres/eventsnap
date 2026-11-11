@@ -1,5 +1,45 @@
 {
   "app": {
     "name": "EventSnap"
+  },
+  "landing": {
+    "loading": "Loading...",
+    "notFound": "We could not find this event. Check the link or QR code and try again.",
+    "loadError": "Something went wrong. Please try again.",
+    "nameLabel": "Your name (optional)",
+    "start": "Start",
+    "startError": "We could not start. Please try again.",
+    "notice": {
+      "not_open": {
+        "title": "Not open yet",
+        "body": "This event is not taking photos yet. Please come back when it starts."
+      },
+      "closed": {
+        "title": "Uploads are closed",
+        "body": "This event no longer accepts photos."
+      },
+      "expired": {
+        "title": "This event has ended",
+        "body": "The link for this event has expired."
+      },
+      "replaced": {
+        "title": "This link has changed",
+        "body": "The hosts have shared a new link or QR code. Please scan the new one."
+      },
+      "disabled": {
+        "title": "This event is unavailable",
+        "body": "Uploads for this event have been turned off."
+      }
+    }
+  },
+  "pin": {
+    "title": "Enter the PIN"
+  },
+  "upload": {
+    "title": "Add your photos"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "body": "Check the link or scan the QR code again."
   }
 }
