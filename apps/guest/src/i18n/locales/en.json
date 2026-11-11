@@ -44,10 +44,43 @@
     "lockNote": "After 5 wrong tries this device waits 15 minutes."
   },
   "upload": {
-    "title": "Add your photos"
+    "title": "Add your photos",
+    "left": "{{count}} left",
+    "ofPhotos": "of {{total}} photos",
+    "ofVideos": "of {{total}} videos",
+    "pick": "Choose photos and videos",
+    "hint": "Photos up to {{photoMb}} MB, videos up to {{videoMb}} MB.",
+    "refusedTitle": "Some files were not added",
+    "refusedType": "{{name}} is not a photo or video.",
+    "refusedSize": "{{name}} is too large. The limit is {{limit}} MB.",
+    "refusedCount": "{{name}} was not added because you have reached your limit.",
+    "status": {
+      "queued": "Waiting",
+      "uploading": "Uploading",
+      "done": "Uploaded",
+      "failed": "Failed"
+    },
+    "error": {
+      "generic": "This file could not be uploaded.",
+      "upload_failed": "Upload failed. Check your connection and try again.",
+      "guest_photo_limit": "You have used all your photos.",
+      "guest_video_limit": "You have used all your videos.",
+      "file_too_large": "This file is too large.",
+      "event_full": "This event cannot take more files.",
+      "window_closed": "Uploads for this event are closed.",
+      "event_expired": "This event has ended.",
+      "file_type_not_allowed": "This file type is not allowed.",
+      "file_missing": "This file is no longer available."
+    },
+    "retry": "Retry",
+    "remove": "Remove",
+    "finish": "Finish"
   },
   "notFound": {
     "title": "Page not found",
     "body": "Check the link or scan the QR code again."
+  },
+  "thanks": {
+    "title": "Thank you!"
   }
 }

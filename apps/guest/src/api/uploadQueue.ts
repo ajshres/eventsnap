@@ -65,6 +65,11 @@ const LIMIT_CODES = new Set([
   "file_type_not_allowed",
 ]);
 
+/** Failures that retrying cannot fix: the guest can only remove the file. */
+export function isLimitFailure(code: string): boolean {
+  return LIMIT_CODES.has(code) || code === "file_missing";
+}
+
 type Failure = { retryable: boolean; error: { code: string; message: string } };
 
 function classify(err: unknown): Failure {
@@ -90,6 +95,7 @@ export function createUploadQueue(opts: UploadQueueOptions) {
   let list: QueueItem[] = [];
   const listeners = new Set<(items: QueueItem[]) => void>();
   let running = false;
+  let allowance: { photosLeft: number; videosLeft: number } | null = null;
   // Blobs added this session, so a failed putFile does not lose the file.
   const blobs = new Map<string, Blob>();
 
@@ -124,11 +130,14 @@ export function createUploadQueue(opts: UploadQueueOptions) {
   async function uploadOnce(item: QueueItem, blob: Blob) {
     const ticket = await api.begin({ kind: item.kind, contentType: item.contentType, sizeBytes: item.size });
     await storage.post({ url: ticket.url, fields: ticket.fields }, blob, (f) => update(item.id, { progress: f }));
-    await api.complete(ticket.uploadId);
+    const done = await api.complete(ticket.uploadId);
+    allowance = done.allowance;
   }
 
   async function processItem(item: QueueItem) {
     const blob = blobs.get(item.id) ?? (await persistence.getFile(item.id));
+    const current = list.find((i) => i.id === item.id);
+    if (!current || current.status !== "queued") return; // removed or changed while the file loaded
     if (!blob) {
       update(item.id, { status: "failed", error: { code: "file_missing", message: "File is no longer available" } });
       return;
@@ -171,6 +180,10 @@ export function createUploadQueue(opts: UploadQueueOptions) {
   }
 
   return {
+    /** The latest allowance from a complete response; null until one arrives. */
+    get allowance() {
+      return allowance;
+    },
     async add(files: File[]) {
       const added: QueueItem[] = files.map((f) => ({
         id: newId(),
@@ -192,6 +205,19 @@ export function createUploadQueue(opts: UploadQueueOptions) {
       await persist();
       emit();
       void run();
+    },
+    remove(id: string) {
+      const item = list.find((i) => i.id === id);
+      if (!item || item.status === "uploading") return;
+      list = list.filter((i) => i.id !== id);
+      blobs.delete(id);
+      try {
+        persistence.deleteFile(id).catch(() => undefined);
+      } catch {
+        /* the stored blob is cleaned up later */
+      }
+      void persist();
+      emit();
     },
     retry(id: string) {
       const item = list.find((i) => i.id === id);
