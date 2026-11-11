@@ -97,7 +97,7 @@ func TestCreateEventRejectsBadInput(t *testing.T) {
 
 func TestEventLifecycle(t *testing.T) {
 	a := newAPI(t)
-	ev := a.createEvent(client, validEvent)
+	ev := a.createEvent(client, `{"name":"Asha & Ram","type":"wedding","eventDate":"2026-06-04"}`)
 	path := "/api/events/" + ev["id"].(string)
 
 	got := a.mustStatus(a.do(client, "PATCH", path, `{"name":"Renamed"}`), 200).json(t)
