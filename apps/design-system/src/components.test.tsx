@@ -41,7 +41,25 @@ describe("Button", () => {
   });
 });
 
+describe("Button danger variant", () => {
+  it("exposes data-variant=danger and still works as a button", () => {
+    const onClick = vi.fn();
+    render(<Button variant="danger" onClick={onClick}>Delete</Button>);
+    const button = screen.getByRole("button", { name: "Delete" });
+    expect(button).toHaveAttribute("data-variant", "danger");
+    fireEvent.click(button);
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("ProgressBar and UsageMeter", () => {
+  it("exposes its size as data-size, md by default", () => {
+    const { rerender } = render(<ProgressBar value={1} label="Upload" />);
+    expect(screen.getByRole("progressbar", { name: "Upload" })).toHaveAttribute("data-size", "md");
+    rerender(<ProgressBar value={1} label="Upload" size="sm" />);
+    expect(screen.getByRole("progressbar", { name: "Upload" })).toHaveAttribute("data-size", "sm");
+  });
+
   it("clamps the value into range", () => {
     render(<ProgressBar value={150} max={100} label="Upload" />);
     expect(screen.getByRole("progressbar", { name: "Upload" })).toHaveAttribute("aria-valuenow", "100");

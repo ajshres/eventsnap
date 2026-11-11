@@ -1,0 +1,9 @@
+.picker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--es-space-2);
+}
+.input {
+  display: none;
+}

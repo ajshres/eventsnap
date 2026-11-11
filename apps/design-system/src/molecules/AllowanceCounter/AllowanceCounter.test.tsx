@@ -1,50 +1,42 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { AllowanceCounter } from "./AllowanceCounter";
 
-const format = (used: number, total: number, label: string) => `${total - used} of ${total} ${label} left`;
+const photos = { id: "photos", primary: "8 left", secondary: "of 20 photos", used: 12, total: 20 };
+const videos = { id: "videos", primary: "2 left", secondary: "of 3 videos", used: 1, total: 3 };
 
 describe("AllowanceCounter", () => {
-  it("renders one formatted entry per item", () => {
-    render(
-      <AllowanceCounter
-        format={format}
-        items={[
-          { label: "photos", used: 8, total: 20 },
-          { label: "videos", used: 1, total: 3 },
-        ]}
-      />,
-    );
-    expect(screen.getByText("12 of 20 photos left")).toBeInTheDocument();
-    expect(screen.getByText("2 of 3 videos left")).toBeInTheDocument();
-    expect(screen.getAllByRole("progressbar")).toHaveLength(2);
+  it("renders the primary and secondary text of each item", () => {
+    render(<AllowanceCounter items={[photos, videos]} />);
+    expect(screen.getByText("8 left")).toBeInTheDocument();
+    expect(screen.getByText("of 20 photos")).toBeInTheDocument();
+    expect(screen.getByText("2 left")).toBeInTheDocument();
+    expect(screen.getByText("of 3 videos")).toBeInTheDocument();
   });
 
-  it("exposes a progressbar with value, max and the formatted text as its name", () => {
-    render(<AllowanceCounter format={format} items={[{ label: "photos", used: 8, total: 20 }]} />);
-    const bar = screen.getByRole("progressbar", { name: "12 of 20 photos left" });
-    expect(bar).toHaveAttribute("aria-valuenow", "8");
-    expect(bar).toHaveAttribute("aria-valuemax", "20");
+  it("exposes one list item per entry, named by primary and secondary together", () => {
+    render(<AllowanceCounter items={[photos, videos]} />);
+    const list = screen.getByRole("list");
+    expect(within(list).getAllByRole("listitem")).toHaveLength(2);
+    expect(within(list).getByRole("listitem", { name: "8 left of 20 photos" })).toBeInTheDocument();
+    expect(within(list).getByRole("listitem", { name: "2 left of 3 videos" })).toBeInTheDocument();
   });
 
-  it("marks an item that has used its whole allowance as full", () => {
+  it("shows no progress bar", () => {
+    render(<AllowanceCounter items={[photos, videos]} />);
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+  });
+
+  it("marks an item that has used its whole allowance as full, and only that one", () => {
     render(
-      <AllowanceCounter
-        format={format}
-        items={[
-          { label: "photos", used: 20, total: 20 },
-          { label: "videos", used: 1, total: 3 },
-        ]}
-      />,
+      <AllowanceCounter items={[{ ...photos, primary: "0 left", used: 20 }, videos]} />,
     );
-    const full = screen.getByText("0 of 20 photos left").closest("[data-state]");
-    expect(full).toHaveAttribute("data-state", "full");
-    const notFull = screen.getByText("2 of 3 videos left").closest("[data-state]");
-    expect(notFull?.getAttribute("data-state")).not.toBe("full");
+    expect(screen.getByRole("listitem", { name: "0 left of 20 photos" })).toHaveAttribute("data-state", "full");
+    expect(screen.getByRole("listitem", { name: "2 left of 3 videos" })).not.toHaveAttribute("data-state");
   });
 
   it("treats used above total as full", () => {
-    render(<AllowanceCounter format={format} items={[{ label: "photos", used: 25, total: 20 }]} />);
-    expect(screen.getByText("-5 of 20 photos left").closest("[data-state]")).toHaveAttribute("data-state", "full");
+    render(<AllowanceCounter items={[{ ...photos, used: 25 }]} />);
+    expect(screen.getByRole("listitem")).toHaveAttribute("data-state", "full");
   });
 });

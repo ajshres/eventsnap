@@ -42,6 +42,16 @@ describe("UploadRow", () => {
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
+  it("styles the Retry button as danger when failed", () => {
+    setup({ status: "failed", statusLabel: "Failed", errorMessage: "Network lost", retryLabel: "Try again" });
+    expect(screen.getByRole("button", { name: "Try again" })).toHaveAttribute("data-variant", "danger");
+  });
+
+  it("uses the small progress bar while uploading", () => {
+    setup({ status: "uploading", statusLabel: "Uploading", progress: 0.3 });
+    expect(screen.getByRole("progressbar", { name: "IMG_0042.jpg" })).toHaveAttribute("data-size", "sm");
+  });
+
   it.each(["queued", "uploading", "done"] as const)("has no Retry button when %s", (status) => {
     setup({ status, progress: 0.5 });
     expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();

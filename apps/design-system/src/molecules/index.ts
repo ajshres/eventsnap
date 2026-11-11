@@ -4,3 +4,6 @@ export * from "./Stat/Stat";
 export * from "./UsageMeter/UsageMeter";
 export * from "./SignInProviders/SignInProviders";
 export * from "./PinInput/PinInput";
+export * from "./FilePicker/FilePicker";
+export * from "./AllowanceCounter/AllowanceCounter";
+export * from "./UploadRow/UploadRow";

@@ -1,0 +1,26 @@
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--es-space-3);
+}
+.thumb {
+  flex: none;
+  width: calc(var(--es-space-10) + var(--es-space-2));
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--es-radius-2);
+  background: var(--es-color-bg-neutral-subtle);
+}
+.image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.body {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--es-space-1);
+}
