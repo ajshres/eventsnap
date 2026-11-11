@@ -53,6 +53,10 @@ Endpoints today:
 - `GET /api/healthz`
 - client routes (`/api/me`, `/api/events…`) behind auth (T-045); guest routes (`/api/public/events/{slug}…`, device token, PIN lockout by device and IP, `TRUST_PROXY` for the last forwarded hop) (T-046); services built in `httpapi.NewFromConfig` on memory repos until T-047
 
+## CI
+
+`.github/workflows/ci.yml` runs on every push and pull request: job `web` (design-system build, typecheck, tests, lint, client and guest builds with the bundle budget) and job `api` (`gofmt`, `go vet`, `go test -race`).
+
 ## Local stack
 
 Docker Compose runs Garage (S3), MongoDB, Mailpit (SES), the Go API with hot reload, and both Vite apps. See `README-local.md`.
