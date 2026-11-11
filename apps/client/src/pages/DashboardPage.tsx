@@ -22,7 +22,7 @@ export function DashboardPage() {
           <Heading level={1}>{t("dashboard.title")}</Heading>
           {me.data && maxEvents > 0 && (
             <div className={s.meter}>
-              <UsageMeter used={eventsUsed} limit={maxEvents} unit={t("dashboard.eventsUnit")} />
+              <UsageMeter used={eventsUsed} limit={maxEvents} label={t("dashboard.eventsUsed", { count: eventsUsed, limit: maxEvents })} />
             </div>
           )}
         </Stack>

@@ -108,3 +108,16 @@ Provider logos in `SignInProviders` (Google, Facebook, Microsoft) keep their bra
 ## Exception: QR code black and white
 
 `QrCode` draws its modules as `#000` on a `#fff` background, as hex values, whatever the theme or the event accent (QR-2). Scanners need that contrast. The accent colour only appears on the optional frame around the code, passed through the `--es-qr-frame-accent` custom property, which is the one allowed dynamic style. Never put a logo inside the code.
+
+## Router links
+
+`EventCard` and `EmptySlotCard` render a plain `<a href>` by default. To get client-side navigation, wrap the app once in `LinkProvider` with a component that accepts `href`:
+
+```tsx
+import { Link } from "react-router-dom";
+import { LinkProvider } from "@eventsnap/design-system";
+
+<LinkProvider component={({ href, ...rest }) => <Link to={href} {...rest} />}>
+  <App />
+</LinkProvider>
+```

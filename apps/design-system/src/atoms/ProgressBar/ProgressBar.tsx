@@ -6,20 +6,23 @@ export type ProgressBarProps = {
   value: number;
   /** Default 100. */
   max?: number;
-  /** Accessible name, required because the bar has no visible text of its own. */
-  label: string;
+  /** Accessible name. Give this or `labelledBy`, because the bar has no visible text of its own. */
+  label?: string;
+  /** Id of an element that names the bar, used when the name is already visible. */
+  labelledBy?: string;
   /** sm: 6px, md: 8px. Default md. */
   size?: "sm" | "md";
   className?: string;
 };
 
-export function ProgressBar({ value, max = 100, label, size = "md", className }: ProgressBarProps) {
+export function ProgressBar({ value, max = 100, label, labelledBy, size = "md", className }: ProgressBarProps) {
   const safeMax = max > 0 ? max : 1;
   const clamped = Math.min(Math.max(value, 0), safeMax);
   return (
     <div
       role="progressbar"
       aria-label={label}
+      aria-labelledby={labelledBy}
       aria-valuemin={0}
       aria-valuemax={safeMax}
       data-size={size}

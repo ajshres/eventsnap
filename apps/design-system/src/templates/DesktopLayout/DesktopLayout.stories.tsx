@@ -29,7 +29,7 @@ export const Dashboard: Story = {
             <Text size="sm" tone="muted">Each account can have up to 2 events.</Text>
           </div>
           <div style={{ display: "flex", gap: 20, alignItems: "center" }}>
-            <UsageMeter used={1} limit={2} unit="events" />
+            <UsageMeter used={1} limit={2} label="1 of 2 events used" />
             <Button size="lg">Create event</Button>
           </div>
         </div>

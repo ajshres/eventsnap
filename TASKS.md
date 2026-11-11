@@ -1,7 +1,7 @@
 # Tasks
 
 Rules: permanent IDs (`T-NNN`, never reused), one line per task:
-`T-NNN [area] (size › verifier) what · reqs · seams · blocked by`. Sizes and the TDD, verify and retry loop are in root `CLAUDE.md`. Tasks under "Later" are split and sized before work starts. A task moves to Done only after its tests, type check and build pass and its verifier says `pass`. Keep the last 20 Done; move older ones to `docs/archive/tasks/done-YYYY-MM.md`. Run logs: `docs/runs/T-NNN.md`. Next ID: **T-101**.
+`T-NNN [area] (size › verifier) what · reqs · seams · blocked by`. Sizes and the TDD, verify and retry loop are in root `CLAUDE.md`. Tasks under "Later" are split and sized before work starts. A task moves to Done only after its tests, type check and build pass and its verifier says `pass`. Keep the last 20 Done; move older ones to `docs/archive/tasks/done-YYYY-MM.md`. Run logs: `docs/runs/T-NNN.md`. Next ID: **T-102**.
 
 Areas: `[ds]` design system · `[client]` · `[guest]` · `[api]` · `[api-client]` · `[infra]` · `[docs]`
 Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: ADR 0011.
@@ -9,8 +9,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 ## In progress
 
 - T-045 [api] (sonnet › sonnet) `httpapi` client routes (`/api/me`, `/api/events…`) behind auth middleware; JSON errors with PRD codes, matching the spec · SEC-6 · seams: `httptest` against `httpapi.New` with memory adapters · blocked by T-010, T-039
-- T-098 [ds] (haiku › sonnet) `UsageMeter`: the visible text comes from a `label` prop (apps pass translated "1 of 2 events used") instead of hard-coded English · FR-C3, ADR 0007 · seams: props, what the user sees · blocked by none
-- T-099 [ds] (sonnet › sonnet) `LinkProvider`: apps register their router link once; every design-system part with an `href` (EventCard, EmptySlotCard, AppHeader nav) renders through it, so clicks navigate without a reload; default is a plain `<a>` · FR-C3 · seams: `<LinkProvider component={...}>`, what the user sees (link role, href) and that the provided component receives href and children · blocked by none
 
 ## Blocked
 
@@ -23,7 +21,7 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 
 ### Wave 1: API modules
 - T-094 [api] (sonnet › sonnet) MongoDB adapters for the four repo ports with the data-model indexes, passing the T-044 contract suites when `MONGO_TEST_URI` is set; `uploads.Complete` marks ready and adds counts and storage in one transaction so a failure can't leave a ready upload uncounted (T-044 verifier note) · TR-6, MT-2, MT-6 · ADR 0013 · seams: the contract suites · blocked by T-044, T-016 (Docker) to run live
-- T-046 [api] (sonnet › sonnet) `httpapi` guest routes (`/api/public/events/{slug}…`) with the device-token header · FR-G1 to FR-G8 · seams: `httptest` · blocked by T-043, T-045
+- T-046 [api] (sonnet › sonnet) `httpapi` guest routes (`/api/public/events/{slug}…`) with the device-token header, including GET …/session (T-101) via `guests.Allowance` · FR-G1 to FR-G8 · seams: `httptest` · blocked by T-043, T-045
 - T-047 [api] (sonnet › sonnet) Composition: `cmd/server` and `cmd/lambda` wire MongoDB, S3 and dev auth by `APP_ENV`; remove `/api/dev/*`; `scripts/smoke.mjs` runs the full flow (dev client creates an event, a guest uploads) · seams: `config.Load` test; smoke · blocked by T-094, T-046
 - T-048 [api] (sonnet › sonnet) Isolation test over HTTP: `dev-client-2` cannot read, list, change or sign uploads for `dev-client`'s event · MT-9, SEC-6 · seams: `httptest` · blocked by T-046
 
@@ -85,6 +83,7 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 - T-021 [client][guest] Delete the stale npm `package-lock.json` files
 - T-091 [infra] AWS: CDK stages, CloudFront, S3 lifecycle, SES, budgets · TR-3, TR-11, TR-13, TR-15
 - T-100 [client] (haiku › sonnet) Wire T-098 and T-099 into the client: UsageMeter `label` from `dashboard.eventsUsed`, `LinkProvider` with React Router's `Link` in `AppProviders`; dashboard grid fixed at 2 columns as in the mockup; `formatBytes` switches to GB at 1000 MB so it never shows "1,024.0 MB" (T-061 verifier notes) · C2, FR-C3 · seams: Dashboard tests · blocked by T-098, T-099, T-061
+- T-101 [api] (haiku › sonnet) Spec: `GET /api/public/events/{slug}/session` returns the device's existing GuestSession (allowance) without re-checking the PIN, 403 `forbidden` when the device has none; regenerate `@eventsnap/api-client` · G3, FR-G4 · check: `openapi_test.go`, `pnpm --filter @eventsnap/api-client generate`, `pnpm typecheck` · blocked by none (served by T-046)
 - T-097 [api] (sonnet › sonnet) Tries left on a wrong PIN: `pin_invalid` errors carry `attemptsLeft` (spec: optional field on Error), from `guests.Start`; the guest PIN screen shows "N tries left" · G2, FR-G3 · seams: `guests.Service`, httptest, PIN page test · blocked by T-046, T-066
 - T-093 [ds] (sonnet › sonnet) `AuthLayout` template: two-panel sign-in layout with the brand panel (teal, wordmark, tagline) and a content slot, stacking on narrow screens · C1 (`client-sign-in`), FR-C1 · seams: props `brand` (ReactNode text), `children`; what the user sees · blocked by none (T-060 uses a single column until then)
 
@@ -135,3 +134,5 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 - T-066 [guest] (sonnet › sonnet) PIN screen with the lockout message: one masked numeric field (4–6 digits) and Continue, as in the mockup (not digit boxes); tries left comes with T-097 · G2, FR-G3 · blocked by T-065 · 39 guest tests, typecheck, build, lint pass; verifier sonnet: pass
 - T-044 [api] (sonnet › sonnet) Repository contract suites and atomic operations: one exported contract suite per port (`accounts`, `events`, `guests`, `uploads`) run against the memory adapters; tenant and user insert-if-absent (T-037 note); event insert enforces maxEvents atomically (T-038 note); upload pending→ready is a conditional transition and counts and storage are added only when it matched (T-043 note); `guests.Counter` adapter for `uploads` · TR-6, MT-2, BR-1, BR-2, BR-4, BR-6 · ADR 0013 · seams: each module's `Repo` port; contract suites `RunRepoContract(t, newRepo)` · blocked by T-043 · contract suites, race, build pass; verifier sonnet: pass
 - T-096 [guest] (haiku › sonnet) Put `EventHero` on the landing page (cover or accent, name, date, welcome) in place of the plain heading · G1, FR-G1 · seams: Landing tests (heading level 1, welcome text) · blocked by T-095 · 41 guest tests, typecheck, lint pass; verified by opus: pass
+- T-098 [ds] (haiku › sonnet) `UsageMeter`: the visible text comes from a `label` prop (apps pass translated "1 of 2 events used") instead of hard-coded English · FR-C3, ADR 0007 · seams: props, what the user sees · blocked by none · 186 ds tests, build, app checks pass; verifier sonnet: pass
+- T-099 [ds] (sonnet › sonnet) `LinkProvider`: apps register their router link once; every design-system part with an `href` (EventCard, EmptySlotCard, AppHeader nav) renders through it, so clicks navigate without a reload; default is a plain `<a>` · FR-C3 · seams: `<LinkProvider component={...}>`, what the user sees (link role, href) and that the provided component receives href and children · blocked by none · LinkProvider; verifier sonnet: pass (AppHeader has no links yet)

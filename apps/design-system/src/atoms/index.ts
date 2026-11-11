@@ -6,6 +6,7 @@ export * from "./Eyebrow/Eyebrow";
 export * from "./Heading/Heading";
 export * from "./Inline/Inline";
 export * from "./Input/Input";
+export { LinkProvider, type LinkProviderProps } from "./Link/LinkProvider";
 export * from "./Label/Label";
 export * from "./ProgressBar/ProgressBar";
 export * from "./Select/Select";

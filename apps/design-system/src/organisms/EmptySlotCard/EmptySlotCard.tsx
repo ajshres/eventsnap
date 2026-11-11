@@ -1,4 +1,5 @@
 import { Card } from "../../atoms/Card/Card";
+import { useLinkComponent } from "../../atoms/Link/LinkProvider";
 import { Text } from "../../atoms/Text/Text";
 import s from "./EmptySlotCard.module.css";
 
@@ -14,6 +15,7 @@ export type EmptySlotCardProps = {
 
 /** The dashed card that invites the host to use a free event slot. */
 export function EmptySlotCard({ title, description, actionLabel, href, disabled }: EmptySlotCardProps) {
+  const Link = useLinkComponent();
   return (
     <Card variant="dashed">
       <Text as="span" size="lg" weight="semibold">{title}</Text>
@@ -23,7 +25,7 @@ export function EmptySlotCard({ title, description, actionLabel, href, disabled 
       {disabled ? (
         <span className={s.action} aria-disabled="true">{actionLabel}</span>
       ) : (
-        <a className={s.action} href={href}>{actionLabel}</a>
+        <Link className={s.action} href={href}>{actionLabel}</Link>
       )}
     </Card>
   );

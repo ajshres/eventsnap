@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { Badge, type BadgeProps } from "../../atoms/Badge/Badge";
 import { Card } from "../../atoms/Card/Card";
+import { useLinkComponent } from "../../atoms/Link/LinkProvider";
 import { Heading } from "../../atoms/Heading/Heading";
 import { Text } from "../../atoms/Text/Text";
 import { Stat } from "../../molecules/Stat/Stat";
@@ -33,8 +34,9 @@ const tone: Record<EventStatus, NonNullable<BadgeProps["tone"]>> = {
 
 /** A dashboard card for one event. The whole card is a single link. */
 export function EventCard({ name, dateLabel, status, statusLabel, accentColor, stats, href, thumbnailUrl }: EventCardProps) {
+  const Link = useLinkComponent();
   return (
-    <a
+    <Link
       className={s.link}
       href={href}
       data-status={status}
@@ -58,6 +60,6 @@ export function EventCard({ name, dateLabel, status, statusLabel, accentColor, s
           ))}
         </div>
       </Card>
-    </a>
+    </Link>
   );
 }
