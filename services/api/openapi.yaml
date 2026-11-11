@@ -407,6 +407,18 @@ paths:
         '410': { $ref: '#/components/responses/Gone' }
         '422': { $ref: '#/components/responses/Unprocessable' }
         '423': { $ref: '#/components/responses/Locked' }
+    get:
+      operationId: getGuestSession
+      summary: The device's existing guest session and allowance
+      description: 'Returns the allowance for this device without re-checking the PIN. 403 forbidden when this device has no session.'
+      security: [{ deviceToken: [] }]
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { $ref: '#/components/schemas/GuestSession' } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '410': { $ref: '#/components/responses/Gone' }
   /api/public/events/{slug}/uploads:
     parameters: [{ $ref: '#/components/parameters/Slug' }]
     post:
