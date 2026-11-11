@@ -1,0 +1,212 @@
+// Package eventstest holds the shared contract suite for events.Repo.
+package eventstest
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"slices"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"eventsnap/api/internal/apperr"
+	"eventsnap/api/internal/events"
+)
+
+// Port methods asserted here beyond today's events.Repo (T-044):
+//
+//	InsertWithinLimit(ctx, e Event, maxActive int) error
+//
+// It replaces count-then-insert: EventLimitReached when the tenant already has
+// maxActive active events (0 = unlimited); ErrSlugTaken on a slug clash.
+type limiter interface {
+	InsertWithinLimit(ctx context.Context, e events.Event, maxActive int) error
+}
+
+var base = time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+
+func ev(id, tenant, slug string) events.Event {
+	return events.Event{ID: id, TenantID: tenant, Slug: slug, Name: id, Status: events.StatusOpen, CreatedAt: base}
+}
+
+// RunRepoContract runs the contract against a fresh repo per subtest.
+func RunRepoContract(t *testing.T, newRepo func(t *testing.T) events.Repo) {
+	ctx := context.Background()
+	fresh := func(t *testing.T) (events.Repo, limiter) {
+		r := newRepo(t)
+		l, ok := r.(limiter)
+		if !ok {
+			t.Fatalf("events.Repo %T lacks InsertWithinLimit", r)
+		}
+		return r, l
+	}
+
+	t.Run("InsertWithinLimit stores the event and Get returns it for its tenant", func(t *testing.T) {
+		r, l := fresh(t)
+		if err := l.InsertWithinLimit(ctx, ev("e1", "t1", "a"), 2); err != nil {
+			t.Fatal(err)
+		}
+		got, err := r.Get(ctx, "t1", "e1")
+		if err != nil || got.Slug != "a" {
+			t.Errorf("Get = %+v, %v", got, err)
+		}
+	})
+
+	t.Run("InsertWithinLimit refuses past maxActive with EventLimitReached", func(t *testing.T) {
+		_, l := fresh(t)
+		for i := 0; i < 2; i++ {
+			if err := l.InsertWithinLimit(ctx, ev(fmt.Sprint("e", i), "t1", fmt.Sprint("s", i)), 2); err != nil {
+				t.Fatal(err)
+			}
+		}
+		err := l.InsertWithinLimit(ctx, ev("e3", "t1", "s3"), 2)
+		if apperr.CodeOf(err) != apperr.EventLimitReached {
+			t.Errorf("err = %v, want EventLimitReached", err)
+		}
+	})
+
+	t.Run("InsertWithinLimit counts per tenant", func(t *testing.T) {
+		_, l := fresh(t)
+		if err := l.InsertWithinLimit(ctx, ev("e1", "t1", "a"), 1); err != nil {
+			t.Fatal(err)
+		}
+		if err := l.InsertWithinLimit(ctx, ev("e2", "t2", "b"), 1); err != nil {
+			t.Errorf("other tenant refused: %v", err)
+		}
+	})
+
+	t.Run("InsertWithinLimit with maxActive 0 is unlimited", func(t *testing.T) {
+		_, l := fresh(t)
+		for i := 0; i < 5; i++ {
+			if err := l.InsertWithinLimit(ctx, ev(fmt.Sprint("e", i), "t1", fmt.Sprint("s", i)), 0); err != nil {
+				t.Fatal(err)
+			}
+		}
+	})
+
+	t.Run("InsertWithinLimit reports a taken slug as ErrSlugTaken", func(t *testing.T) {
+		_, l := fresh(t)
+		if err := l.InsertWithinLimit(ctx, ev("e1", "t1", "a"), 0); err != nil {
+			t.Fatal(err)
+		}
+		err := l.InsertWithinLimit(ctx, ev("e2", "t2", "a"), 0)
+		if !errors.Is(err, events.ErrSlugTaken) {
+			t.Errorf("err = %v, want ErrSlugTaken", err)
+		}
+	})
+
+	t.Run("deleted events do not count toward the limit", func(t *testing.T) {
+		r, l := fresh(t)
+		_ = l.InsertWithinLimit(ctx, ev("e1", "t1", "a"), 1)
+		gone := ev("e1", "t1", "a")
+		gone.Status = events.StatusDeleted
+		if err := r.Update(ctx, gone); err != nil {
+			t.Fatal(err)
+		}
+		if err := l.InsertWithinLimit(ctx, ev("e2", "t1", "b"), 1); err != nil {
+			t.Errorf("err = %v, want nil", err)
+		}
+	})
+
+	t.Run("10 concurrent InsertWithinLimit with max 2 yield exactly 2", func(t *testing.T) {
+		r, l := fresh(t)
+		var wg sync.WaitGroup
+		var ok, limited atomic.Int32
+		for i := 0; i < 10; i++ {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				err := l.InsertWithinLimit(ctx, ev(fmt.Sprint("e", i), "t1", fmt.Sprint("s", i)), 2)
+				switch {
+				case err == nil:
+					ok.Add(1)
+				case apperr.CodeOf(err) == apperr.EventLimitReached:
+					limited.Add(1)
+				default:
+					t.Error(err)
+				}
+			}()
+		}
+		wg.Wait()
+		n, _ := r.CountActive(ctx, "t1")
+		if ok.Load() != 2 || limited.Load() != 8 || n != 2 {
+			t.Errorf("ok=%d limited=%d stored=%d, want 2/8/2", ok.Load(), limited.Load(), n)
+		}
+	})
+
+	t.Run("Get, Update and AddStorage are scoped by tenant", func(t *testing.T) {
+		r, l := fresh(t)
+		_ = l.InsertWithinLimit(ctx, ev("e1", "t1", "a"), 0)
+		if _, err := r.Get(ctx, "t2", "e1"); apperr.CodeOf(err) != apperr.NotFound {
+			t.Errorf("Get other tenant err = %v, want NotFound", err)
+		}
+		other := ev("e1", "t2", "a")
+		other.Name = "hijack"
+		if err := r.Update(ctx, other); apperr.CodeOf(err) != apperr.NotFound {
+			t.Errorf("Update other tenant err = %v, want NotFound", err)
+		}
+		if err := r.AddStorage(ctx, "t2", "e1", 5); apperr.CodeOf(err) != apperr.NotFound {
+			t.Errorf("AddStorage other tenant err = %v, want NotFound", err)
+		}
+		got, _ := r.Get(ctx, "t1", "e1")
+		if got.Name != "e1" || got.StorageBytes != 0 {
+			t.Errorf("event changed by other tenant: %+v", got)
+		}
+	})
+
+	t.Run("List returns only the tenant's events, newest first", func(t *testing.T) {
+		r, l := fresh(t)
+		old, newer := ev("e1", "t1", "a"), ev("e2", "t1", "b")
+		newer.CreatedAt = base.Add(time.Hour)
+		_ = l.InsertWithinLimit(ctx, old, 0)
+		_ = l.InsertWithinLimit(ctx, newer, 0)
+		_ = l.InsertWithinLimit(ctx, ev("e3", "t2", "c"), 0)
+		got, err := r.List(ctx, "t1")
+		if err != nil || len(got) != 2 || got[0].ID != "e2" || got[1].ID != "e1" {
+			t.Errorf("List = %+v, %v", got, err)
+		}
+	})
+
+	t.Run("BySlug finds the current slug and reports a previous slug as replaced", func(t *testing.T) {
+		r, l := fresh(t)
+		_ = l.InsertWithinLimit(ctx, ev("e1", "t1", "old"), 0)
+		moved := ev("e1", "t1", "new")
+		moved.PreviousSlugs = []string{"old"}
+		if err := r.Update(ctx, moved); err != nil {
+			t.Fatal(err)
+		}
+		cur, err := r.BySlug(ctx, "new")
+		if err != nil || cur.ID != "e1" || cur.Slug != "new" {
+			t.Errorf("BySlug(new) = %+v, %v", cur, err)
+		}
+		prev, err := r.BySlug(ctx, "old")
+		if err != nil || prev.Slug == "old" || !slices.Contains(prev.PreviousSlugs, "old") {
+			t.Errorf("BySlug(old) = %+v, %v; want the event with Slug != old and old in PreviousSlugs", prev, err)
+		}
+		if _, err := r.BySlug(ctx, "missing"); apperr.CodeOf(err) != apperr.NotFound {
+			t.Errorf("BySlug(missing) err = %v, want NotFound", err)
+		}
+	})
+
+	t.Run("50 concurrent AddStorage calls sum correctly", func(t *testing.T) {
+		r, l := fresh(t)
+		_ = l.InsertWithinLimit(ctx, ev("e1", "t1", "a"), 0)
+		var wg sync.WaitGroup
+		for i := 0; i < 50; i++ {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				if err := r.AddStorage(ctx, "t1", "e1", 3); err != nil {
+					t.Error(err)
+				}
+			}()
+		}
+		wg.Wait()
+		got, _ := r.Get(ctx, "t1", "e1")
+		if got.StorageBytes != 150 {
+			t.Errorf("StorageBytes = %d, want 150", got.StorageBytes)
+		}
+	})
+}
