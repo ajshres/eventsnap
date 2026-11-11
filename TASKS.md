@@ -8,7 +8,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 
 ## In progress
 
-- T-039 [api] (sonnet › sonnet) `events` update, soft delete, close and reopen, regenerate link (old slug answers "replaced") · FR-C8, QR-7, BR-9 · seams: `events.Service` · blocked by T-038
 - T-067 [guest] (opus › opus) Upload queue engine: queue persisted across refresh, begin → POST to storage → complete, per-file progress, retry with backoff up to 3 times then Retry · FR-G7, NFR-2 · opus because it is a resumable state machine with retries · seams: `createUploadQueue({ api, storage, persistence })` with fakes · blocked by T-011
 - T-050 [ds] (sonnet › sonnet) `Select` and `Switch` · C3
 - T-051 [ds] (sonnet › sonnet) `PinInput`: 4–6 digits, numeric keypad, touch size, error state · G2, FR-G3, FR-G12
@@ -126,3 +125,4 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 - T-049 [ds] (haiku › sonnet) `Textarea` with a character counter and limit · C3, FR-C4 · 88 ds tests, build, app typechecks pass; verifier sonnet: pass
 - T-057 [ds] (haiku › sonnet) `NoticePanel` for limit reached, closed, not open, full, expired, offline · G6, G7, FR-G9, BR-12 · replaces part of T-019 · verifier sonnet: pass
 - T-038 [api] (sonnet › sonnet) `events` create, list, get: tenant-scoped; slug of 8+ base32 characters, unique; BR-1 limit (`event_limit_reached`, admins exempt, deleted events not counted); FR-C4 validation (message ≤280, PIN 4–6 digits hashed with bcrypt, window within `windowDays`) · MT-2, MT-6, QR-1, BR-1, BR-8, BR-9, FR-C4, FR-C5, SEC-5, SEC-6 · seams: `events.Service`, memory repo, fake clock · blocked by T-037 · tests, vet, race pass; verifier sonnet: pass
+- T-039 [api] (sonnet › sonnet) `events` update, soft delete, close and reopen, regenerate link (old slug answers "replaced") · FR-C8, QR-7, BR-9 · seams: `events.Service` · blocked by T-038 · tests, vet, race pass; verified by orchestrator (opus)
