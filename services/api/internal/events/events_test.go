@@ -23,6 +23,12 @@ func (f fakeEnts) Entitlements(_ context.Context, tenantID string) (accounts.Ent
 	return f[tenantID], nil
 }
 
+// Compression is "standard" for every tenant; public_test.go uses its own
+// fake when a test needs a tenant that bypasses compression.
+func (f fakeEnts) Compression(_ context.Context, _ string) (string, error) {
+	return "standard", nil
+}
+
 var free = accounts.Entitlements{MaxEvents: 2, WindowDays: 30, RetentionDays: 90}
 
 func client(tenant string) auth.Principal {
