@@ -8,6 +8,7 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 
 ## In progress
 
+- T-096 [guest] (haiku › sonnet) Put `EventHero` on the landing page (cover or accent, name, date, welcome) in place of the plain heading · G1, FR-G1 · seams: Landing tests (heading level 1, welcome text) · blocked by T-095
 - T-098 [ds] (haiku › sonnet) `UsageMeter`: the visible text comes from a `label` prop (apps pass translated "1 of 2 events used") instead of hard-coded English · FR-C3, ADR 0007 · seams: props, what the user sees · blocked by none
 - T-099 [ds] (sonnet › sonnet) `LinkProvider`: apps register their router link once; every design-system part with an `href` (EventCard, EmptySlotCard, AppHeader nav) renders through it, so clicks navigate without a reload; default is a plain `<a>` · FR-C3 · seams: `<LinkProvider component={...}>`, what the user sees (link role, href) and that the provided component receives href and children · blocked by none
 - T-044 [api] (sonnet › sonnet) Repository contract suites and atomic operations: one exported contract suite per port (`accounts`, `events`, `guests`, `uploads`) run against the memory adapters; tenant and user insert-if-absent (T-037 note); event insert enforces maxEvents atomically (T-038 note); upload pending→ready is a conditional transition and counts and storage are added only when it matched (T-043 note); `guests.Counter` adapter for `uploads` · TR-6, MT-2, BR-1, BR-2, BR-4, BR-6 · ADR 0013 · seams: each module's `Repo` port; contract suites `RunRepoContract(t, newRepo)` · blocked by T-043
@@ -87,7 +88,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 - T-091 [infra] AWS: CDK stages, CloudFront, S3 lifecycle, SES, budgets · TR-3, TR-11, TR-13, TR-15
 - T-100 [client] (haiku › sonnet) Wire T-098 and T-099 into the client: UsageMeter `label` from `dashboard.eventsUsed`, `LinkProvider` with React Router's `Link` in `AppProviders`; dashboard grid fixed at 2 columns as in the mockup; `formatBytes` switches to GB at 1000 MB so it never shows "1,024.0 MB" (T-061 verifier notes) · C2, FR-C3 · seams: Dashboard tests · blocked by T-098, T-099, T-061
 - T-097 [api] (sonnet › sonnet) Tries left on a wrong PIN: `pin_invalid` errors carry `attemptsLeft` (spec: optional field on Error), from `guests.Start`; the guest PIN screen shows "N tries left" · G2, FR-G3 · seams: `guests.Service`, httptest, PIN page test · blocked by T-046, T-066
-- T-096 [guest] (haiku › sonnet) Put `EventHero` on the landing page (cover or accent, name, date, welcome) in place of the plain heading · G1, FR-G1 · seams: Landing tests (heading level 1, welcome text) · blocked by T-095
 - T-093 [ds] (sonnet › sonnet) `AuthLayout` template: two-panel sign-in layout with the brand panel (teal, wordmark, tagline) and a content slot, stacking on narrow screens · C1 (`client-sign-in`), FR-C1 · seams: props `brand` (ReactNode text), `children`; what the user sees · blocked by none (T-060 uses a single column until then)
 
 ## Done
