@@ -71,7 +71,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 - T-026 [infra] CI: typecheck, test, lint, design-system build, `go vet`/`go test` on every push
 - T-027 [docs] Add the design system and Storybook to `README-local.md`
 - T-029 [ds] Accessibility pass in Storybook (a11y addon set to error) across all stories; include EventHero with a long welcome on a light accent (scrim covers only the bottom half — T-095 verifier note)
-- T-021 [client][guest] Delete the stale npm `package-lock.json` files
 - T-091 [infra] AWS: CDK stages, CloudFront, S3 lifecycle, SES, budgets · TR-3, TR-11, TR-13, TR-15
 
 ## Done
@@ -103,3 +102,4 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 - T-093 [ds] (sonnet › sonnet) `AuthLayout` template: two-panel sign-in layout with the brand panel (teal, wordmark, tagline) and a content slot, stacking on narrow screens · C1 (`client-sign-in`), FR-C1 · seams: props `brand` (ReactNode text), `children`; what the user sees · blocked by none (T-060 uses a single column until then) · 226 ds tests, build:ds, pnpm typecheck; Text gained size display + tone onBrand; verifier sonnet: pass with follow-ups (T-113)
 - T-112 [api-client] (haiku › sonnet) `ApiError` carries optional `attemptsLeft` from the error body through `unwrap` · FR-G3 · seams: api-client index.test (unwrap of a 422 with attemptsLeft) · hand-off from T-111 · 8 api-client tests, pnpm typecheck, lint; verified by orchestrator (opus)
 - T-111 [guest] (haiku › sonnet) PIN screen shows "N tries left" (`pin.triesLeft`, en+ne) from `attemptsLeft` on a `pin_invalid` error; nothing when absent · G2, FR-G3 · seams: PinPage test · blocked by T-097, T-112 · 63 guest tests, typecheck, build (129.4 KB), lint; verified by orchestrator (opus)
+- T-021 [client][guest] Delete the stale npm `package-lock.json` files · stale npm lockfiles removed; pnpm install --frozen-lockfile passes
