@@ -8,6 +8,7 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 
 ## In progress
 
+- T-011 [api-client] (sonnet › sonnet) `apps/api-client`: types from `openapi-typescript`, `createApiClient({ baseUrl, getToken, getDeviceToken })` with `openapi-fetch`, an `ApiError` carrying the PRD code · seams: client against a mocked `fetch` (auth header set, error code parsed) · ADR 0009 · blocked by T-010
 - T-038 [api] (sonnet › sonnet) `events` create, list, get: tenant-scoped; slug of 8+ base32 characters, unique; BR-1 limit (`event_limit_reached`, admins exempt, deleted events not counted); FR-C4 validation (message ≤280, PIN 4–6 digits hashed with bcrypt, window within `windowDays`) · MT-2, MT-6, QR-1, BR-1, BR-8, BR-9, FR-C4, FR-C5, SEC-5, SEC-6 · seams: `events.Service`, memory repo, fake clock · blocked by T-037
 - T-037 [api] (sonnet › sonnet) `accounts`: `Ensure(principal)` creates a personal tenant on first sign-in (admins: platform tenant) with entitlements copied from the plan; `Me` returns profile, entitlements, flags and events used · MT-1, MT-5, BR-1, TR-16 · seams: `accounts.Service` with memory repo · ADR 0013 · blocked by T-034
 - T-049 [ds] (haiku › sonnet) `Textarea` with a character counter and limit · C3, FR-C4
@@ -35,7 +36,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 - T-048 [api] (sonnet › sonnet) Isolation test over HTTP: `dev-client-2` cannot read, list, change or sign uploads for `dev-client`'s event · MT-9, SEC-6 · seams: `httptest` · blocked by T-046
 
 ### Wave 1: API client
-- T-011 [api-client] (sonnet › sonnet) `apps/api-client`: types from `openapi-typescript`, `createApiClient({ baseUrl, getToken, getDeviceToken })` with `openapi-fetch`, an `ApiError` carrying the PRD code · seams: client against a mocked `fetch` (auth header set, error code parsed) · ADR 0009 · blocked by T-010
 
 ### Wave 1: design system (from the mockups)
 - T-050 [ds] (sonnet › sonnet) `Select` and `Switch` · C3
