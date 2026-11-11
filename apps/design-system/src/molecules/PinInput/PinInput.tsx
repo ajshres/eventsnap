@@ -14,6 +14,8 @@ export type PinInputProps = {
   /** Called once with the full PIN when the last box is filled. Default length 4. */
   onComplete?: (value: string) => void;
   length?: number;
+  /** Accessible name for each box, e.g. "Digit 2 of 4". Apps pass a translated string. */
+  digitLabel: (n: number, total: number) => string;
   /** When set, the boxes show the error state and the message is announced. */
   error?: ReactNode;
   disabled?: boolean;
@@ -21,7 +23,17 @@ export type PinInputProps = {
 };
 
 /** One large numeric box per digit, for the guest phone flow. Typing advances, Backspace goes back, paste fills all. */
-export function PinInput({ label, value, onChange, onComplete, length = 4, error, disabled, id }: PinInputProps) {
+export function PinInput({
+  label,
+  value,
+  onChange,
+  onComplete,
+  length = 4,
+  digitLabel,
+  error,
+  disabled,
+  id,
+}: PinInputProps) {
   const auto = useId();
   const base = id ?? auto;
   const labelId = `${base}-label`;
@@ -99,7 +111,7 @@ export function PinInput({ label, value, onChange, onComplete, length = 4, error
             pattern="[0-9]*"
             maxLength={1}
             autoComplete={i === 0 ? "one-time-code" : "off"}
-            aria-label={`Digit ${i + 1} of ${length}`}
+            aria-label={digitLabel(i + 1, length)}
             aria-invalid={Boolean(error) || undefined}
             value={d}
             disabled={disabled}

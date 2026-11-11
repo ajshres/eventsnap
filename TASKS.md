@@ -8,7 +8,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 
 ## In progress
 
-- T-092 [ds] (haiku › sonnet) `PinInput`: per-digit accessible label as a prop (e.g. `digitLabel(n, total)`) instead of the hard-coded English "Digit n of N"; update its test with the test-writer · FR-G12, ADR 0007
 - T-061 [client] (sonnet › sonnet) Dashboard: events with status, uploads, storage, "N of 2 events used" · C2, FR-C3 · blocked by T-060, T-053
 - T-044 [api] (sonnet › sonnet) Repository contract suites and atomic operations: one exported contract suite per port (`accounts`, `events`, `guests`, `uploads`) run against the memory adapters; tenant and user insert-if-absent (T-037 note); event insert enforces maxEvents atomically (T-038 note); upload pending→ready is a conditional transition and counts and storage are added only when it matched (T-043 note); `guests.Counter` adapter for `uploads` · TR-6, MT-2, BR-1, BR-2, BR-4, BR-6 · ADR 0013 · seams: each module's `Repo` port; contract suites `RunRepoContract(t, newRepo)` · blocked by T-043
 
@@ -131,3 +130,4 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 - T-065 [guest] (sonnet › sonnet) React Router, TanStack Query, API client, device token; landing at `/e/:slug` with picture or accent, welcome message, optional name · G1, FR-G1, FR-G2 · blocked by T-011, T-036; hero visuals by T-095 · replaces T-008, T-009 for guest · 31 guest tests, typecheck, build, pnpm lint pass; 125 KB gz JS; verifier sonnet: pass
 - T-001 [client][guest] Move inline `style` props into layout CSS Modules so `pnpm lint` passes · ADR 0005 · resolved by T-060 and T-065 replacing the test pages · pnpm lint clean after T-060 and T-065 replaced the test pages
 - T-095 [ds] (sonnet › sonnet) `EventHero` organism: cover image or accent-colour fill, event name, date line and welcome message, as in G1 · G1 (`guest-landing`), FR-G1 · seams: props `name`, `dateLabel`, `welcome?`, `coverUrl?`, `accentColor`, `coverAlt`; what the user sees · blocked by none · 178 ds tests, build pass; scrim keeps white text AA on light accents; verifier sonnet: pass
+- T-092 [ds] (haiku › sonnet) `PinInput`: per-digit accessible label as a prop (e.g. `digitLabel(n, total)`) instead of the hard-coded English "Digit n of N"; update its test with the test-writer · FR-G12, ADR 0007 · 179 ds tests, build, app typechecks pass; verified by opus: pass

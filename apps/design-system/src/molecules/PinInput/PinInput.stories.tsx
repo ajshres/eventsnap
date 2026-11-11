@@ -6,7 +6,7 @@ import { PinInput } from "./PinInput";
 const meta = {
   title: "Molecules/PinInput",
   component: PinInput,
-  args: { label: "PIN", value: "", onChange: () => {} },
+  args: { label: "PIN", value: "", onChange: () => {}, digitLabel: (n, total) => `Digit ${n} of ${total}` },
   render: (args) => {
     const [value, setValue] = useState(args.value);
     return <PinInput {...args} value={value} onChange={setValue} />;
