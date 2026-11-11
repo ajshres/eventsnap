@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
@@ -13,4 +14,5 @@ export default defineConfig({
     proxy: { "/api": { target, changeOrigin: true } },
     watch: { usePolling: true }, // reliable file watching on Docker bind mounts
   },
+  test: { environment: "jsdom" },
 });

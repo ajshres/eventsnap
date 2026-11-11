@@ -10,8 +10,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 
 - T-034 [api] (sonnet › sonnet) `apperr` (PRD error codes as values) and `auth` module with the dev-token adapter · MT-4 · seams: `auth.Authenticator.Authenticate(*http.Request)`; dev tokens rejected outside `APP_ENV=local` · ADR 0012 · blocked by T-014
 - T-010 [api] (sonnet › sonnet) `openapi.yaml` for phase 0–1 core: `/api/me`, `/api/events` CRUD, regenerate-link, `/api/public/events/{slug}`, session, uploads, complete; error schema with every PRD code · seams: Go test loads and validates the spec and asserts these operations exist · ADR 0009 · blocked by T-014
-- T-031 [client] (haiku › sonnet) Vitest, Testing Library, jsdom; `pnpm test` runs it · seams: `HealthPage` rendered · ADR 0010
-- T-033 [guest] (haiku › sonnet) Vitest, Testing Library, jsdom; `pnpm test` runs it · seams: `UploadTestPage` rendered · ADR 0010
 - T-003 [ds] (haiku › sonnet) `Stack` and `Inline` with token `gap`/`align`/`justify` props · ADR 0005
 
 ## Blocked
@@ -126,3 +124,5 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 - T-032 [docs] TDD with a separate test agent, task sizes, `test-writer`, `implementer` and `verifier` agents, run logs; ADRs 0010–0013 · ADR 0010
 - T-014 [api] (haiku › sonnet) Go 1.26: `go.mod` with the `require` block and `go.sum` from `go mod tidy`; both Dockerfiles on `golang:1.26` · seams: none (`go build`, `go vet`, `go test` pass) · go build, vet, test pass; verified by orchestrator
 - T-015 [infra] (haiku › sonnet) `.env.example` with every variable `docker-compose.yml` reads · check: `docker compose --env-file .env.example config` succeeds · compose config passes with it; verified by orchestrator
+- T-031 [client] (haiku › sonnet) Vitest, Testing Library, jsdom; `pnpm test` runs it · seams: `HealthPage` rendered · ADR 0010 · client test passes; typecheck ok; verified by orchestrator
+- T-033 [guest] (haiku › sonnet) Vitest, Testing Library, jsdom; `pnpm test` runs it · seams: `UploadTestPage` rendered · ADR 0010 · guest test passes; typecheck ok; verified by orchestrator
