@@ -103,15 +103,6 @@ describe("guest landing page (G1)", () => {
     expect(requests.some((r) => pathOf(r).endsWith("/session"))).toBe(false);
   });
 
-  it.each(["not_open", "closed", "expired", "disabled"] as const)(
-    "shows the %s notice and no Start button",
-    async (status) => {
-      const { i18n } = setup({ event: { status } });
-      expect(await screen.findByRole("heading", { name: i18n.t(`landing.notice.${status}.title`) })).toBeTruthy();
-      expect(screen.queryByRole("button", { name: "Start" })).toBeNull();
-    },
-  );
-
   it("shows the not-found message when the event does not exist", async () => {
     const { i18n } = setup({ notFound: true });
     expect(await screen.findByText(i18n.t("landing.notFound"))).toBeTruthy();

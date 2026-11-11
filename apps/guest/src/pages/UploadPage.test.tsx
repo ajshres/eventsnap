@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient } from "@tanstack/react-query";
@@ -8,8 +8,8 @@ import { getDeviceToken } from "../device";
 import { makeApiClient } from "../api/client";
 import { AppProviders } from "../app/AppProviders";
 import { createAppRouter } from "../app/routes";
-import { UploadQueueProvider } from "../api/queueAdapter";
-import type { QueueItem } from "../api/uploadQueue";
+import { UploadQueueProvider, createQueueApi } from "../api/queueAdapter";
+import { createUploadQueue, type QueueItem } from "../api/uploadQueue";
 
 function fakeStorage(): Storage {
   const data = new Map<string, string>();
@@ -228,5 +228,88 @@ describe("guest upload page (G3, G4)", () => {
     const { pick, i18n } = setup({ queue });
     await pick([jpeg("a.jpg")]);
     expect(await screen.findByText(i18n.t("upload.left", { count: 7 }))).toBeTruthy();
+  });
+});
+
+// Real queue over a fake fetch, so a refused `begin` travels the whole path.
+function setupRefused(beginRefusal: { status: number; code: string }) {
+  let refused = false;
+  const fakeFetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const req = new Request(input, init);
+    const path = new URL(req.url, "http://localhost").pathname;
+    if (path.endsWith("/session")) return json({ allowance: { photosLeft: 8, videosLeft: 5 } });
+    if (path.endsWith("/uploads") && req.method === "POST") {
+      refused = true;
+      return json({ code: beginRefusal.code, message: "no" }, beginRefusal.status);
+    }
+    return json({ ...publicEvent, status: refused && beginRefusal.status === 410 ? "closed" : "open" });
+  }) as typeof fetch;
+  const apiClient = makeApiClient(() => getDeviceToken(fakeStorage()), fakeFetch);
+  let saved: QueueItem[] = [];
+  const queue = createUploadQueue({
+    api: createQueueApi(apiClient, "asha-wedding"),
+    storage: { post: async () => {} },
+    persistence: {
+      load: async () => saved,
+      save: async (items) => void (saved = items),
+      getFile: async () => undefined,
+      putFile: async () => {},
+      deleteFile: async () => {},
+    },
+    sleep: async () => {},
+  });
+  const i18n = createI18n("en");
+  const router = createAppRouter({ initialEntries: ["/e/asha-wedding/upload"] });
+  render(
+    <AppProviders
+      apiClient={apiClient}
+      queryClient={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      i18n={i18n}
+    >
+      <UploadQueueProvider queue={queue}>
+        <RouterProvider router={router} />
+      </UploadQueueProvider>
+    </AppProviders>,
+  );
+  const user = userEvent.setup({ applyAccept: false });
+  const pick = async () => {
+    await screen.findAllByText(i18n.t("upload.left", { count: 8 }));
+    await user.upload(document.querySelector('input[type="file"]') as HTMLInputElement, [jpeg("a.jpg")]);
+  };
+  return { i18n, router, pick };
+}
+
+describe("guest upload page refusals (G7)", () => {
+  it("goes to the closed screen when begin is refused with window_closed", async () => {
+    const { i18n, router, pick } = setupRefused({ status: 410, code: "window_closed" });
+    await pick();
+    expect(await screen.findByRole("heading", { name: i18n.t("status.closed.title") })).toBeTruthy();
+    expect(router.state.location.pathname).toBe("/e/asha-wedding/closed");
+  });
+
+  it("shows the full screen when begin is refused with event_full", async () => {
+    const { i18n, pick } = setupRefused({ status: 422, code: "event_full" });
+    await pick();
+    expect(await screen.findByRole("heading", { name: i18n.t("status.full.title") })).toBeTruthy();
+  });
+});
+
+describe("guest upload page offline notice", () => {
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, "onLine");
+  });
+  const setOnline = (value: boolean) =>
+    Object.defineProperty(navigator, "onLine", { configurable: true, get: () => value });
+
+  it("shows the offline notice on the offline event and hides it on online", async () => {
+    const { i18n } = setup();
+    await screen.findByText(i18n.t("upload.left", { count: 8 }));
+    expect(screen.queryByText(i18n.t("status.offline.title"))).toBeNull();
+    setOnline(false);
+    act(() => void window.dispatchEvent(new Event("offline")));
+    expect(await screen.findByText(i18n.t("status.offline.title"))).toBeTruthy();
+    setOnline(true);
+    act(() => void window.dispatchEvent(new Event("online")));
+    expect(screen.queryByText(i18n.t("status.offline.title"))).toBeNull();
   });
 });
