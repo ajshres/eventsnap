@@ -52,6 +52,7 @@ function eventBody(over: Record<string, unknown>) {
     name: "Event",
     type: "wedding",
     eventDate: "2026-12-12",
+    welcomeMessage: "",
     accentColor: "#0E6B5E",
     pinSet: false,
     windowStart: "2026-12-05T00:00:00Z",
@@ -83,6 +84,7 @@ function setup(post: PostResult = { status: 201, body: eventBody({}) }) {
       return json(post.body, post.status);
     }
     if (path === "/api/events") return json([]);
+    if (path === "/api/events/e9") return json({ photoCount: 0, videoCount: 0, guestCount: 0, ...(post.body as object) });
     return json({ code: "not_found", message: "no" }, 404);
   }) as typeof fetch;
   const session = createSession(storage);
@@ -167,7 +169,7 @@ describe("NewEventPage (C3)", () => {
     await screen.findByRole("heading", { level: 1, name: t("newEvent.title") });
     await fillValid(t);
     await submit(t);
-    expect(await screen.findByRole("heading", { level: 1, name: t("event.title") })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Event" })).toBeTruthy();
     expect(posts).toEqual([
       {
         name: "Asha's wedding",

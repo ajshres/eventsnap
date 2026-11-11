@@ -79,6 +79,9 @@ function setup(opts: { eventsUsed: number; maxEvents: number; events?: unknown[]
       if (opts.eventsStatus) return json({ code: "internal", message: "boom" }, opts.eventsStatus);
       return json(opts.events ?? []);
     }
+    const m = path.match(/^\/api\/events\/([^/]+)$/);
+    const found = m && (opts.events ?? []).find((e) => (e as { id: string }).id === m[1]);
+    if (found) return json({ photoCount: 0, videoCount: 0, guestCount: 0, ...(found as object) });
     return json({ code: "not_found", message: "no" }, 404);
   }) as typeof fetch;
   const session = createSession(storage);
@@ -157,7 +160,7 @@ describe("DashboardPage (C2)", () => {
   it("navigates in-app to the event page when an event card is clicked", async () => {
     const { t } = setup({ eventsUsed: 1, maxEvents: 2, events: [eventBody({ id: "e1", name: "Asha and Ram" })] });
     await userEvent.click(await screen.findByRole("link", { name: /Asha and Ram/ }));
-    expect(await screen.findByRole("heading", { level: 1, name: t("event.title") })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Asha and Ram" })).toBeTruthy();
     expect(screen.queryByRole("heading", { level: 1, name: t("dashboard.title") })).toBeNull();
   });
 
