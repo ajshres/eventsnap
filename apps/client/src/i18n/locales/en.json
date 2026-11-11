@@ -68,6 +68,42 @@
     }
   },
   "newEvent": {
-    "title": "Create event"
+    "title": "Create your event",
+    "name": "Event name",
+    "type": "Type",
+    "date": "Event date",
+    "welcome": "Welcome message",
+    "accent": "Accent colour",
+    "accentTeal": "Teal",
+    "accentRust": "Rust",
+    "accentIndigo": "Indigo",
+    "pin": "Guest PIN (optional)",
+    "gallery": "Guest gallery",
+    "galleryHint": "Let guests see each other's photos.",
+    "windowNote": "Uploads open 7 days before the event and close {{days}} days after.",
+    "submit": "Create event and get QR",
+    "failed": "We could not create your event. Please try again.",
+    "error": {
+      "nameRequired": "Enter an event name.",
+      "dateRequired": "Choose the event date.",
+      "pinInvalid": "The PIN must be 4 to 6 digits."
+    },
+    "cancel": "Cancel"
+  },
+  "eventType": {
+    "wedding": "Wedding",
+    "birthday": "Birthday",
+    "graduation": "Graduation",
+    "baby_shower": "Baby shower",
+    "corporate": "Corporate",
+    "celebration": "Celebration",
+    "other": "Other"
+  },
+  "limit": {
+    "title": "You have used both events",
+    "body": "Each account can have {{limit}} events. You have used {{count}}. To make a new one, delete an event you no longer need, or contact us for more.",
+    "contact": "Contact us",
+    "manage": "Manage events",
+    "adminNote": "Admin accounts are not limited."
   }
 }

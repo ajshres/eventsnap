@@ -1,0 +1,9 @@
+.page {
+  padding: var(--es-space-6);
+  max-width: 560px;
+}
+
+.actions {
+  display: flex;
+  gap: var(--es-space-4);
+}

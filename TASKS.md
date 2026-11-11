@@ -9,7 +9,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 ## In progress
 
 - T-069 [guest] (sonnet › sonnet) Thank-you (Upload more while allowance remains), limit reached, closed, not open, full, expired, offline · G5, G6, G7, FR-G9, FR-G10 · blocked by T-065, T-057
-- T-062 [client] (sonnet › sonnet) Create event, and the limit-reached page on `event_limit_reached` · C3, C6, FR-C4, FR-C5 · blocked by T-060, T-049, T-050, T-052
 
 ## Blocked
 
@@ -143,3 +142,4 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 - T-068 [guest] (sonnet › sonnet) Pick files and Uploading screens on the queue; refuse files over the limit with the limit shown; failed-by-limit items get a Remove action that deletes their stored file (T-067 verifier note) · G3, G4, FR-G4, FR-G6, BR-12 · blocked by T-067, T-055, T-056, T-101, T-102 · 54 guest tests, typecheck, build, lint; verifier sonnet fail (allowance maths, queue per mount, remove race) → pass on attempt 2
 - T-046 [api] (sonnet › sonnet) `httpapi` guest routes (`/api/public/events/{slug}…`) with the device-token header, including GET …/session (T-101) via `guests.Allowance` · FR-G1 to FR-G8 · seams: `httptest` · blocked by T-043, T-045 · race, vet, build; 13 spec-validated guest route tests; verifier sonnet fail (first XFF hop spoofable) → pass on attempt 2
 - T-048 [api] (sonnet › sonnet) Isolation test over HTTP: `dev-client-2` cannot read, list, change or sign uploads for `dev-client`'s event · MT-9, SEC-6 · seams: `httptest` · blocked by T-046 · isolation_test.go: every {eventId} route from the spec → 404 for dev-client-2, list, usage, cross-event complete; race/vet pass, no skips; regression suite (green on arrival); verified by orchestrator (opus)
+- T-062 [client] (sonnet › sonnet) Create event, and the limit-reached page on `event_limit_reached` · C3, C6, FR-C4, FR-C5 · blocked by T-060, T-049, T-050, T-052 · 29 client tests, typecheck, build, client lint; verifier sonnet fail (C6 contact link, C3 copy/order) → pass on attempt 2; contact address placeholder in apps/client/.env

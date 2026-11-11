@@ -6,6 +6,7 @@ import { AppLayout } from "../organisms/AppLayout";
 import { AccountPage } from "../pages/AccountPage";
 import { DashboardPage } from "../pages/DashboardPage";
 import { EventPage } from "../pages/EventPage";
+import { LimitPage } from "../pages/LimitPage";
 import { HealthPage } from "../pages/HealthPage";
 import { NewEventPage } from "../pages/NewEventPage";
 import { SignInPage } from "../pages/SignInPage";
@@ -32,6 +33,7 @@ export function createAppRouter({ devSignIn, initialEntries }: { devSignIn: bool
             { path: "account", element: <AccountPage /> },
             { path: "events/new", element: <NewEventPage /> },
             { path: "events/:id", element: <EventPage /> },
+            { path: "limit-reached", element: <LimitPage /> },
           ],
         },
         { path: "/health", element: <HealthPage /> },
