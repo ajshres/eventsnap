@@ -12,3 +12,9 @@
 .regular { font-weight: var(--es-font-weight-regular); }
 .medium { font-weight: var(--es-font-weight-medium); }
 .semibold { font-weight: var(--es-font-weight-semibold); }
+.display {
+  font-family: var(--es-type-display-family);
+  font-size: var(--es-type-display-size);
+  line-height: var(--es-type-display-line-height);
+}
+.onBrand { color: var(--es-color-text-on-brand); }

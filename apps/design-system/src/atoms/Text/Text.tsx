@@ -5,10 +5,10 @@ import s from "./Text.module.css";
 export type TextProps = HTMLAttributes<HTMLElement> & {
   /** Default p. */
   as?: "p" | "span" | "div" | "small";
-  /** Typography role. lg: body-lg, base: body, sm: body-sm, xs: caption. Default base. */
-  size?: "lg" | "base" | "sm" | "xs";
-  /** default: main text. body: long-form copy. muted: secondary. danger: errors. Default default. */
-  tone?: "default" | "body" | "muted" | "danger";
+  /** Typography role. display: display type for brand panels. lg: body-lg, base: body, sm: body-sm, xs: caption. Default base. */
+  size?: "display" | "lg" | "base" | "sm" | "xs";
+  /** default: main text. body: long-form copy. muted: secondary. danger: errors. onBrand: on the brand colour. Default default. */
+  tone?: "default" | "body" | "muted" | "danger" | "onBrand";
   /** Overrides the weight. Default regular. */
   weight?: "regular" | "medium" | "semibold";
 };
