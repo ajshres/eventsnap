@@ -5,6 +5,33 @@
   "auth": {
     "signOut": "Sign out"
   },
+  "nav": {
+    "account": "Account"
+  },
+  "account": {
+    "title": "Account",
+    "signedInAs": "Signed in as",
+    "plan": {
+      "label": "Plan",
+      "free": "Free"
+    },
+    "limits": "Plan limits",
+    "limit": {
+      "events": "Events",
+      "photosPerGuest": "Photos per guest",
+      "videosPerGuest": "Videos per guest",
+      "photoMaxMb": "Max photo size",
+      "videoMaxMb": "Max video size",
+      "eventCapGb": "Storage per event",
+      "retentionDays": "Retention"
+    },
+    "unlimited": "Unlimited",
+    "value": {
+      "mb": "{{count}} MB",
+      "gb": "{{count}} GB",
+      "days": "{{count}} days"
+    }
+  },
   "signIn": {
     "title": "Sign in to manage your events",
     "tagline": "Use the account you already have.",

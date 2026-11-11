@@ -3,6 +3,7 @@ import { LinkProvider } from "@eventsnap/design-system";
 import { RouterLink } from "./RouterLink";
 import { RequireAuth } from "./RequireAuth";
 import { AppLayout } from "../organisms/AppLayout";
+import { AccountPage } from "../pages/AccountPage";
 import { DashboardPage } from "../pages/DashboardPage";
 import { EventPage } from "../pages/EventPage";
 import { HealthPage } from "../pages/HealthPage";
@@ -28,6 +29,7 @@ export function createAppRouter({ devSignIn, initialEntries }: { devSignIn: bool
           ),
           children: [
             { index: true, element: <DashboardPage /> },
+            { path: "account", element: <AccountPage /> },
             { path: "events/new", element: <NewEventPage /> },
             { path: "events/:id", element: <EventPage /> },
           ],
