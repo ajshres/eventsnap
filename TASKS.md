@@ -22,7 +22,7 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 ### Wave 0: foundations (no dependencies)
 
 ### Wave 1: API modules
-- T-094 [api] (sonnet › sonnet) MongoDB adapters for the four repo ports with the data-model indexes, passing the T-044 contract suites when `MONGO_TEST_URI` is set; `uploads.Complete` marks ready and adds counts and storage in one transaction so a failure can't leave a ready upload uncounted (T-044 verifier note) · TR-6, MT-2, MT-6 · ADR 0013 · seams: the contract suites · blocked by T-044, T-016 (Docker) to run live
+- T-094 [api] (sonnet › sonnet) MongoDB adapters for the four repo ports with the data-model indexes, passing the T-044 contract suites when `MONGO_TEST_URI` is set; `uploads.Complete` marks ready and adds counts and storage in one transaction so a failure can't leave a ready upload uncounted (T-044 verifier note) · TR-6, MT-2, MT-6 · ADR 0013 · seams: the contract suites · blocked by T-044, T-016 (Docker) to run live · also implements `uploads.Repo.CountReady` (T-109) as one aggregation, not per-event queries on the list
 - T-047 [api] (sonnet › sonnet) Composition: `cmd/server` and `cmd/lambda` wire MongoDB, S3 and dev auth by `APP_ENV`; remove `/api/dev/*`; `scripts/smoke.mjs` runs the full flow (dev client creates an event, a guest uploads) · seams: `config.Load` test; smoke · blocked by T-094, T-046
 
 ### Wave 1: API client
