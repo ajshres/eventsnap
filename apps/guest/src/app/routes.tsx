@@ -1,4 +1,5 @@
 import { createBrowserRouter, createMemoryRouter, type RouteObject } from "react-router";
+import { ClosedPage } from "../pages/ClosedPage";
 import { LandingPage } from "../pages/LandingPage";
 import { NotFoundPage } from "../pages/NotFoundPage";
 import { PinPage } from "../pages/PinPage";
@@ -10,6 +11,7 @@ export function createAppRouter({ initialEntries }: { initialEntries?: string[] 
     { path: "/e/:slug", element: <LandingPage /> },
     { path: "/e/:slug/pin", element: <PinPage /> },
     { path: "/e/:slug/upload", element: <UploadPage /> },
+    { path: "/e/:slug/closed", element: <ClosedPage /> },
     { path: "/e/:slug/thanks", element: <ThanksPage /> },
     { path: "*", element: <NotFoundPage /> },
   ];

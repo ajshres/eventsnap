@@ -9,29 +9,7 @@
     "nameLabel": "Your name (optional)",
     "start": "Start",
     "startError": "We could not start. Please try again.",
-    "coverAlt": "Cover photo for {{name}}",
-    "notice": {
-      "not_open": {
-        "title": "Not open yet",
-        "body": "This event is not taking photos yet. Please come back when it starts."
-      },
-      "closed": {
-        "title": "Uploads are closed",
-        "body": "This event no longer accepts photos."
-      },
-      "expired": {
-        "title": "This event has ended",
-        "body": "The link for this event has expired."
-      },
-      "replaced": {
-        "title": "This link has changed",
-        "body": "The hosts have shared a new link or QR code. Please scan the new one."
-      },
-      "disabled": {
-        "title": "This event is unavailable",
-        "body": "Uploads for this event have been turned off."
-      }
-    }
+    "coverAlt": "Cover photo for {{name}}"
   },
   "pin": {
     "title": "Enter the event PIN",
@@ -81,6 +59,46 @@
     "body": "Check the link or scan the QR code again."
   },
   "thanks": {
-    "title": "Thank you!"
+    "title": "Thank you!",
+    "sent_one": "Your {{count}} file is with the hosts.",
+    "sent_other": "Your {{count}} files are with the hosts.",
+    "remaining": "You can add more while you still have room: {{photos}} photos and {{videos}} videos.",
+    "screenTitle": "On the venue screen",
+    "screen": "Your photos may appear on the screen at the venue after the hosts approve them.",
+    "uploadMore": "Upload more"
+  },
+  "status": {
+    "closed": {
+      "title": "Uploads are closed",
+      "body": "This event no longer accepts uploads. Please ask the hosts if you still have photos to share."
+    },
+    "expired": {
+      "title": "This event has ended",
+      "body": "The files for this event have been deleted and the link has expired."
+    },
+    "not_open": {
+      "title": "Not open yet",
+      "body": "This event opens on {{date}}. Please come back then."
+    },
+    "disabled": {
+      "title": "This event is unavailable",
+      "body": "Uploads for this event have been turned off."
+    },
+    "replaced": {
+      "title": "This link was replaced",
+      "body": "The hosts have shared a new link or QR code. Please scan the new one."
+    },
+    "full": {
+      "title": "This event is full",
+      "body": "This event cannot take more files. Please tell the hosts."
+    },
+    "offline": {
+      "title": "You are offline",
+      "body": "Your files stay in the list and upload when your connection is back."
+    }
+  },
+  "limit": {
+    "title": "You have shared all {{count}} photos",
+    "body": "That is the limit for each guest. Thank you for sharing!"
   }
 }

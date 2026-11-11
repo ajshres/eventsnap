@@ -10,7 +10,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 - T-109 [api] (haiku › sonnet) Event gains `photoCount`, `videoCount` and `guestCount` (guests with at least one ready upload), required in the spec and filled from uploads/guests; regenerate `@eventsnap/api-client` · C4, FR-C6 · seams: client_routes_test (GET event counts after a guest upload), events/guests module interface
 - T-063 [client] (sonnet › sonnet) Event page: guest link, copy, QR, close/reopen, regenerate link (confirm), delete (typed confirm) · C4, FR-C6, FR-C8, QR-6, QR-7 · blocked by T-062, T-024, T-058, T-109 (gallery, picture and print are T-059/FR-C13/C5)
-- T-069 [guest] (sonnet › sonnet) Thank-you (Upload more while allowance remains), limit reached, closed, not open, full, expired, offline · G5, G6, G7, FR-G9, FR-G10 · blocked by T-065, T-057
 
 ## Blocked
 
@@ -144,3 +143,4 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 - T-046 [api] (sonnet › sonnet) `httpapi` guest routes (`/api/public/events/{slug}…`) with the device-token header, including GET …/session (T-101) via `guests.Allowance` · FR-G1 to FR-G8 · seams: `httptest` · blocked by T-043, T-045 · race, vet, build; 13 spec-validated guest route tests; verifier sonnet fail (first XFF hop spoofable) → pass on attempt 2
 - T-048 [api] (sonnet › sonnet) Isolation test over HTTP: `dev-client-2` cannot read, list, change or sign uploads for `dev-client`'s event · MT-9, SEC-6 · seams: `httptest` · blocked by T-046 · isolation_test.go: every {eventId} route from the spec → 404 for dev-client-2, list, usage, cross-event complete; race/vet pass, no skips; regression suite (green on arrival); verified by orchestrator (opus)
 - T-062 [client] (sonnet › sonnet) Create event, and the limit-reached page on `event_limit_reached` · C3, C6, FR-C4, FR-C5 · blocked by T-060, T-049, T-050, T-052 · 29 client tests, typecheck, build, client lint; verifier sonnet fail (C6 contact link, C3 copy/order) → pass on attempt 2; contact address placeholder in apps/client/.env
+- T-069 [guest] (sonnet › sonnet) Thank-you (Upload more while allowance remains), limit reached, closed, not open, full, expired, offline · G5, G6, G7, FR-G9, FR-G10 · blocked by T-065, T-057 · 61 guest tests, typecheck, build (132 KB gz), lint; verifier sonnet: pass (plain PhoneLayout, no host names accepted)

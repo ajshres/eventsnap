@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, useNavigate, useParams } from "react-router";
 import { ApiError } from "@eventsnap/api-client";
@@ -16,6 +16,7 @@ import {
 import { usePublicEvent } from "../api/publicEvent";
 import { useGuestSession } from "../api/session";
 import { useUploadQueue } from "../api/queueAdapter";
+import { StatusScreen } from "../organisms/StatusScreen";
 import { isLimitFailure, type Kind } from "../api/uploadQueue";
 
 const MIB = 1024 * 1024;
@@ -29,10 +30,29 @@ export function UploadPage() {
   const { queue, items } = useUploadQueue(slug);
   const [refusals, setRefusals] = useState<string[]>([]);
 
+  const [online, setOnline] = useState(() => navigator.onLine);
+  useEffect(() => {
+    const on = () => setOnline(true);
+    const off = () => setOnline(false);
+    window.addEventListener("online", on);
+    window.addEventListener("offline", off);
+    return () => {
+      window.removeEventListener("online", on);
+      window.removeEventListener("offline", off);
+    };
+  }, []);
+
   const doneCount = items.filter((i) => i.status === "done").length;
 
   if (session.isError && session.error instanceof ApiError && session.error.status === 403) {
     return <Navigate to={`/e/${slug}`} replace />;
+  }
+  const refusedCode = (code: string) => items.some((i) => i.status === "failed" && i.error?.code === code);
+  if (["window_closed", "event_expired", "event_disabled"].some(refusedCode)) {
+    return <Navigate to={`/e/${slug}/closed`} replace />;
+  }
+  if (refusedCode("event_full")) {
+    return <StatusScreen variant="full" eventName={event.data?.name} />;
   }
   if (session.isPending || event.isPending) {
     return (
@@ -94,6 +114,11 @@ export function UploadPage() {
         <Heading level={1} size="h1">
           {t("upload.title")}
         </Heading>
+        {online ? null : (
+          <NoticePanel tone="warning" title={t("status.offline.title")}>
+            {t("status.offline.body")}
+          </NoticePanel>
+        )}
         <AllowanceCounter
           items={[
             {

@@ -2,10 +2,9 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router";
 import { ApiError } from "@eventsnap/api-client";
-import { Button, EventHero, FormField, NoticePanel, PhoneLayout, Stack, Text } from "@eventsnap/design-system";
+import { Button, EventHero, FormField, PhoneLayout, Stack, Text } from "@eventsnap/design-system";
 import { usePublicEvent, useStartSession } from "../api/publicEvent";
-
-const NOTICE_STATUSES = ["not_open", "closed", "expired", "replaced", "disabled"] as const;
+import { StatusScreen } from "../organisms/StatusScreen";
 
 export function LandingPage() {
   const { t, i18n } = useTranslation();
@@ -32,22 +31,14 @@ export function LandingPage() {
   }
 
   const data = event.data;
-  const notice = NOTICE_STATUSES.find((s) => s === data.status);
-  if (notice) {
-    return (
-      <PhoneLayout>
-        <NoticePanel tone={notice === "not_open" ? "info" : "closed"} title={t(`landing.notice.${notice}.title`)}>
-          {t(`landing.notice.${notice}.body`)}
-        </NoticePanel>
-      </PhoneLayout>
-    );
-  }
-
-  const displayName = name.trim();
   const date = new Intl.DateTimeFormat(i18n.language, { dateStyle: "long", timeZone: "UTC" }).format(
     new Date(`${data.eventDate}T00:00:00Z`),
   );
+  if (data.status !== "open") {
+    return <StatusScreen variant={data.status} eventName={data.name} date={date} />;
+  }
 
+  const displayName = name.trim();
   const start = () => {
     if (data.pinRequired) {
       navigate(`/e/${slug}/pin`, { state: { displayName } });
