@@ -12,6 +12,6 @@ import (
 
 func main() {
 	cfg := config.Load()
-	handler := httpapi.New(cfg, uploads.New(cfg.Uploads))
+	handler := httpapi.New(cfg, uploads.NewS3Storage(cfg.Uploads))
 	lambda.Start(httpadapter.NewV2(handler).ProxyWithContext)
 }

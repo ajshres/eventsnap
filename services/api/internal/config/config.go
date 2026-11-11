@@ -3,7 +3,6 @@ package config
 
 import (
 	"os"
-	"strconv"
 
 	"eventsnap/api/internal/uploads"
 )
@@ -25,10 +24,6 @@ func env(key, fallback string) string {
 
 // Load reads the configuration from environment variables.
 func Load() Config {
-	maxBytes, err := strconv.ParseInt(env("MAX_UPLOAD_BYTES", "15728640"), 10, 64)
-	if err != nil {
-		maxBytes = 15 * 1024 * 1024
-	}
 	return Config{
 		AppEnv:   env("APP_ENV", "local"),
 		MongoURI: env("MONGO_URI", "mongodb://mongo:27017/eventsnap"),
@@ -40,7 +35,6 @@ func Load() Config {
 			SecretKey:        os.Getenv("S3_SECRET_KEY"),
 			InternalEndpoint: env("S3_ENDPOINT_INTERNAL", "http://garage:3900"),
 			PublicEndpoint:   env("S3_ENDPOINT_PUBLIC", "http://localhost:3900"),
-			MaxBytes:         maxBytes,
 		},
 	}
 }

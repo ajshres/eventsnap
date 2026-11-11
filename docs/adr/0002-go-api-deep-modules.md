@@ -16,10 +16,10 @@ The API runs as a plain HTTP server locally and on AWS Lambda in production (TR-
     - `internal/uploads` (built)
     - `internal/events` (planned): events, PIN check-in, open/closed
     - `internal/notify` (planned): a Mailer port
-- **`uploads` interface:** `Begin(ctx, Target, contentType) (Ticket, error)`, `Confirm(ctx, Target, uploadID) (Upload, error)`, `Ping(ctx) error`. Errors: `ErrInvalidTarget`, `ErrNotUploaded`, `ErrTooLarge`. Hidden behind it:
+- **`uploads` interface:** `Begin(ctx, slug, deviceToken, BeginInput) (Ticket, error)`, `Complete(ctx, slug, deviceToken, uploadID) (Upload, error)` (T-043), `Ping(ctx) error`; errors are `apperr` codes (ADR 0013). Object storage sits behind a `Storage` port (S3 adapter, fake for tests). Hidden behind it:
   - the key layout `tenants/{tenant}/events/{event}/{upload}/original` (MT-3)
   - the 15-minute presigned POST with `content-length-range` (SEC-2)
-  - the server-side size check on Confirm, which deletes oversized objects (BR-11)
+  - the server-side checks on Begin and again on Complete, which deletes oversized objects (BR-11)
   - ID validation
   - the split between the internal and public S3 endpoints
 - **Seams:** add a port only when two adapters exist.
@@ -35,5 +35,5 @@ The API runs as a plain HTTP server locally and on AWS Lambda in production (TR-
 
 ## Consequences
 
-- `uploads` storage tests skip unless `UPLOADS_TEST_S3_ENDPOINT` is set. `make smoke` exercises the local-only `/api/dev/presign` and `/api/dev/confirm` endpoints, which go away once the real guest flow exists.
+- `uploads` storage tests skip unless `UPLOADS_TEST_S3_ENDPOINT` is set. `make smoke` runs the real guest flow end to end once T-047 lands (the old `/api/dev/*` endpoints are removed).
 - When `events` exists, `uploads.Begin` takes a guest session from it and enforces the per-guest limit, the closed-event rule and a content-type allowlist.

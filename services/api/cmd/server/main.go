@@ -20,7 +20,7 @@ func main() {
 	}
 	srv := &http.Server{
 		Addr:              ":" + port,
-		Handler:           httpapi.New(cfg, uploads.New(cfg.Uploads)),
+		Handler:           httpapi.New(cfg, uploads.NewS3Storage(cfg.Uploads)),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	log.Printf("api listening on :%s (env=%s)", port, cfg.AppEnv)

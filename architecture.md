@@ -38,16 +38,20 @@ Design-system contents today:
 services/api/
   cmd/server, cmd/lambda   composition roots
   internal/
+    apperr/    PRD error codes as values
+    auth/      principal from the request; dev tokens locally (ADR 0012)
     config/    reads the environment
     httpapi/   HTTP adapter (routes, decoding, error → status)
-    uploads/   deep module: Begin / Confirm / Ping       (built)
-    events/    deep module: events, PIN check-in        (planned)
+    accounts/  tenants, users, entitlements, compression flag
+    events/    events: create, edit, close, new link, public lookup
+    guests/    guest sessions, PIN check and lockout, allowance
+    uploads/   Begin (Complete: T-043) behind a Storage port (S3 / fake)
     notify/    Mailer port: smtp locally, ses in prod    (planned)
 ```
 
 Endpoints today:
 - `GET /api/healthz`
-- local only: `POST /api/dev/presign`, `GET /api/dev/confirm`
+- the rest of the spec (`services/api/openapi.yaml`) is served once T-045/T-046 land
 
 ## Local stack
 
