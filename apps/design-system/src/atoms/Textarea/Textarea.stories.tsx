@@ -14,3 +14,6 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = { args: { hint: "Shown to guests on arrival" } };
 export const Empty: Story = { args: { defaultValue: "", placeholder: "Say hi to your guests" } };
 export const Invalid: Story = { args: { error: "Message is too long" } };
+export const CustomCounter: Story = {
+  args: { counterLabel: (length, max) => `${length} of ${max} characters` },
+};

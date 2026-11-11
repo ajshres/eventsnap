@@ -12,11 +12,13 @@ export type TextareaProps = TextareaHTMLAttributes<HTMLTextAreaElement> & {
   hint?: ReactNode;
   /** When set, the field shows the error state and the message is announced to screen readers. */
   error?: ReactNode;
+  /** Renders the counter text from (length, max) when maxLength is set. Default is "n / max". */
+  counterLabel?: (length: number, max: number) => ReactNode;
 };
 
 /** A labelled multi-line field. With maxLength it shows a live "n / max" counter. */
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function Textarea(
-  { label, hint, error, id, className, maxLength, value, defaultValue, onChange, ...rest },
+  { label, hint, error, counterLabel, id, className, maxLength, value, defaultValue, onChange, ...rest },
   ref,
 ) {
   const ids = useFieldIds(id);
@@ -57,8 +59,8 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
           <span />
         )}
         {maxLength !== undefined ? (
-          <Text as="span" size="xs" tone="muted" className={s.counter}>
-            {`${length} / ${maxLength}`}
+          <Text as="span" size="xs" tone="muted" className={s.counter} aria-live="polite">
+            {counterLabel ? counterLabel(length, maxLength) : `${length} / ${maxLength}`}
           </Text>
         ) : null}
       </div>
