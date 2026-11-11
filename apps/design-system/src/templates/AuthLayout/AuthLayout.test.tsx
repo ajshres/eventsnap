@@ -37,4 +37,26 @@ describe("AuthLayout", () => {
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(screen.queryByRole("heading", { name: "EventSnap" })).not.toBeInTheDocument();
   });
+  it("shows the subline and footnote inside the brand panel when given", () => {
+    render(
+      <AuthLayout brand={{ ...brand, subline: "Share every moment.", footnote: "Made in Nepal" }}>
+        <p>content</p>
+      </AuthLayout>,
+    );
+    const panel = screen.getByRole("complementary");
+    expect(panel).toHaveTextContent("Share every moment.");
+    expect(panel).toHaveTextContent("Made in Nepal");
+  });
+
+  it("renders no subline or footnote when they are not given", () => {
+    render(
+      <AuthLayout brand={brand}>
+        <p>content</p>
+      </AuthLayout>,
+    );
+    const panel = screen.getByRole("complementary");
+    expect(panel).toHaveTextContent("EventSnap");
+    expect(panel).not.toHaveTextContent("Share every moment.");
+    expect(panel).not.toHaveTextContent("Made in Nepal");
+  });
 });

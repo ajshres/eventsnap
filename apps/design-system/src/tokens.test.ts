@@ -53,3 +53,9 @@ it("every token a component reads is defined", () => {
   }
   expect(missing).toEqual([]);
 });
+
+it("defines the 48px and 64px space tokens", () => {
+  const css = readFileSync(join(root, "styles", "base-tokens.css"), "utf8");
+  expect(css).toMatch(/--es-space-12:\s*48px/);
+  expect(css).toMatch(/--es-space-16:\s*64px/);
+});
