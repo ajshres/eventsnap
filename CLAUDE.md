@@ -58,7 +58,7 @@ Every task line also names its **verifier**: `sonnet`, or `opus` when the task i
 
 Every task and every bug is built test-first with the `/tdd` skill (`mattpocock-skills:tdd`): red, then green, one vertical slice at a time, tests only at the agreed seams. A bug starts with a test that reproduces it.
 
-The main session is the **orchestrator**: it splits the work, dispatches agents (up to 3 at once, on tasks in different projects or with no shared files), and moves tasks to Done. Three agents do the work:
+The main session is the **orchestrator**: it splits the work, dispatches agents (up to 3 at once, on tasks in different projects or with no shared files; at most one task per project between red and green, because a committed red test fails that project's suite and blocks verifying anything else there), and moves tasks to Done. Three agents do the work:
 
 1. **`test-writer`** (`.claude/agents/test-writer.md`, sonnet) writes the failing test for the next behaviour (one behaviour per slice; table cases of that one behaviour are fine) at an agreed seam, and shows it red for the right reason. It changes test files only. The orchestrator then stages the tests (`git add`), so any later change to them shows in `git diff`.
 2. **`implementer`** (`.claude/agents/implementer.md`, dispatched with the task's size as its model) writes the least code that turns that test green, without touching test files. If it believes a test is wrong, it stops and reports; the test goes back to `test-writer`.
