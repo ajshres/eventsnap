@@ -8,6 +8,7 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 
 ## In progress
 
+- T-041 [api] (sonnet › sonnet) `guests`: start or refresh a session by device token; PIN check with lockout after 5 wrong attempts for 15 minutes per device and per IP; remaining allowance · FR-G3, FR-G4, BR-10, SEC-4, SEC-5 · seams: `guests.Service`, fake clock · blocked by T-040
 - T-055 [ds] (sonnet › sonnet) `FilePicker` and `AllowanceCounter` ("12 of 20 photos") · G3, FR-G4 · replaces part of T-019
 - T-056 [ds] (sonnet › sonnet) `UploadRow` with progress, done, failed and Retry states · G4, FR-G7 · replaces part of T-019
 - T-067 [guest] (opus › opus) Upload queue engine: queue persisted across refresh, begin → POST to storage → complete, per-file progress, retry with backoff up to 3 times then Retry · FR-G7, NFR-2 · opus because it is a resumable state machine with retries · seams: `createUploadQueue({ api, storage, persistence })` with fakes · blocked by T-011
@@ -22,7 +23,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 ### Wave 0: foundations (no dependencies)
 
 ### Wave 1: API modules
-- T-041 [api] (sonnet › sonnet) `guests`: start or refresh a session by device token; PIN check with lockout after 5 wrong attempts for 15 minutes per device and per IP; remaining allowance · FR-G3, FR-G4, BR-10, SEC-4, SEC-5 · seams: `guests.Service`, fake clock · blocked by T-040
 - T-042 [api] (sonnet › sonnet) `uploads.Begin` with a storage port (S3 adapter + fake): per-guest photo and video counts, size per kind, event storage cap, upload window, content-type allowlist, key layout, ticket ≤15 minutes · BR-2 to BR-6, BR-8, BR-10, BR-11, SEC-2, SEC-3, MT-3, TR-17 · seams: `uploads.Service.Begin`, fake storage · blocked by T-041
 - T-043 [api] (sonnet › sonnet) `uploads.Complete`: re-check size and limits, check the file type from its first bytes, update event and session counters exactly once, delete oversized files · FR-G8, BR-11, SEC-3 · seams: `uploads.Service.Complete`, fake storage · blocked by T-042
 - T-044 [api] (sonnet › sonnet) MongoDB adapters for the accounts, events, guests and uploads repos, with the data-model indexes; contract tests run against memory always and MongoDB when `MONGO_TEST_URI` is set; tenant and user creation is insert-if-absent so concurrent first sign-ins can't duplicate or overwrite (T-037 verifier note); event creation enforces maxEvents atomically, not count-then-insert (T-038 verifier note) · TR-6, MT-2 · ADR 0013 · blocked by T-043
