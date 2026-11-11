@@ -8,10 +8,7 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 
 ## In progress
 
-- T-011 [api-client] (sonnet › sonnet) `apps/api-client`: types from `openapi-typescript`, `createApiClient({ baseUrl, getToken, getDeviceToken })` with `openapi-fetch`, an `ApiError` carrying the PRD code · seams: client against a mocked `fetch` (auth header set, error code parsed) · ADR 0009 · blocked by T-010
 - T-038 [api] (sonnet › sonnet) `events` create, list, get: tenant-scoped; slug of 8+ base32 characters, unique; BR-1 limit (`event_limit_reached`, admins exempt, deleted events not counted); FR-C4 validation (message ≤280, PIN 4–6 digits hashed with bcrypt, window within `windowDays`) · MT-2, MT-6, QR-1, BR-1, BR-8, BR-9, FR-C4, FR-C5, SEC-5, SEC-6 · seams: `events.Service`, memory repo, fake clock · blocked by T-037
-- T-049 [ds] (haiku › sonnet) `Textarea` with a character counter and limit · C3, FR-C4
-- T-057 [ds] (haiku › sonnet) `NoticePanel` for limit reached, closed, not open, full, expired, offline · G6, G7, FR-G9, BR-12 · replaces part of T-019
 
 ## Blocked
 
@@ -126,3 +123,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 - T-036 [guest] (haiku › sonnet) react-i18next with English and Nepali, language from the browser · FR-G12, NFR-11 · ADR 0007 · blocked by T-033 · 6 tests, typecheck pass; verified by orchestrator (opus)
 - T-010 [api] (sonnet › sonnet) `openapi.yaml` for phase 0–1 core: `/api/me`, `/api/events` CRUD, regenerate-link, `/api/public/events/{slug}`, session, uploads, complete; error schema with every PRD code · seams: Go test loads and validates the spec and asserts these operations exist · ADR 0009 · blocked by T-014 · 5 spec tests pass, go vet ok; verified by orchestrator (opus)
 - T-037 [api] (sonnet › sonnet) `accounts`: `Ensure(principal)` creates a personal tenant on first sign-in (admins: platform tenant) with entitlements copied from the plan; `Me` returns profile, entitlements, flags and events used · MT-1, MT-5, BR-1, TR-16 · seams: `accounts.Service` with memory repo · ADR 0013 · blocked by T-034 · tests, vet, race pass; verifier sonnet: pass
+- T-011 [api-client] (sonnet › sonnet) `apps/api-client`: types from `openapi-typescript`, `createApiClient({ baseUrl, getToken, getDeviceToken })` with `openapi-fetch`, an `ApiError` carrying the PRD code · seams: client against a mocked `fetch` (auth header set, error code parsed) · ADR 0009 · blocked by T-010 · 6 tests, typecheck pass; verified by orchestrator (opus)
+- T-049 [ds] (haiku › sonnet) `Textarea` with a character counter and limit · C3, FR-C4 · 88 ds tests, build, app typechecks pass; verifier sonnet: pass
+- T-057 [ds] (haiku › sonnet) `NoticePanel` for limit reached, closed, not open, full, expired, offline · G6, G7, FR-G9, BR-12 · replaces part of T-019 · verifier sonnet: pass
