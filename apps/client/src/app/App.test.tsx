@@ -55,6 +55,12 @@ function setup(opts: { devSignIn?: boolean; stored?: string; unauthenticated?: b
         headers: { "Content-Type": "application/json" },
       });
     }
+    if (new URL(req.url, "http://localhost").pathname === "/api/events") {
+      return new Response(JSON.stringify([]), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
     return new Response(JSON.stringify(me), {
       status: 200,
       headers: { "Content-Type": "application/json" },
