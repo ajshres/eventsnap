@@ -1,0 +1,30 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--es-space-4);
+  background: var(--es-color-bg-overlay);
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--es-space-4);
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 440px;
+  padding: var(--es-space-6);
+  border: var(--es-border-width-thin) solid var(--es-color-border-subtle);
+  border-radius: var(--es-radius-5);
+  background: var(--es-color-bg-surface);
+}
+.card[data-tone="danger"] {
+  border-color: var(--es-color-border-danger);
+}
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--es-space-2-5);
+}

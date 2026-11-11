@@ -13,3 +13,4 @@ export * from "./Stack/Stack";
 export * from "./Switch/Switch";
 export * from "./Text/Text";
 export * from "./Textarea/Textarea";
+export * from "./QrCode/QrCode";

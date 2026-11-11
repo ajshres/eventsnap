@@ -104,3 +104,7 @@ A layer imports only from layers below it (`src/layers.test.ts`).
 ## Exception: third-party brand artwork
 
 Provider logos in `SignInProviders` (Google, Facebook, Microsoft) keep their brand colours as hex values inside inline, `aria-hidden` SVGs. Brand artwork must not follow our theme, so it is the one place colours are not tokens. Everything else uses tokens.
+
+## Exception: QR code black and white
+
+`QrCode` draws its modules as `#000` on a `#fff` background, as hex values, whatever the theme or the event accent (QR-2). Scanners need that contrast. The accent colour only appears on the optional frame around the code, passed through the `--es-qr-frame-accent` custom property, which is the one allowed dynamic style. Never put a logo inside the code.

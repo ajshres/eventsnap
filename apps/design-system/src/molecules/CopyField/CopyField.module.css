@@ -1,0 +1,9 @@
+.row {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--es-space-2-5);
+}
+.input {
+  flex: 1;
+  min-width: 0;
+}

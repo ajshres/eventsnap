@@ -7,3 +7,5 @@ export * from "./PinInput/PinInput";
 export * from "./FilePicker/FilePicker";
 export * from "./AllowanceCounter/AllowanceCounter";
 export * from "./UploadRow/UploadRow";
+export * from "./ConfirmDialog/ConfirmDialog";
+export * from "./CopyField/CopyField";

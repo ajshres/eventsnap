@@ -1,0 +1,13 @@
+.svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.frame {
+  box-sizing: border-box;
+  width: var(--es-qr-size, 200px);
+  aspect-ratio: 1;
+  padding: var(--es-space-1);
+  border: var(--es-border-width-thick) solid var(--es-qr-frame-accent, var(--es-color-border-subtle));
+  border-radius: var(--es-radius-2);
+}
