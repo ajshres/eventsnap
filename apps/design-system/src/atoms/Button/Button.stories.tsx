@@ -13,6 +13,7 @@ type Story = StoryObj<typeof meta>;
 export const Primary: Story = {};
 export const Secondary: Story = { args: { variant: "secondary", children: "Print QR" } };
 export const Outline: Story = { args: { variant: "outline" } };
+export const Danger: Story = { args: { variant: "danger", children: "Retry" } };
 export const Loading: Story = { args: { loading: true, children: "Uploading..." } };
 export const Disabled: Story = { args: { disabled: true } };
 /** Guest phone flow: 56px tall and full width. */

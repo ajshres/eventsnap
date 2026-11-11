@@ -11,6 +11,7 @@
   --es-color-bg-brand: var(--es-teal-600);
   --es-color-bg-brand-hover: var(--es-teal-800);
   --es-color-bg-brand-subtle: var(--es-teal-100);
+  --es-color-bg-danger: var(--es-rust-700);
   --es-color-bg-danger-subtle: var(--es-rust-50);
   --es-color-bg-warning-subtle: var(--es-wheat-100);
   --es-color-bg-neutral-subtle: var(--es-sand-200);
@@ -22,6 +23,7 @@
   --es-color-text-brand: var(--es-teal-600);
   --es-color-text-brand-strong: var(--es-teal-800);
   --es-color-text-danger: var(--es-rust-700);
+  --es-color-text-success: var(--es-teal-800);
   --es-color-text-on-brand: var(--es-white);
 
   /* Borders */

@@ -1,6 +1,5 @@
 import { Button } from "../../atoms/Button/Button";
 import { ProgressBar } from "../../atoms/ProgressBar/ProgressBar";
-import { Text } from "../../atoms/Text/Text";
 import s from "./UploadRow.module.css";
 
 export type UploadStatus = "queued" | "uploading" | "done" | "failed";
@@ -27,21 +26,13 @@ export function UploadRow({ name, status, statusLabel, progress, thumbnailSrc, e
     <div className={s.row} data-status={status}>
       <div className={s.thumb}>{thumbnailSrc ? <img className={s.image} src={thumbnailSrc} alt="" /> : null}</div>
       <div className={s.body}>
-        <Text as="span" size="sm" weight="medium">
-          {name}
-        </Text>
-        {status === "uploading" ? <ProgressBar value={Math.round(progress * 100)} max={100} label={name} /> : null}
-        <Text as="span" size="xs" tone={status === "failed" ? "danger" : "muted"}>
-          {statusLabel}
-        </Text>
-        {status === "failed" && errorMessage ? (
-          <Text as="span" size="xs" tone="danger">
-            {errorMessage}
-          </Text>
-        ) : null}
+        <span className={s.name}>{name}</span>
+        {status === "uploading" ? <ProgressBar value={Math.round(progress * 100)} max={100} label={name} size="sm" /> : null}
+        <span className={s.status}>{statusLabel}</span>
+        {status === "failed" && errorMessage ? <span className={s.status}>{errorMessage}</span> : null}
       </div>
       {status === "failed" ? (
-        <Button variant="outline" size="md" onClick={onRetry}>
+        <Button variant="danger" size="md" onClick={onRetry}>
           {retryLabel}
         </Button>
       ) : null}

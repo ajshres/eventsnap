@@ -8,10 +8,12 @@ export type ProgressBarProps = {
   max?: number;
   /** Accessible name, required because the bar has no visible text of its own. */
   label: string;
+  /** sm: 6px, md: 8px. Default md. */
+  size?: "sm" | "md";
   className?: string;
 };
 
-export function ProgressBar({ value, max = 100, label, className }: ProgressBarProps) {
+export function ProgressBar({ value, max = 100, label, size = "md", className }: ProgressBarProps) {
   const safeMax = max > 0 ? max : 1;
   const clamped = Math.min(Math.max(value, 0), safeMax);
   return (
@@ -20,8 +22,9 @@ export function ProgressBar({ value, max = 100, label, className }: ProgressBarP
       aria-label={label}
       aria-valuemin={0}
       aria-valuemax={safeMax}
+      data-size={size}
       aria-valuenow={clamped}
-      className={cx(s.track, className)}
+      className={cx(s.track, s[size], className)}
     >
       <div className={s.fill} style={{ width: `${(clamped / safeMax) * 100}%` }} />
     </div>

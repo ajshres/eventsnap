@@ -43,6 +43,13 @@
 .outline:not(:disabled):hover {
   background: var(--es-color-bg-brand-subtle);
 }
+.danger {
+  background: var(--es-color-bg-danger);
+  color: var(--es-color-text-on-brand);
+}
+.danger:not(:disabled):hover {
+  opacity: 0.9;
+}
 
 .md {
   height: var(--es-size-control-md);
