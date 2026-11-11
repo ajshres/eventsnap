@@ -43,7 +43,7 @@ describe("UploadRow", () => {
   });
 
   it("styles the Retry button as danger when failed", () => {
-    setup({ status: "failed", statusLabel: "Failed", errorMessage: "Network lost", retryLabel: "Try again" });
+    setup({ status: "failed", statusLabel: "Failed", errorMessage: "Network lost", retryLabel: "Try again", onRetry: vi.fn() });
     expect(screen.getByRole("button", { name: "Try again" })).toHaveAttribute("data-variant", "danger");
   });
 
@@ -81,5 +81,11 @@ describe("UploadRow", () => {
     });
     expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Remove" })).toBeInTheDocument();
+  });
+
+  it("shows Remove but no Retry when failed with onRemove and no onRetry", () => {
+    setup({ status: "failed", statusLabel: "Failed", errorMessage: "Over the limit", retryLabel: "Retry", onRemove: vi.fn(), removeLabel: "Remove" });
+    expect(screen.getByRole("button", { name: "Remove" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
   });
 });
