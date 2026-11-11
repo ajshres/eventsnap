@@ -11,6 +11,7 @@ function Controlled({
   return (
     <PinInput
       label="Event PIN"
+      digitLabel={(n, total) => `Digit ${n} of ${total}`}
       {...rest}
       value={value}
       onChange={(v) => {
@@ -41,6 +42,16 @@ describe("PinInput", () => {
     render(<Controlled length={length} />);
     expect(screen.getAllByRole("textbox")).toHaveLength(length);
     expect(digit(length, length)).toBeInTheDocument();
+  });
+
+  it("names each input with the supplied digitLabel, not English text", () => {
+    render(<Controlled digitLabel={(n, t) => `अङ्क ${n} / ${t}`} />);
+    for (let i = 1; i <= 4; i++) {
+      expect(screen.getByLabelText(`अङ्क ${i} / 4`)).toBeInTheDocument();
+    }
+    screen.getAllByRole("textbox").forEach((el) => {
+      expect(el).not.toHaveAccessibleName(/Digit/);
+    });
   });
 
   it("asks the browser for a one-time code on the first input", () => {
