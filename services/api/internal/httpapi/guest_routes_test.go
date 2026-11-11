@@ -203,3 +203,37 @@ func TestPinLockoutByIPLocksOtherDevices(t *testing.T) {
 	a.wantError(a.guest(devTok(5), "POST", path, `{"pin":"0000"}`), 423, "pin_locked")
 	a.wantError(a.guest(devTok(6), "POST", path, `{"pin":"4821"}`), 423, "pin_locked")
 }
+
+func TestPinLockoutIPComesFromLastForwardedHopWhenProxyTrusted(t *testing.T) {
+	a := newAPIWith(t, true)
+	slug, _ := a.newEvent("4821")
+	path := pubPath(slug, "/session")
+	try := func(i int, pin string) resp {
+		return a.doHeaders(map[string]string{
+			"X-Device-Token":  devTok(i),
+			"X-Forwarded-For": fmt.Sprintf("198.51.100.%d, 203.0.113.9", i),
+		}, "POST", path, `{"pin":"`+pin+`"}`)
+	}
+	for i := 1; i <= 4; i++ {
+		a.wantError(try(i, "0000"), 422, "pin_invalid")
+	}
+	a.wantError(try(5, "0000"), 423, "pin_locked")
+	a.wantError(try(6, "4821"), 423, "pin_locked")
+}
+
+func TestPinLockoutIgnoresForwardedForWhenProxyNotTrusted(t *testing.T) {
+	a := newAPIWith(t, false)
+	slug, _ := a.newEvent("4821")
+	path := pubPath(slug, "/session")
+	try := func(i int, pin string) resp {
+		return a.doHeaders(map[string]string{
+			"X-Device-Token":  devTok(i),
+			"X-Forwarded-For": fmt.Sprintf("198.51.100.%d", i),
+		}, "POST", path, `{"pin":"`+pin+`"}`)
+	}
+	for i := 1; i <= 4; i++ {
+		a.wantError(try(i, "0000"), 422, "pin_invalid")
+	}
+	a.wantError(try(5, "0000"), 423, "pin_locked")
+	a.wantError(try(6, "4821"), 423, "pin_locked")
+}

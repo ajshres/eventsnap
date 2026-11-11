@@ -43,7 +43,9 @@ type api struct {
 	store  *uploads.FakeStorage
 }
 
-func newAPI(t *testing.T) *api {
+func newAPI(t *testing.T) *api { t.Helper(); return newAPIWith(t, false) }
+
+func newAPIWith(t *testing.T, trustProxy bool) *api {
 	t.Helper()
 	doc, err := openapi3.NewLoader().LoadFromFile(filepath.Join("..", "..", "openapi.yaml"))
 	if err != nil {
@@ -66,7 +68,7 @@ func newAPI(t *testing.T) *api {
 		func() string { n++; return "up" + string(rune('a'+n)) })
 
 	h := httpapi.New(httpapi.Deps{
-		Config:   config.Config{AppEnv: "local", PublicURL: publicURL},
+		Config:   config.Config{AppEnv: "local", PublicURL: publicURL, TrustProxy: trustProxy},
 		Auth:     auth.NewDev([]string{"admin@eventsnap.local"}),
 		Accounts: acc,
 		Events:   evs,
