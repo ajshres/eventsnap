@@ -1,7 +1,7 @@
 # Tasks
 
 Rules: permanent IDs (`T-NNN`, never reused), one line per task:
-`T-NNN [area] (size › verifier) what · reqs · seams · blocked by`. Sizes and the TDD, verify and retry loop are in root `CLAUDE.md`. Tasks under "Later" are split and sized before work starts. A task moves to Done only after its tests, type check and build pass and its verifier says `pass`. Keep the last 20 Done; move older ones to `docs/archive/tasks/done-YYYY-MM.md`. Run logs: `docs/runs/T-NNN.md`. Next ID: **T-110**.
+`T-NNN [area] (size › verifier) what · reqs · seams · blocked by`. Sizes and the TDD, verify and retry loop are in root `CLAUDE.md`. Tasks under "Later" are split and sized before work starts. A task moves to Done only after its tests, type check and build pass and its verifier says `pass`. Keep the last 20 Done; move older ones to `docs/archive/tasks/done-YYYY-MM.md`. Run logs: `docs/runs/T-NNN.md`. Next ID: **T-111**.
 
 Areas: `[ds]` design system · `[client]` · `[guest]` · `[api]` · `[api-client]` · `[infra]` · `[docs]`
 Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
@@ -9,7 +9,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 ## In progress
 
 - T-106 [api] (haiku › sonnet) PublicEvent for a replaced slug omits type, accentColor, compression and limits (spec makes them optional when status is replaced) instead of filling defaults · QR-7 · seams: guest_routes_test (replaced slug JSON) · blocked by T-046
-- T-107 [ds] (sonnet › sonnet) `ButtonLink`: a link styled as Button (variants primary/secondary, sizes), rendered through LinkProvider, 44px target, focus ring · C3, C6 · seams: ButtonLink test (link role, href, variant attribute), story
 - T-063 [client] (sonnet › sonnet) Event page: guest link, copy, QR, close/reopen, regenerate link (confirm), delete (typed confirm) · C4, FR-C6, FR-C8, QR-6, QR-7 · blocked by T-062, T-024, T-058, T-109 (gallery, picture and print are T-059/FR-C13/C5)
 
 ## Blocked
@@ -143,4 +142,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 - T-062 [client] (sonnet › sonnet) Create event, and the limit-reached page on `event_limit_reached` · C3, C6, FR-C4, FR-C5 · blocked by T-060, T-049, T-050, T-052 · 29 client tests, typecheck, build, client lint; verifier sonnet fail (C6 contact link, C3 copy/order) → pass on attempt 2; contact address placeholder in apps/client/.env
 - T-069 [guest] (sonnet › sonnet) Thank-you (Upload more while allowance remains), limit reached, closed, not open, full, expired, offline · G5, G6, G7, FR-G9, FR-G10 · blocked by T-065, T-057 · 61 guest tests, typecheck, build (132 KB gz), lint; verifier sonnet: pass (plain PhoneLayout, no host names accepted)
 - T-070 [guest] (haiku › sonnet) Bundle budget check: the build fails above 150 KB of gzipped JavaScript; at T-065 it was 125 KB (react-router, query-core, react-dom, i18next dominate) — levers: lazy routes for every screen after landing, design-system `sideEffects` listing only CSS so unused parts tree-shake · NFR-1 · blocked by T-065 · build runs check-bundle.mjs: 129.2 KB gz passes, GUEST_JS_BUDGET_KB=100 fails; lint clean; verified by orchestrator (opus)
+- T-110 [ds] (haiku › sonnet) Link safety: ButtonLink and TextLink share one `isExternal`/`safeHref` helper; `javascript:`, `data:` and `vbscript:` hrefs render as `#` (React 18 does not block them) · SEC · seams: ButtonLink and TextLink tests (unsafe scheme → href "#")
 - T-109 [api] (haiku › sonnet) Event gains `photoCount`, `videoCount` and `guestCount` (guests with at least one ready upload), required in the spec and filled from uploads/guests; regenerate `@eventsnap/api-client` · C4, FR-C6 · seams: client_routes_test (GET event counts after a guest upload), events/guests module interface · uploads.Repo.CountReady + contract subtest; race/vet/build pass; api-client regenerated, pnpm typecheck pass; verified by orchestrator (opus)
+- T-107 [ds] (sonnet › sonnet) `ButtonLink`: a link styled as Button (variants primary/secondary, sizes), rendered through LinkProvider, 44px target, focus ring · C3, C6 · seams: ButtonLink test (link role, href, variant attribute), story · 203 ds tests, build:ds, pnpm typecheck; verifier sonnet: pass (sizes follow Button: md/lg/touch)

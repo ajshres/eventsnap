@@ -1,6 +1,7 @@
 export * from "./Avatar/Avatar";
 export * from "./Badge/Badge";
 export * from "./Button/Button";
+export * from "./ButtonLink/ButtonLink";
 export * from "./Card/Card";
 export * from "./Eyebrow/Eyebrow";
 export * from "./Heading/Heading";

@@ -1,0 +1,8 @@
+.link {
+  box-sizing: border-box;
+  text-decoration: none;
+}
+.link:focus-visible {
+  outline: var(--es-border-width-thick) solid var(--es-color-focus-ring);
+  outline-offset: var(--es-border-width-thick);
+}
