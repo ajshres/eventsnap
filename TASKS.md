@@ -8,6 +8,10 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 
 ## In progress
 
+- T-050 [ds] (sonnet › sonnet) `Select` and `Switch` · C3
+- T-051 [ds] (sonnet › sonnet) `PinInput`: 4–6 digits, numeric keypad, touch size, error state · G2, FR-G3, FR-G12
+- T-053 [ds] (sonnet › sonnet) `EventCard` (thumbnail or accent, status, uploads, storage) and `EmptySlotCard` · C2, FR-C3 · replaces part of T-022
+- T-054 [ds] (sonnet › sonnet) `SignInProviders` (Google, Facebook, Microsoft buttons) · C1, FR-C1 · replaces part of T-022
 - T-038 [api] (sonnet › sonnet) `events` create, list, get: tenant-scoped; slug of 8+ base32 characters, unique; BR-1 limit (`event_limit_reached`, admins exempt, deleted events not counted); FR-C4 validation (message ≤280, PIN 4–6 digits hashed with bcrypt, window within `windowDays`) · MT-2, MT-6, QR-1, BR-1, BR-8, BR-9, FR-C4, FR-C5, SEC-5, SEC-6 · seams: `events.Service`, memory repo, fake clock · blocked by T-037
 
 ## Blocked
@@ -34,11 +38,7 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.7). Stack differences: A
 ### Wave 1: API client
 
 ### Wave 1: design system (from the mockups)
-- T-050 [ds] (sonnet › sonnet) `Select` and `Switch` · C3
-- T-051 [ds] (sonnet › sonnet) `PinInput`: 4–6 digits, numeric keypad, touch size, error state · G2, FR-G3, FR-G12
 - T-052 [ds] (sonnet › sonnet) `ColorSwatchPicker` (accent colour) · C3, FR-C4
-- T-053 [ds] (sonnet › sonnet) `EventCard` (thumbnail or accent, status, uploads, storage) and `EmptySlotCard` · C2, FR-C3 · replaces part of T-022
-- T-054 [ds] (sonnet › sonnet) `SignInProviders` (Google, Facebook, Microsoft buttons) · C1, FR-C1 · replaces part of T-022
 - T-055 [ds] (sonnet › sonnet) `FilePicker` and `AllowanceCounter` ("12 of 20 photos") · G3, FR-G4 · replaces part of T-019
 - T-056 [ds] (sonnet › sonnet) `UploadRow` with progress, done, failed and Retry states · G4, FR-G7 · replaces part of T-019
 - T-058 [ds] (sonnet › sonnet) `ConfirmDialog` with typed confirmation · FR-C8
