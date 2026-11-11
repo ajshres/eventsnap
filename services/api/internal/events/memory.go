@@ -1,0 +1,96 @@
+package events
+
+import (
+	"context"
+	"slices"
+	"sort"
+	"sync"
+
+	"eventsnap/api/internal/apperr"
+)
+
+type memoryRepo struct {
+	mu     sync.Mutex
+	events []Event
+}
+
+// NewMemoryRepo returns an in-memory Repo for tests.
+func NewMemoryRepo() Repo { return &memoryRepo{} }
+
+func clone(e Event) Event {
+	e.PreviousSlugs = slices.Clone(e.PreviousSlugs)
+	return e
+}
+
+func notFound() error { return apperr.New(apperr.NotFound, "event not found") }
+
+func (r *memoryRepo) Insert(_ context.Context, e Event) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for _, x := range r.events {
+		if x.Slug == e.Slug || slices.Contains(x.PreviousSlugs, e.Slug) {
+			return ErrSlugTaken
+		}
+	}
+	r.events = append(r.events, clone(e))
+	return nil
+}
+
+func (r *memoryRepo) Get(_ context.Context, tenantID, id string) (Event, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for _, x := range r.events {
+		if x.ID == id && x.TenantID == tenantID && x.Status != StatusDeleted {
+			return clone(x), nil
+		}
+	}
+	return Event{}, notFound()
+}
+
+func (r *memoryRepo) List(_ context.Context, tenantID string) ([]Event, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	var out []Event
+	for _, x := range r.events {
+		if x.TenantID == tenantID && x.Status != StatusDeleted {
+			out = append(out, clone(x))
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool { return out[i].CreatedAt.After(out[j].CreatedAt) })
+	return out, nil
+}
+
+func (r *memoryRepo) Update(_ context.Context, e Event) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for i, x := range r.events {
+		if x.ID == e.ID && x.TenantID == e.TenantID {
+			r.events[i] = clone(e)
+			return nil
+		}
+	}
+	return notFound()
+}
+
+func (r *memoryRepo) CountActive(_ context.Context, tenantID string) (int, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	n := 0
+	for _, x := range r.events {
+		if x.TenantID == tenantID && x.Status != StatusDeleted {
+			n++
+		}
+	}
+	return n, nil
+}
+
+func (r *memoryRepo) BySlug(_ context.Context, slug string) (Event, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for _, x := range r.events {
+		if x.Status != StatusDeleted && (x.Slug == slug || slices.Contains(x.PreviousSlugs, slug)) {
+			return clone(x), nil
+		}
+	}
+	return Event{}, notFound()
+}
