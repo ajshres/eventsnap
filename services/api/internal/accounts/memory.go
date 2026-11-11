@@ -1,0 +1,54 @@
+package accounts
+
+import (
+	"context"
+	"sync"
+
+	"eventsnap/api/internal/apperr"
+)
+
+type memoryRepo struct {
+	mu      sync.Mutex
+	tenants map[string]Tenant
+	users   map[string]User
+}
+
+// NewMemoryRepo returns an in-memory Repo, safe for concurrent use.
+// Values are copied in and out.
+func NewMemoryRepo() Repo {
+	return &memoryRepo{tenants: map[string]Tenant{}, users: map[string]User{}}
+}
+
+func (m *memoryRepo) GetTenant(_ context.Context, id string) (Tenant, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	t, ok := m.tenants[id]
+	if !ok {
+		return Tenant{}, apperr.New(apperr.NotFound, "tenant not found")
+	}
+	return t, nil
+}
+
+func (m *memoryRepo) PutTenant(_ context.Context, t Tenant) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.tenants[t.ID] = t
+	return nil
+}
+
+func (m *memoryRepo) GetUser(_ context.Context, id string) (User, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	u, ok := m.users[id]
+	if !ok {
+		return User{}, apperr.New(apperr.NotFound, "user not found")
+	}
+	return u, nil
+}
+
+func (m *memoryRepo) PutUser(_ context.Context, u User) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.users[u.ID] = u
+	return nil
+}
