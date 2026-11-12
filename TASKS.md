@@ -1,7 +1,7 @@
 # Tasks
 
 Rules: permanent IDs (`T-NNN`, never reused), one line per task:
-`T-NNN [area] (size › verifier) what · reqs · seams · blocked by`. Sizes and the TDD, verify and retry loop are in root `CLAUDE.md`. Tasks under "Later" are split and sized before work starts. A task moves to Done only after its tests, type check and build pass and its verifier says `pass`. Keep the last 20 Done; move older ones to `docs/archive/tasks/done-YYYY-MM.md`. Run logs: `docs/runs/T-NNN.md`. Next ID: **T-135**.
+`T-NNN [area] (size › verifier) what · reqs · seams · blocked by`. Sizes and the TDD, verify and retry loop are in root `CLAUDE.md`. Tasks under "Later" are split and sized before work starts. A task moves to Done only after its tests, type check and build pass and its verifier says `pass`. Keep the last 20 Done; move older ones to `docs/archive/tasks/done-YYYY-MM.md`. Run logs: `docs/runs/T-NNN.md`. Next ID: **T-143**.
 
 Areas: `[ds]` design system · `[client]` · `[guest]` · `[api]` · `[api-client]` · `[infra]` · `[docs]`
 Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
@@ -16,6 +16,13 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ## Todo
 
+- T-135 [api] (sonnet › sonnet) ZIP contract in `openapi.yaml` per ADR 0015 (T-072 split): `POST /api/events/{eventId}/zip` → 202 `ZipJob`; `GET /api/events/{eventId}/zip/{jobId}` → `ZipJob`; `ZipJob = { id, status: pending|running|ready|failed, fileCount, totalBytes, pollAfterMs, url?, expiresAt? }` (url and expiresAt only when ready; 15-minute signed link); 401, 404 (other tenant, unknown event or job) · FR-C7, SEC-1, ADR 0015 · seams: spec + openapi tests · blocked by none
+- T-136 [api] (haiku › sonnet) `uploads.Storage` gains streaming `Open(ctx, key) (io.ReadCloser, error)` and `Put(ctx, key, r io.Reader, contentType string) error` (S3 adapter uses the multipart upload manager so multi-GB objects never sit in memory; fake keeps bytes in memory) · ADR 0015 · seams: Storage fake test + S3 contract (when `UPLOADS_TEST_S3_ENDPOINT` set) · blocked by none
+- T-137 [api] (sonnet › sonnet) New module `internal/zips` per ADR 0015: `Service.Start(ctx, tenantID, eventID) (Job, error)` (one job in progress per event; a second start returns it), `Service.Get(ctx, tenantID, eventID, jobID) (Job, error)` (fresh 15-minute link when ready; `pollAfterMs` rule: heavy = over 500 MB or 500 files → 5 s for the first minute then 15 s, light → 1 s for the first 10 s then 3 s), a `Runner` port (in-process worker locally) that streams every ready and hidden upload into one ZIP under `…/zips/{jobId}.zip` with unique entry names, marks ready or failed; repo memory + contract; tenant-scoped · FR-C7, SEC-1, ADR 0013, ADR 0015 · seams: `zips.Service` with fake storage, uploads lister and clock · blocked by T-136
+- T-138 [api] (sonnet › sonnet) HTTP routes for T-135 in `httpapi` (decode, call `zips.Service`, map errors), wired in `internal/app`; the isolation test covers both routes for owner and intruder · FR-C7, MT-9 · seams: httptest against the spec · blocked by T-135, T-137
+- T-139 [api-client] (haiku › sonnet) Regenerate `@eventsnap/api-client` from the T-135 spec · seams: generated types · blocked by T-135
+- T-140 [client] (haiku › sonnet) Hooks in `src/api/`: `useStartZip(eventId)` and `useZipJob(eventId, jobId)` polling with `refetchInterval` = the job's `pollAfterMs` until ready or failed · FR-C7, ADR 0015 · seams: hooks with a fake fetch and fake timers · blocked by T-139
+- T-141 [client] (sonnet › sonnet) Wire "Download all (ZIP)" in `EventGallery`: start, show "Preparing your ZIP" with file count while it builds, download the link when ready (`location.assign`), show an error with retry when failed; English text keys; a missing design-system part becomes a `[ds]` task · FR-C7, BR-12, C4 · seams: page tests with a fake API · blocked by T-138, T-140
 ### Wave 0: foundations (no dependencies)
 
 ### Wave 1: API modules
@@ -40,7 +47,7 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 - T-013 [ds] `CHANGELOG.md` for the design system · ADR 0005
 
 ### Later: phase 1 (split before starting)
-- T-072 [api][client] ZIP of everything · FR-C7
+- T-142 [api] ZIP cleanup: delete ZIP objects and jobs 24 hours after they are ready; email the host when a ZIP is ready (needs `notify`) · FR-C7, ADR 0015
 - T-073 [api][client][ds] Event picture and thumbnail, or one of 6 sample pictures · FR-C13
 - T-074 [client][ds] Print QR: templates, exports, size guidance, labels, tags and series · C5, P1–P4, QR-3 to QR-11 · includes T-020
 - T-075 [api] Expiry job and reminder emails · BR-7, BR-13, FR-C9 · includes T-018
