@@ -173,3 +173,31 @@ func TestListOfAnotherTenantsOrUnknownEventIsNotFound(t *testing.T) {
 		wantCode(t, err, apperr.NotFound)
 	}
 }
+
+func TestListIncludesHiddenUploadsInTheSameOrderButNotPendingOrDeleted(t *testing.T) {
+	h := newHarness()
+	h.seed(t, "a", uploads.KindPhoto, uploads.StatusReady, 1)
+	h.seed(t, "b", uploads.KindPhoto, uploads.StatusHidden, 2)
+	h.seed(t, "c", uploads.KindPhoto, uploads.StatusReady, 3)
+	h.seed(t, "pend", uploads.KindPhoto, uploads.StatusPending, 4)
+	h.seed(t, "gone", uploads.KindPhoto, uploads.StatusDeleted, 5)
+
+	p, err := h.list(uploads.ListFilter{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := ids(p.Items); got != "c,b,a" {
+		t.Fatalf("items = %q, want c,b,a", got)
+	}
+	if p.Items[0].Hidden || !p.Items[1].Hidden || p.Items[2].Hidden {
+		t.Errorf("Hidden flags = %v,%v,%v; want false,true,false", p.Items[0].Hidden, p.Items[1].Hidden, p.Items[2].Hidden)
+	}
+}
+
+func TestListWithAMalformedCursorIsInvalidRequest(t *testing.T) {
+	h := newHarness()
+	for _, c := range []string{"!!!not-base64!!!", "bm8tc2VwYXJhdG9y", "Zm9vfGJhcg"} {
+		_, err := h.list(uploads.ListFilter{Cursor: c})
+		wantCode(t, err, apperr.InvalidRequest)
+	}
+}

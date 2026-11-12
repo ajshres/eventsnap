@@ -211,6 +211,17 @@ func (s *Service) Get(ctx context.Context, p auth.Principal, id string) (Event, 
 	return ev, nil
 }
 
+// ForTenant returns the tenant's event by id, or NotFound when it is unknown or
+// belongs to another tenant (ADR 0013).
+func (s *Service) ForTenant(ctx context.Context, tenantID, eventID string) (Event, error) {
+	ev, err := s.repo.Get(ctx, tenantID, eventID)
+	if err != nil {
+		return Event{}, err
+	}
+	ev.Status = derive(ev, s.now())
+	return ev, nil
+}
+
 // CountActive counts the tenant's non-deleted events (BR-9).
 func (s *Service) CountActive(ctx context.Context, tenantID string) (int, error) {
 	return s.repo.CountActive(ctx, tenantID)

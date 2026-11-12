@@ -47,6 +47,30 @@ type lister interface {
 	ListReady(ctx context.Context, tenantID, eventID string, kind uploads.Kind, after uploads.ListCursor, limit int) ([]uploads.Upload, error)
 }
 
+// Port method asserted here beyond today's uploads.Repo (T-127):
+//
+//	MarkHidden(ctx, tenantID, eventID, uploadID string, hidden bool) (uploads.Upload, error)
+//
+// Conditional flip between ready (hidden=false) and hidden (hidden=true), returning
+// the stored upload. Idempotent: setting the state it already has succeeds. NotFound
+// for a pending, completing or deleted upload, an unknown upload, another event, or
+// another tenant's event; nothing is changed then.
+type hider interface {
+	MarkHidden(ctx context.Context, tenantID, eventID, uploadID string, hidden bool) (uploads.Upload, error)
+}
+
+// Port method asserted here beyond today's uploads.Repo (T-127):
+//
+//	MarkDeletedFinished(ctx, tenantID, eventID, uploadID string) (uploads.Upload, error)
+//
+// Conditional move of a ready or hidden upload to deleted, returning the upload as it
+// was just before the move (its Key and SizeBytes). NotFound for a pending, completing
+// or already deleted upload, an unknown upload, another event, or another tenant's
+// event; nothing is changed then, so of concurrent calls exactly one succeeds.
+type finishedDeleter interface {
+	MarkDeletedFinished(ctx context.Context, tenantID, eventID, uploadID string) (uploads.Upload, error)
+}
+
 // RunRepoContract runs the contract against a fresh repo per subtest.
 func RunRepoContract(t *testing.T, newRepo func(t *testing.T) uploads.Repo) {
 	ctx := context.Background()
@@ -213,6 +237,103 @@ func RunRepoContract(t *testing.T, newRepo func(t *testing.T) uploads.Repo) {
 		check("videos", "t1", "e1", uploads.KindVideo, uploads.ListCursor{}, 10, "b")
 		check("other tenant", "t2", "e1", "", uploads.ListCursor{}, 10, "g")
 		check("wrong tenant for event", "t3", "e2", "", uploads.ListCursor{}, 10, "")
+	})
+
+	t.Run("MarkHidden flips ready and hidden both ways, idempotently, and refuses every other state", func(t *testing.T) {
+		r := newRepo(t)
+		h, ok := r.(hider)
+		if !ok {
+			t.Fatalf("uploads.Repo %T lacks MarkHidden", r)
+		}
+		for id, st := range map[string]uploads.Status{"rdy": uploads.StatusReady, "pend": uploads.StatusPending, "comp": uploads.StatusCompleting, "gone": uploads.StatusDeleted} {
+			if err := r.Insert(ctx, uploads.Upload{ID: id, TenantID: "t1", EventID: "e1", DeviceToken: "d", Kind: uploads.KindPhoto, Key: id, Status: st, DeclaredBytes: 10}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		status := func(id string) uploads.Status { u, _ := r.Get(ctx, "e1", id); return u.Status }
+		for _, step := range []struct {
+			hidden bool
+			want   uploads.Status
+		}{{true, uploads.StatusHidden}, {true, uploads.StatusHidden}, {false, uploads.StatusReady}, {false, uploads.StatusReady}} {
+			u, err := h.MarkHidden(ctx, "t1", "e1", "rdy", step.hidden)
+			if err != nil || u.ID != "rdy" || u.Status != step.want || status("rdy") != step.want {
+				t.Fatalf("MarkHidden(%v) = %+v, %v; want status %q", step.hidden, u, err, step.want)
+			}
+		}
+		for _, c := range []struct{ name, tenant, event, id string }{
+			{"pending", "t1", "e1", "pend"}, {"completing", "t1", "e1", "comp"}, {"deleted", "t1", "e1", "gone"},
+			{"unknown", "t1", "e1", "nope"}, {"other event", "t1", "e2", "rdy"}, {"other tenant", "t2", "e1", "rdy"},
+		} {
+			if _, err := h.MarkHidden(ctx, c.tenant, c.event, c.id, true); apperr.CodeOf(err) != apperr.NotFound {
+				t.Errorf("%s: err = %v, want NotFound", c.name, err)
+			}
+		}
+		if status("pend") != uploads.StatusPending || status("comp") != uploads.StatusCompleting || status("gone") != uploads.StatusDeleted || status("rdy") != uploads.StatusReady {
+			t.Error("a refused MarkHidden changed an upload")
+		}
+	})
+
+	t.Run("MarkDeletedFinished deletes ready and hidden uploads once and refuses every other state", func(t *testing.T) {
+		r := newRepo(t)
+		d, ok := r.(finishedDeleter)
+		if !ok {
+			t.Fatalf("uploads.Repo %T lacks MarkDeletedFinished", r)
+		}
+		for id, st := range map[string]uploads.Status{"rdy": uploads.StatusReady, "hid": uploads.StatusHidden, "pend": uploads.StatusPending, "comp": uploads.StatusCompleting, "gone": uploads.StatusDeleted, "other": uploads.StatusReady} {
+			tenant := "t1"
+			if id == "other" {
+				tenant = "t2"
+			}
+			if err := r.Insert(ctx, uploads.Upload{ID: id, TenantID: tenant, EventID: "e1", DeviceToken: "d", Kind: uploads.KindPhoto, Key: "key-" + id, Status: st, DeclaredBytes: 10, SizeBytes: 7}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		status := func(id string) uploads.Status { u, _ := r.Get(ctx, "e1", id); return u.Status }
+		for _, id := range []string{"rdy", "hid"} {
+			u, err := d.MarkDeletedFinished(ctx, "t1", "e1", id)
+			if err != nil || u.ID != id || u.Key != "key-"+id || u.SizeBytes != 7 || status(id) != uploads.StatusDeleted {
+				t.Fatalf("MarkDeletedFinished(%s) = %+v, %v; want the upload (key, size 7), now deleted", id, u, err)
+			}
+			if _, err := d.MarkDeletedFinished(ctx, "t1", "e1", id); apperr.CodeOf(err) != apperr.NotFound {
+				t.Errorf("%s again: err = %v, want NotFound", id, err)
+			}
+		}
+		for _, c := range []struct{ name, tenant, event, id string }{
+			{"pending", "t1", "e1", "pend"}, {"completing", "t1", "e1", "comp"}, {"deleted", "t1", "e1", "gone"},
+			{"unknown", "t1", "e1", "nope"}, {"other event", "t1", "e2", "other"}, {"other tenant", "t1", "e1", "other"},
+		} {
+			if _, err := d.MarkDeletedFinished(ctx, c.tenant, c.event, c.id); apperr.CodeOf(err) != apperr.NotFound {
+				t.Errorf("%s: err = %v, want NotFound", c.name, err)
+			}
+		}
+		if status("pend") != uploads.StatusPending || status("comp") != uploads.StatusCompleting || status("other") != uploads.StatusReady {
+			t.Error("a refused MarkDeletedFinished changed an upload")
+		}
+	})
+
+	t.Run("ListReady includes hidden uploads and CountReady counts them", func(t *testing.T) {
+		r := newRepo(t)
+		l, ok := r.(lister)
+		if !ok {
+			t.Fatalf("uploads.Repo %T lacks ListReady", r)
+		}
+		base := time.Date(2026, 11, 11, 12, 0, 0, 0, time.UTC)
+		for i, st := range []struct {
+			id string
+			s  uploads.Status
+		}{{"a", uploads.StatusReady}, {"b", uploads.StatusHidden}, {"c", uploads.StatusPending}, {"d", uploads.StatusDeleted}} {
+			u := uploads.Upload{ID: st.id, TenantID: "t1", EventID: "e1", DeviceToken: "d" + st.id, Kind: uploads.KindPhoto, Key: st.id, Status: st.s, DeclaredBytes: 10, CreatedAt: base.Add(time.Duration(i) * time.Minute)}
+			if err := r.Insert(ctx, u); err != nil {
+				t.Fatal(err)
+			}
+		}
+		got, err := l.ListReady(ctx, "t1", "e1", "", uploads.ListCursor{}, 10)
+		if err != nil || len(got) != 2 || got[0].ID != "b" || got[0].Status != uploads.StatusHidden || got[1].ID != "a" {
+			t.Errorf("ListReady = %+v, %v; want b (hidden), a", got, err)
+		}
+		if p, v, g, err := r.CountReady(ctx, "t1", "e1"); err != nil || p != 2 || v != 0 || g != 2 {
+			t.Errorf("CountReady = %d,%d,%d,%v; want 2,0,2 (hidden still counts)", p, v, g, err)
+		}
 	})
 
 	t.Run("10 concurrent MarkReady calls: exactly one true", func(t *testing.T) {

@@ -2,6 +2,7 @@ package uploads
 
 import (
 	"context"
+	"sort"
 	"sync"
 	"time"
 
@@ -108,12 +109,29 @@ func (r *memoryRepo) MarkDeleted(_ context.Context, eventID, uploadID string) (b
 	return r.transition(eventID, uploadID, StatusDeleted, 0)
 }
 
+func (r *memoryRepo) MarkHidden(_ context.Context, tenantID, eventID, uploadID string, hidden bool) (Upload, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	k := repoKey(eventID, uploadID)
+	u, ok := r.uploads[k]
+	if !ok || u.TenantID != tenantID || (u.Status != StatusReady && u.Status != StatusHidden) {
+		return Upload{}, apperr.New(apperr.NotFound, "upload not found")
+	}
+	if hidden {
+		u.Status = StatusHidden
+	} else {
+		u.Status = StatusReady
+	}
+	r.uploads[k] = u
+	return u, nil
+}
+
 func (r *memoryRepo) CountReady(_ context.Context, tenantID, eventID string) (photos, videos, guests int, err error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	devices := map[string]bool{}
 	for _, u := range r.uploads {
-		if u.TenantID != tenantID || u.EventID != eventID || u.Status != StatusReady {
+		if u.TenantID != tenantID || u.EventID != eventID || (u.Status != StatusReady && u.Status != StatusHidden) {
 			continue
 		}
 		if u.Kind == KindVideo {
@@ -124,4 +142,48 @@ func (r *memoryRepo) CountReady(_ context.Context, tenantID, eventID string) (ph
 		devices[u.DeviceToken] = true
 	}
 	return photos, videos, len(devices), nil
+}
+
+func (r *memoryRepo) ListReady(_ context.Context, tenantID, eventID string, kind Kind, after ListCursor, limit int) ([]Upload, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	var out []Upload
+	for _, u := range r.uploads {
+		if u.TenantID != tenantID || u.EventID != eventID || (u.Status != StatusReady && u.Status != StatusHidden) {
+			continue
+		}
+		if kind != "" && u.Kind != kind {
+			continue
+		}
+		if !after.CreatedAt.IsZero() || after.ID != "" {
+			if u.CreatedAt.After(after.CreatedAt) || (u.CreatedAt.Equal(after.CreatedAt) && u.ID >= after.ID) {
+				continue
+			}
+		}
+		out = append(out, u)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if !out[i].CreatedAt.Equal(out[j].CreatedAt) {
+			return out[i].CreatedAt.After(out[j].CreatedAt)
+		}
+		return out[i].ID > out[j].ID
+	})
+	if limit >= 0 && len(out) > limit {
+		out = out[:limit]
+	}
+	return out, nil
+}
+
+func (r *memoryRepo) MarkDeletedFinished(_ context.Context, tenantID, eventID, uploadID string) (Upload, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	k := repoKey(eventID, uploadID)
+	u, ok := r.uploads[k]
+	if !ok || u.TenantID != tenantID || (u.Status != StatusReady && u.Status != StatusHidden) {
+		return Upload{}, apperr.New(apperr.NotFound, "upload not found")
+	}
+	prior := u
+	u.Status = StatusDeleted
+	r.uploads[k] = u
+	return prior, nil
 }

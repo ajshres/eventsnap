@@ -54,7 +54,10 @@ const (
 	// API responses; callers outside this module treat it as pending.
 	StatusCompleting Status = "completing"
 	StatusReady      Status = "ready"
-	StatusDeleted    Status = "deleted"
+	// StatusHidden is a ready upload the host hid from the gallery; it still counts
+	// and still occupies storage, and it is a finished state like ready.
+	StatusHidden  Status = "hidden"
+	StatusDeleted Status = "deleted"
 )
 
 // allowed is the content-type allowlist per kind (SEC-3).
@@ -93,16 +96,28 @@ type Repo interface {
 	MarkReady(ctx context.Context, eventID, uploadID string, size int64) (bool, error)
 	// MarkDeleted moves a pending or completing upload to deleted, with the same conditional rule.
 	MarkDeleted(ctx context.Context, eventID, uploadID string) (bool, error)
-	// CountReady counts the event's ready photos and videos and the distinct
+	// MarkHidden flips a ready upload to hidden (hidden=true) or a hidden one back to
+	// ready, in one step; idempotent. NotFound for any other state or scope.
+	MarkHidden(ctx context.Context, tenantID, eventID, uploadID string, hidden bool) (Upload, error)
+	// MarkDeletedFinished moves a ready or hidden upload to deleted in one step and returns
+	// it as it was just before. NotFound for any other state or scope.
+	MarkDeletedFinished(ctx context.Context, tenantID, eventID, uploadID string) (Upload, error)
+	// CountReady counts the event's ready (and hidden) photos and videos and the distinct
 	// devices with at least one ready upload. Scoped to the tenant: an event of
 	// another tenant counts as zero.
 	CountReady(ctx context.Context, tenantID, eventID string) (photos, videos, guests int, err error)
+	// ListReady returns the tenant's event's ready uploads, newest first (CreatedAt
+	// desc, then ID desc), strictly after the cursor (zero = from the start), at most
+	// limit, of one kind when kind is not empty.
+	ListReady(ctx context.Context, tenantID, eventID string, kind Kind, after ListCursor, limit int) ([]Upload, error)
 }
 
 // Events is the slice of the events module uploads needs.
 type Events interface {
 	Resolve(ctx context.Context, slug string) (events.Event, error)
 	GuestStatus(events.Event) events.PublicStatus
+	// ForTenant returns the tenant's event, or NotFound when unknown or another tenant's.
+	ForTenant(ctx context.Context, tenantID, eventID string) (events.Event, error)
 }
 
 // Guests is the slice of the guests module uploads needs.
@@ -285,7 +300,7 @@ func (s *Service) Complete(ctx context.Context, slug, deviceToken, uploadID stri
 	if up.DeviceToken != deviceToken || up.Status == StatusDeleted {
 		return Upload{}, apperr.New(apperr.NotFound, "upload not found")
 	}
-	if up.Status == StatusReady {
+	if up.Status == StatusReady || up.Status == StatusHidden {
 		return up, nil
 	}
 
@@ -373,7 +388,7 @@ func (s *Service) Complete(ctx context.Context, slug, deviceToken, uploadID stri
 		if err != nil {
 			return Upload{}, err
 		}
-		if cur.Status == StatusReady {
+		if cur.Status == StatusReady || cur.Status == StatusHidden {
 			return cur, nil
 		}
 		return Upload{}, apperr.New(apperr.NotFound, "upload not found")
@@ -394,7 +409,7 @@ func (s *Service) awaitHolder(ctx context.Context, eventID, uploadID string) (Up
 			return Upload{}, err
 		}
 		switch cur.Status {
-		case StatusReady:
+		case StatusReady, StatusHidden:
 			return cur, nil
 		case StatusPending:
 			// The holder failed and handed the claim back; the caller may retry.
@@ -428,7 +443,7 @@ func (s *Service) reject(ctx context.Context, up Upload, claimedAt time.Time, re
 		if err != nil {
 			return Upload{}, err
 		}
-		if cur.Status == StatusReady {
+		if cur.Status == StatusReady || cur.Status == StatusHidden {
 			return cur, nil
 		}
 		return Upload{}, refusal

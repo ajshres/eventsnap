@@ -45,7 +45,7 @@ services/api/
     accounts/  tenants, users, entitlements, compression flag
     events/    events: create, edit, close, new link, public lookup
     guests/    guest sessions, PIN check and lockout, allowance
-    uploads/   Begin and Complete behind a Storage port (S3 / fake); Complete claims the upload (2-min lease), reserves the guest slot and event bytes atomically, then marks it ready
+    uploads/   Begin and Complete behind a Storage port (S3 / fake); Complete claims the upload (2-min lease), reserves the guest slot and event bytes atomically, then marks it ready; host gallery (tenant-scoped): List (cursor paged, newest first), SetHidden (hidden is finished, frees nothing), Delete (gives event bytes back, never the guest slot), DownloadURL; 15-min signed GET URLs
     notify/    Mailer port: smtp locally, ses in prod    (planned)
 ```
 
