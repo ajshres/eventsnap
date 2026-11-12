@@ -8,6 +8,7 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ## In progress
 
+- T-133 [api] (haiku › sonnet) Download names with non-ASCII characters: add the RFC 5987 `filename*=UTF-8''…` form next to the ASCII `filename=` fallback in `attachmentDisposition` (from T-126 verifier, non-blocking) · FR-C7 · seams: `uploads` PresignGet fake test + S3 contract · blocked by none
 
 ## Blocked
 
@@ -16,7 +17,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ## Todo
 
-- T-133 [api] (haiku › sonnet) Download names with non-ASCII characters: add the RFC 5987 `filename*=UTF-8''…` form next to the ASCII `filename=` fallback in `attachmentDisposition` (from T-126 verifier, non-blocking) · FR-C7 · seams: `uploads` PresignGet fake test + S3 contract · blocked by none
 - T-124 [api] (sonnet › opus) PIN lockout groups IPv6 clients by /64 prefix for the IP counter · FR-G3, SEC-4, ADR 0014 · seams: `guests.Service` · from T-117 review
 ### Wave 0: foundations (no dependencies)
 

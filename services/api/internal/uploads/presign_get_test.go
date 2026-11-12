@@ -82,6 +82,19 @@ func TestS3PresignGetServesObject(t *testing.T) {
 	if cd := resp.Header.Get("Content-Disposition"); cd != `attachment; filename="party.jpg"` {
 		t.Errorf("Content-Disposition = %q", cd)
 	}
+
+	u, err = s.PresignGet(ctx, key, time.Minute, "नमस्ते-u1.jpg")
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp, err = http.Get(u)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if cd := resp.Header.Get("Content-Disposition"); !strings.HasSuffix(cd, "; filename*=UTF-8''%E0%A4%A8%E0%A4%AE%E0%A4%B8%E0%A5%8D%E0%A4%A4%E0%A5%87-u1.jpg") {
+		t.Errorf("Content-Disposition = %q, want a filename*=UTF-8'' form", cd)
+	}
 }
 
 func TestS3PresignGetExpires(t *testing.T) {
@@ -135,5 +148,71 @@ func TestFakePresignGetSanitisesDownloadName(t *testing.T) {
 	name = strings.Trim(strings.TrimPrefix(name, "*"), `"`)
 	if strings.ContainsAny(name, "\"\r\n/") {
 		t.Errorf("file name %q must not contain quote, CR, LF or slash", name)
+	}
+}
+
+// disposition returns the Content-Disposition value the fake puts in its presigned URL.
+func disposition(t *testing.T, name string) string {
+	t.Helper()
+	var s uploads.Storage = uploads.NewFakeStorage()
+	u, err := s.PresignGet(context.Background(), "tenants/t1/events/e1/u1/original", time.Minute, name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pu, err := url.Parse(u)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return pu.Query().Get("response-content-disposition")
+}
+
+func TestFakePresignGetAsciiNameHasNoExtendedForm(t *testing.T) {
+	if got, want := disposition(t, "party.jpg"), `attachment; filename="party.jpg"`; got != want {
+		t.Errorf("Content-Disposition = %q, want %q", got, want)
+	}
+}
+
+func TestFakePresignGetNonAsciiNameAddsRFC5987Form(t *testing.T) {
+	cases := []struct{ name, fallbackSuffix, encoded string }{
+		{"नमस्ते-u1.jpg", "-u1.jpg", "%E0%A4%A8%E0%A4%AE%E0%A4%B8%E0%A5%8D%E0%A4%A4%E0%A5%87-u1.jpg"},
+		{"é a'(b)*%.jpg", "a'(b)*%.jpg", "%C3%A9%20a%27%28b%29%2A%25.jpg"},
+	}
+	for _, c := range cases {
+		got := disposition(t, c.name)
+		const pre = `attachment; filename="`
+		if !strings.HasPrefix(got, pre) {
+			t.Fatalf("%q: Content-Disposition = %q", c.name, got)
+		}
+		rest := strings.TrimPrefix(got, pre)
+		i := strings.Index(rest, `"; filename*=UTF-8''`)
+		if i < 0 {
+			t.Fatalf("%q: want filename*=UTF-8'' form after the fallback, got %q", c.name, got)
+		}
+		fallback, ext := rest[:i], strings.TrimPrefix(rest[i:], `"; filename*=UTF-8''`)
+		if fallback == "" || !strings.HasSuffix(fallback, c.fallbackSuffix) {
+			t.Errorf("%q: fallback %q should be non-empty and end with %q", c.name, fallback, c.fallbackSuffix)
+		}
+		for _, r := range fallback {
+			if r > 127 {
+				t.Errorf("%q: fallback %q must be ASCII", c.name, fallback)
+				break
+			}
+		}
+		if ext != c.encoded {
+			t.Errorf("%q: filename* = %q, want %q", c.name, ext, c.encoded)
+		}
+	}
+}
+
+func TestFakePresignGetSanitisesBothForms(t *testing.T) {
+	got := disposition(t, "é\"a\r\nb/c.jpg")
+	if strings.ContainsAny(got, "\r\n/") {
+		t.Errorf("Content-Disposition %q must not contain CR, LF or slash", got)
+	}
+	if strings.Count(got, `"`) != 2 {
+		t.Errorf("Content-Disposition %q: only the two quotes around the fallback are allowed", got)
+	}
+	if !strings.Contains(got, "filename*=UTF-8''%C3%A9ab") {
+		t.Errorf("Content-Disposition %q: filename* should be the cleaned name, encoded", got)
 	}
 }
