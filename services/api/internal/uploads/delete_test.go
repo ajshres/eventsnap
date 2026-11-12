@@ -112,6 +112,50 @@ func TestDeleteStillDeletesTheUploadWhenRemovingTheObjectFails(t *testing.T) {
 	}
 }
 
+type failOnceRemoveStorage struct {
+	uploads.EventStorage
+	failed bool
+}
+
+func (f *failOnceRemoveStorage) RemoveStorage(ctx context.Context, tenantID, eventID string, n int64) error {
+	if !f.failed {
+		f.failed = true
+		return errors.New("db down")
+	}
+	return f.EventStorage.RemoveStorage(ctx, tenantID, eventID, n)
+}
+
+// A failed RemoveStorage must not leave the row deleted with its bytes still counted:
+// the retry must succeed and give the storage back exactly once.
+func TestDeleteRetryAfterRemoveStorageFailsGivesStorageBackOnce(t *testing.T) {
+	h := newHarness()
+	h.seedWithObject(t, "u1", uploads.StatusReady)
+	free := accounts.Entitlements{PhotosPerGuest: 20, VideosPerGuest: 5, PhotoMaxMB: 15, VideoMaxMB: 50, EventCapGB: 5}
+	svc := uploads.New(h.storage, h.repo, h.events, h.guests, fakeEnts{free}, h.counter, &failOnceRemoveStorage{EventStorage: h.estore},
+		func() time.Time { return fixedNow }, func() string { return "x" })
+	ctx := context.Background()
+
+	if err := svc.Delete(ctx, "t1", "e1", "u1"); err == nil {
+		t.Fatal("first Delete = nil, want the RemoveStorage error")
+	}
+	if err := svc.Delete(ctx, "t1", "e1", "u1"); err != nil {
+		t.Fatalf("retry Delete = %v, want success", err)
+	}
+	if len(h.estore.removed) != 1 || h.estore.removed[0] != 100 {
+		t.Errorf("RemoveStorage given back = %v, want exactly [100]", h.estore.removed)
+	}
+	if got := h.statusOf(t, "u1"); got != uploads.StatusDeleted {
+		t.Errorf("status = %q, want deleted", got)
+	}
+	p, err := h.list(uploads.ListFilter{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := ids(p.Items); got != "" {
+		t.Errorf("List after delete = %q, want empty", got)
+	}
+}
+
 func (h *harness) download(tenant, event, id string) (string, error) {
 	return h.svc.DownloadURL(context.Background(), tenant, event, id)
 }
