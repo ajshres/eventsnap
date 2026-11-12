@@ -36,6 +36,17 @@ type claimer interface {
 	Claim(ctx context.Context, eventID, uploadID string, now time.Time, lease time.Duration) (bool, error)
 }
 
+// Port method asserted here beyond today's uploads.Repo (T-127):
+//
+//	ListReady(ctx, tenantID, eventID string, kind uploads.Kind, after uploads.ListCursor, limit int) ([]uploads.Upload, error)
+//
+// Ready uploads of the tenant's event, newest first (CreatedAt desc, then ID desc),
+// strictly after the cursor (zero cursor = from the start), at most limit, filtered
+// by kind when kind is not empty. Another tenant's event gives an empty list.
+type lister interface {
+	ListReady(ctx context.Context, tenantID, eventID string, kind uploads.Kind, after uploads.ListCursor, limit int) ([]uploads.Upload, error)
+}
+
 // RunRepoContract runs the contract against a fresh repo per subtest.
 func RunRepoContract(t *testing.T, newRepo func(t *testing.T) uploads.Repo) {
 	ctx := context.Background()
@@ -154,6 +165,54 @@ func RunRepoContract(t *testing.T, newRepo func(t *testing.T) uploads.Repo) {
 		check("t2", "e1", 0, 0, 0) // same event id, other tenant
 		check("t1", "e9", 0, 0, 0) // other tenant's event
 		check("t1", "nope", 0, 0, 0)
+	})
+
+	t.Run("ListReady returns ready uploads newest first with an id tiebreak, after a cursor, by kind, per tenant", func(t *testing.T) {
+		r := newRepo(t)
+		l, ok := r.(lister)
+		if !ok {
+			t.Fatalf("uploads.Repo %T lacks ListReady", r)
+		}
+		base := time.Date(2026, 11, 11, 12, 0, 0, 0, time.UTC)
+		add := func(id, tenant, event string, k uploads.Kind, st uploads.Status, min int) {
+			u := uploads.Upload{ID: id, TenantID: tenant, EventID: event, DeviceToken: "d", Kind: k, Key: id, Status: st, DeclaredBytes: 10, CreatedAt: base.Add(time.Duration(min) * time.Minute)}
+			if err := r.Insert(ctx, u); err != nil {
+				t.Fatal(err)
+			}
+		}
+		add("a", "t1", "e1", uploads.KindPhoto, uploads.StatusReady, 1)
+		add("b", "t1", "e1", uploads.KindVideo, uploads.StatusReady, 1) // ties with a
+		add("c", "t1", "e1", uploads.KindPhoto, uploads.StatusReady, 2)
+		add("d", "t1", "e1", uploads.KindPhoto, uploads.StatusPending, 3)
+		add("e", "t1", "e1", uploads.KindPhoto, uploads.StatusDeleted, 4)
+		add("f", "t1", "e2", uploads.KindPhoto, uploads.StatusReady, 5)
+		add("g", "t2", "e1", uploads.KindPhoto, uploads.StatusReady, 6)
+
+		ids := func(us []uploads.Upload) string {
+			s := ""
+			for i, u := range us {
+				if i > 0 {
+					s += ","
+				}
+				s += u.ID
+			}
+			return s
+		}
+		check := func(name, tenant, event string, kind uploads.Kind, after uploads.ListCursor, limit int, want string) {
+			t.Helper()
+			got, err := l.ListReady(ctx, tenant, event, kind, after, limit)
+			if err != nil || ids(got) != want {
+				t.Errorf("%s: ListReady = %q, %v; want %q", name, ids(got), err, want)
+			}
+		}
+		check("all", "t1", "e1", "", uploads.ListCursor{}, 10, "c,b,a")
+		check("limit", "t1", "e1", "", uploads.ListCursor{}, 2, "c,b")
+		check("after c", "t1", "e1", "", uploads.ListCursor{CreatedAt: base.Add(2 * time.Minute), ID: "c"}, 10, "b,a")
+		check("after tie b", "t1", "e1", "", uploads.ListCursor{CreatedAt: base.Add(time.Minute), ID: "b"}, 10, "a")
+		check("photos", "t1", "e1", uploads.KindPhoto, uploads.ListCursor{}, 10, "c,a")
+		check("videos", "t1", "e1", uploads.KindVideo, uploads.ListCursor{}, 10, "b")
+		check("other tenant", "t2", "e1", "", uploads.ListCursor{}, 10, "g")
+		check("wrong tenant for event", "t3", "e2", "", uploads.ListCursor{}, 10, "")
 	})
 
 	t.Run("10 concurrent MarkReady calls: exactly one true", func(t *testing.T) {

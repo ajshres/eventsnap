@@ -8,6 +8,8 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ## In progress
 
+- T-127 [api] (sonnet › sonnet) `uploads.Service` gallery operations, tenant-scoped: `List(ctx, tenantID, eventID, Filter{Kind, Cursor, Limit})` returns ready and hidden uploads newest first with signed thumb and full URLs; `SetHidden(ctx, tenantID, eventID, uploadID, hidden)` (ready ↔ hidden); `Delete(ctx, tenantID, eventID, uploadID)` (status deleted, object removed, event storage bytes given back; guest allowance not refunded); `DownloadURL(...)`. Memory repo + contract suite; another tenant's upload is NotFound · FR-C7, SEC-1, MT-9, ADR 0013 · seams: `uploads.Service`, repo contract · blocked by T-126
+- T-131 [client] (haiku › sonnet) Gallery hooks in `src/api/`: `useEventUploads(eventId, kind)` (infinite query over cursor), `useSetUploadHidden`, `useDeleteUpload`, `useUploadDownload` (fetch the URL, then navigate to it); invalidate the list and the event counts on change · FR-C7 · seams: hooks with a fake fetch · blocked by T-129
 
 ## Blocked
 
@@ -17,9 +19,7 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 ## Todo
 
 - T-133 [api] (haiku › sonnet) Download names with non-ASCII characters: add the RFC 5987 `filename*=UTF-8''…` form next to the ASCII `filename=` fallback in `attachmentDisposition` (from T-126 verifier, non-blocking) · FR-C7 · seams: `uploads` PresignGet fake test + S3 contract · blocked by none
-- T-127 [api] (sonnet › sonnet) `uploads.Service` gallery operations, tenant-scoped: `List(ctx, tenantID, eventID, Filter{Kind, Cursor, Limit})` returns ready and hidden uploads newest first with signed thumb and full URLs; `SetHidden(ctx, tenantID, eventID, uploadID, hidden)` (ready ↔ hidden); `Delete(ctx, tenantID, eventID, uploadID)` (status deleted, object removed, event storage bytes given back; guest allowance not refunded); `DownloadURL(...)`. Memory repo + contract suite; another tenant's upload is NotFound · FR-C7, SEC-1, MT-9, ADR 0013 · seams: `uploads.Service`, repo contract · blocked by T-126
 - T-128 [api] (sonnet › sonnet) HTTP routes for the T-125 endpoints in `httpapi` (decode, call `uploads.Service`, map errors only); add them to the isolation test's route table, substituting a real `{uploadId}` (today the test skips unrouted paths and never fills `{uploadId}`, so the four routes must answer an intruder with 404 `not_found`; since T-125 makes unknown API paths answer JSON `not_found` too, the test must also check that the owner does not get 404, so an unrouted path can't pass) · FR-C7, MT-9 · seams: httptest against the spec · blocked by T-125, T-127
-- T-131 [client] (haiku › sonnet) Gallery hooks in `src/api/`: `useEventUploads(eventId, kind)` (infinite query over cursor), `useSetUploadHidden`, `useDeleteUpload`, `useUploadDownload` (fetch the URL, then navigate to it); invalidate the list and the event counts on change · FR-C7 · seams: hooks with a fake fetch · blocked by T-129
 - T-132 [client] (sonnet › sonnet) Gallery section on the event page (C4, `event-page` mockup): `GalleryGrid` with All/Photos/Videos filter, multi-select, a selection bar (Hide or Unhide, Download when exactly one is selected, Delete with `ConfirmDialog`), Load more, empty state, English text keys; Download all (ZIP) button stays for T-072 · FR-C7, C4 · seams: page tests with a fake API · blocked by T-128, T-130, T-131
 - T-124 [api] (sonnet › opus) PIN lockout groups IPv6 clients by /64 prefix for the IP counter · FR-G3, SEC-4, ADR 0014 · seams: `guests.Service` · from T-117 review
 ### Wave 0: foundations (no dependencies)
