@@ -302,10 +302,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/events/{eventId}/zip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start the event's ZIP download
+         * @description Starts the event's ZIP job, or returns the one already running. The client polls getZip, waiting pollAfterMs between calls. Another tenant's event, or an unknown one, is 404.
+         */
+        post: operations["startZip"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/events/{eventId}/zip/{jobId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: components["parameters"]["EventId"];
+                jobId: components["parameters"]["JobId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Check a ZIP job
+         * @description Returns the job's status. When ready, url is a signed link valid for 15 minutes. Wait pollAfterMs before polling again.
+         */
+        get: operations["getZip"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        ZipJob: {
+            id: string;
+            /** @enum {string} */
+            status: "pending" | "running" | "ready" | "failed";
+            fileCount: number;
+            /** Format: int64 */
+            totalBytes: number;
+            pollAfterMs: number;
+            /** @description A signed link valid for 15 minutes; present only when status is ready. */
+            url?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+        };
         GalleryUpload: {
             id: string;
             /** @enum {string} */
@@ -575,6 +633,7 @@ export interface components {
         EventId: string;
         Slug: string;
         UploadId: string;
+        JobId: string;
     };
     requestBodies: never;
     headers: never;
@@ -1083,6 +1142,55 @@ export interface operations {
             409: components["responses"]["Conflict"];
             410: components["responses"]["Gone"];
             422: components["responses"]["Unprocessable"];
+        };
+    };
+    startZip: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZipJob"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getZip: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: components["parameters"]["EventId"];
+                jobId: components["parameters"]["JobId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZipJob"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
         };
     };
 }
