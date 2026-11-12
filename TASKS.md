@@ -8,7 +8,7 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ## In progress
 
-- T-136 [api] (haiku › sonnet) `uploads.Storage` gains streaming `Open(ctx, key) (io.ReadCloser, error)` and `Put(ctx, key, r io.Reader, contentType string) error` (S3 adapter uses the multipart upload manager so multi-GB objects never sit in memory; fake keeps bytes in memory) · ADR 0015 · seams: Storage fake test + S3 contract (when `UPLOADS_TEST_S3_ENDPOINT` set) · blocked by none
+- T-136 [api] (haiku › sonnet) `uploads.Storage` gains streaming `Open(ctx, key) (io.ReadCloser, error)` and `Upload(ctx, key, r io.Reader, contentType string) error` (named Upload so it does not clash with the fake's `Put` test helper; S3 adapter uses the multipart upload manager so multi-GB objects never sit in memory; fake keeps bytes in memory) · ADR 0015 · seams: Storage fake test + S3 contract (when `UPLOADS_TEST_S3_ENDPOINT` set) · blocked by none
 
 ## Blocked
 
