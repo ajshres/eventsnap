@@ -38,4 +38,22 @@ describe("Thumbnail", () => {
     render(<Thumbnail {...base} kind="video" durationLabel="0:42" />);
     expect(screen.getByText("0:42")).toBeInTheDocument();
   });
+
+  it("shows a visible hiddenLabel badge and marks the tile dimmed when hidden", () => {
+    const { container } = render(<Thumbnail {...base} hidden hiddenLabel="Hidden" />);
+    expect(screen.getByText("Hidden")).toBeVisible();
+    expect(container.querySelector('[data-hidden="true"]')).not.toBeNull();
+  });
+
+  it("shows no badge and no dimmed mark when not hidden", () => {
+    const { container } = render(<Thumbnail {...base} hiddenLabel="Hidden" />);
+    expect(screen.queryByText("Hidden")).not.toBeInTheDocument();
+    expect(container.querySelector("[data-hidden]")).toBeNull();
+  });
+
+  it("exposes the hidden badge text to screen readers as part of the tile", () => {
+    render(<Thumbnail {...base} hidden hiddenLabel="Hidden" />);
+    expect(screen.getByText("Hidden")).not.toHaveAttribute("aria-hidden", "true");
+    expect(screen.getByText("Hidden").closest("[aria-hidden='true']")).toBeNull();
+  });
 });

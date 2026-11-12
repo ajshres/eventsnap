@@ -62,4 +62,23 @@ describe("GalleryGrid", () => {
     render(<GalleryGrid {...base} actions={<button type="button">Download all</button>} />);
     expect(screen.getByRole("button", { name: "Download all" })).toBeInTheDocument();
   });
+
+  it("shows the labels.hidden badge on hidden items only, and the checkbox still works", () => {
+    const onSelectedChange = vi.fn();
+    const withHidden = [{ ...items[0], hidden: true }, items[1], items[2]];
+    render(
+      <GalleryGrid
+        {...base}
+        items={withHidden}
+        labels={{ ...labels, hidden: "Hidden" }}
+        onSelectedChange={onSelectedChange}
+      />,
+    );
+    expect(screen.getAllByText("Hidden")).toHaveLength(1);
+    const cells = screen.getAllByRole("listitem");
+    expect(within(cells[0]).getByText("Hidden")).toBeVisible();
+    expect(within(cells[1]).queryByText("Hidden")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select Photo A" }));
+    expect(onSelectedChange).toHaveBeenCalledWith("a", true);
+  });
 });
