@@ -86,6 +86,7 @@ function setup(opts: Opts = {}) {
     const path = new URL(req.url, "http://localhost").pathname;
     if (path === "/api/me") return json(meBody);
     if (path === "/api/events" && req.method === "GET") return json([]);
+    if (path === "/api/events/e1/uploads" && req.method === "GET") return json({ items: [] });
     if (path.startsWith("/api/events/e1")) {
       if (req.method !== "GET") calls.push(`${req.method} ${path}`);
       if (req.method === "GET") {

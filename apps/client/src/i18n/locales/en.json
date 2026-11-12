@@ -155,5 +155,29 @@
       "down": "down"
     },
     "mailpit": "Emails sent by the app appear in <link>Mailpit</link>."
+  },
+  "gallery": {
+    "title": "Gallery",
+    "filter": "Show",
+    "all": "All",
+    "photos": "Photos",
+    "videos": "Videos",
+    "empty": "No uploads yet.",
+    "select": "Select upload",
+    "hidden": "Hidden",
+    "altPhoto": "Guest photo",
+    "altVideo": "Guest video",
+    "downloadAll": "Download all (ZIP)",
+    "selected_one": "{{count}} selected",
+    "selected_other": "{{count}} selected",
+    "hide": "Hide",
+    "unhide": "Unhide",
+    "download": "Download",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "loadMore": "Load more",
+    "deleteTitle": "Delete uploads?",
+    "deleteBody_one": "{{count}} upload will be permanently deleted.",
+    "deleteBody_other": "{{count}} uploads will be permanently deleted."
   }
 }

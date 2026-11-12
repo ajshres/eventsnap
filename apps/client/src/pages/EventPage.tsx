@@ -15,6 +15,7 @@ import {
   TextLink,
   UsageMeter,
 } from "@eventsnap/design-system";
+import { EventGallery } from "../organisms/EventGallery";
 import { useCloseEvent, useDeleteEvent, useEvent, useRegenerateLink, useReopenEvent } from "../api/events";
 import { useMe } from "../api/me";
 import { formatBytes } from "../lib/formatBytes";
@@ -142,6 +143,7 @@ export function EventPage() {
             </Stack>
           </div>
         </div>
+        <EventGallery eventId={e.id} />
       </Stack>
       <ConfirmDialog
         open={dialog === "regenerate"}
