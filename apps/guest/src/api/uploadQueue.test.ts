@@ -474,4 +474,85 @@ describe("uploadQueue", () => {
     expect(storage.state.posts).toBe(1);
     expect(item.status).toBe("done");
   });
+
+  describe("remembers the posted upload (uploadId, posted)", () => {
+    const inProgress: RetryableErr = {
+      status: 409, code: "upload_in_progress", message: "Another complete is running", retryable: true,
+    };
+    const seedItem = (extra: Record<string, unknown>) => ({
+      id: "r1", name: "a.jpg", kind: "photo", size: 1, contentType: "image/jpeg",
+      status: "queued", progress: 0, attempts: 0, ...extra,
+    });
+
+    it("a manual retry after complete gave up goes straight to complete, without begin or a second post", async () => {
+      const api = fakeApi({ completeErrors: Array(5).fill(inProgress) });
+      const storage = fakeStorage();
+      const { queue } = build({ api, storage });
+      const first = untilIdle(queue);
+      await queue.add([file("a.jpg")]);
+      const [failed] = await first;
+      expect(failed.status).toBe("failed");
+      api.calls.length = 0;
+
+      queue.retry(failed.id);
+      const [item] = await untilIdle(queue);
+
+      expect(api.calls).toEqual(["complete:up-1"]);
+      expect(storage.state.posts).toBe(1);
+      expect(item.status).toBe("done");
+    });
+
+    it("an item restored with uploadId and posted resumes with complete only", async () => {
+      const persistence = fakePersistence({
+        seed: [seedItem({ uploadId: "up-9", posted: true })],
+        seedFiles: ["r1"],
+      });
+      const api = fakeApi();
+      const storage = fakeStorage();
+      const { queue } = build({ api, storage, persistence });
+      const idle = untilIdle(queue);
+      await queue.restore();
+      const [item] = await idle;
+
+      expect(api.calls).toEqual(["complete:up-9"]);
+      expect(storage.state.posts).toBe(0);
+      expect(item.status).toBe("done");
+    });
+
+    it("an item restored without uploadId still starts from begin", async () => {
+      const persistence = fakePersistence({ seed: [seedItem({})], seedFiles: ["r1"] });
+      const api = fakeApi();
+      const storage = fakeStorage();
+      const { queue } = build({ api, storage, persistence });
+      const idle = untilIdle(queue);
+      await queue.restore();
+      const [item] = await idle;
+
+      expect(api.calls).toEqual(["begin:1", "complete:up-1"]);
+      expect(storage.state.posts).toBe(1);
+      expect(item.status).toBe("done");
+    });
+
+    it.each([
+      { code: "file_missing", status: 409 },
+      { code: "not_found", status: 404 },
+    ])("a manual retry after complete failed with $code starts fresh from begin", async ({ code, status }) => {
+      const api = fakeApi({ completeErrors: [{ status, code, message: "gone", retryable: false }] });
+      const storage = fakeStorage();
+      const { queue } = build({ api, storage });
+      const first = untilIdle(queue);
+      await queue.add([file("a.jpg")]);
+      const [failed] = await first;
+      expect(failed.status).toBe("failed");
+      expect(failed.error?.code).toBe(code);
+      api.calls.length = 0;
+
+      queue.retry(failed.id);
+      const [item] = await untilIdle(queue);
+
+      expect(api.calls).toEqual(["begin:2", "complete:up-2"]);
+      expect(storage.state.posts).toBe(2);
+      expect(item.status).toBe("done");
+    });
+  });
 });
