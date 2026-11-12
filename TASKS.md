@@ -8,6 +8,8 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ## In progress
 
+- T-121 [ds] (haiku › sonnet) (Inline already covered by Stack.test.tsx) `SignInProviders` layout in a module; `Avatar`/`ProgressBar` drop `className`/`style` with T-002 · from review
+- T-122 [guest] (sonnet › sonnet) Upload queue: on `upload_in_progress` (409) retry only `complete(uploadId)` with backoff, never restart from begin (avoids a duplicate photo) · FR-G8 · seams: `uploadQueue` with fake api
 
 ## Blocked
 
@@ -16,10 +18,8 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ## Todo
 
-- T-122 [guest] (sonnet › sonnet) Upload queue: on `upload_in_progress` (409) retry only `complete(uploadId)` with backoff, never restart from begin (avoids a duplicate photo) · FR-G8 · seams: `uploadQueue` with fake api
-- T-117 [api] (sonnet › opus) PIN lockout keys: IP lock applies across events (not per event), a correct PIN does not clear the IP counter, document that `TRUST_PROXY` must be on behind CloudFront · FR-G3, SEC-4 · seams: `guests.Service` · from review
+- T-117 [api] (sonnet › opus) PIN lockout, venue-safe (owner decision 2026-11-11): keep per-event keys; device lock after 5 wrong PINs (unchanged), IP lock after 20 wrong PINs per event (shared venue Wi-Fi); document that `TRUST_PROXY` must be on behind CloudFront · FR-G3, SEC-4 · seams: `guests.Service` · from review
 - T-118 [api] (sonnet › sonnet) Adapter cleanup per ADR 0002: replaced-slug defaults gone (done by T-106, check), "no session" error kind from `guests.Allowance`, `NewFromConfig` back in `cmd/` (or amend the doc), `PORT` read in `internal/config`, device-token middleware for guest routes · seams: existing httptest suites stay green · from review
-- T-121 [ds] (haiku › sonnet) `Inline` test; `SignInProviders` layout in a module; `Avatar`/`ProgressBar` drop `className`/`style` with T-002 · from review
 ### Wave 0: foundations (no dependencies)
 
 ### Wave 1: API modules

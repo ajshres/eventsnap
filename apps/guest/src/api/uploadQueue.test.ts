@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createUploadQueue } from "./uploadQueue";
+import { createUploadQueue, isLimitFailure } from "./uploadQueue";
 import type { QueueItem } from "./uploadQueue";
 
 type ApiErr = { status: number; code: string; message: string };
@@ -9,7 +9,10 @@ function file(name: string, type = "image/jpeg") {
   return new File([name], name, { type });
 }
 
-function fakeApi(opts: { beginErrors?: (ApiErr | undefined)[] } = {}) {
+type RetryableErr = ApiErr & { retryable: boolean };
+
+function fakeApi(opts: { beginErrors?: (ApiErr | undefined)[]; completeErrors?: (RetryableErr | undefined)[]; completeAlways?: RetryableErr } = {}) {
+  const completeErrors = [...(opts.completeErrors ?? [])];
   const calls: string[] = [];
   const errors = [...(opts.beginErrors ?? [])];
   let n = 0;
@@ -25,6 +28,8 @@ function fakeApi(opts: { beginErrors?: (ApiErr | undefined)[] } = {}) {
     },
     async complete(uploadId: string) {
       calls.push(`complete:${uploadId}`);
+      const cerr = opts.completeAlways ?? completeErrors.shift();
+      if (cerr) throw cerr;
       return { allowance: { photosLeft: 1, videosLeft: 1 } };
     },
   };
@@ -415,5 +420,58 @@ describe("uploadQueue", () => {
 
     expect(storage.state.posts).toBe(0);
     expect(queue.items()).toEqual([]);
+  });
+
+  describe("upload_in_progress on complete", () => {
+    const inProgress: RetryableErr = {
+      status: 409, code: "upload_in_progress", message: "Another complete is running", retryable: true,
+    };
+
+    it("retries complete with the same uploadId, without begin or a second storage post, and ends done", async () => {
+      const api = fakeApi({ completeErrors: [inProgress, inProgress] });
+      const storage = fakeStorage();
+      const sleeper = fakeSleep();
+      const { queue } = build({ api, storage, sleep: sleeper });
+      const idle = untilIdle(queue);
+      await queue.add([file("a.jpg")]);
+      const [item] = await idle;
+
+      expect(api.calls).toEqual(["begin:1", "complete:up-1", "complete:up-1", "complete:up-1"]);
+      expect(storage.state.posts).toBe(1);
+      expect(item.status).toBe("done");
+      expect(sleeper.delays.length).toBe(2);
+    });
+
+    it("fails as retryable after 5 complete tries with backoff, calling begin exactly once", async () => {
+      const api = fakeApi({ completeAlways: inProgress });
+      const storage = fakeStorage();
+      const sleeper = fakeSleep();
+      const { queue } = build({ api, storage, sleep: sleeper });
+      const idle = untilIdle(queue);
+      await queue.add([file("a.jpg")]);
+      const [item] = await idle;
+
+      expect(api.calls.filter((c) => c.startsWith("begin"))).toHaveLength(1);
+      expect(api.calls.filter((c) => c === "complete:up-1")).toHaveLength(5);
+      expect(storage.state.posts).toBe(1);
+      expect(sleeper.delays).toEqual([1000, 2000, 4000, 8000]);
+      expect(item.status).toBe("failed");
+      expect(item.error?.code).toBe("upload_in_progress");
+      expect(isLimitFailure(item.error!.code)).toBe(false);
+    });
+  });
+
+  it("still retries a begin failure from begin", async () => {
+    const err = { status: 503, code: "unknown_error", message: "x" };
+    const api = fakeApi({ beginErrors: [err] });
+    const storage = fakeStorage();
+    const { queue } = build({ api, storage });
+    const idle = untilIdle(queue);
+    await queue.add([file("a.jpg")]);
+    const [item] = await idle;
+
+    expect(api.calls).toEqual(["begin:1", "begin:2", "complete:up-2"]);
+    expect(storage.state.posts).toBe(1);
+    expect(item.status).toBe("done");
   });
 });
