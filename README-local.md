@@ -87,6 +87,7 @@ The image is linux/arm64, as in production. On an Intel machine Docker runs it u
 - **api keeps restarting:** run `docker compose logs api`. The most common cause is s3-init failing; run `docker compose logs s3-init`.
 - **Uploads fail in the browser with a CORS error:** the page origin must be listed in `infra/local/cors.json`; re-run `docker compose up s3-init`.
 - **pnpm install fails or is stale:** `docker compose down -v` removes the cached modules, then start again.
+- **Every guest shares one IP (PIN lockouts hit everyone):** `TRUST_PROXY` must be `true` when the API runs behind CloudFront or another proxy, otherwise all guests share the proxy's IP.
 
 ## Go modules
 

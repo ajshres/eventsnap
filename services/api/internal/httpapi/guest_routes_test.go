@@ -192,16 +192,29 @@ func TestClosedEventShowsClosedAndRefusesUploads(t *testing.T) {
 }
 
 // All test requests share one RemoteAddr (127.0.0.1), so different devices
-// guessing wrong PINs count against the same client IP.
+// guessing wrong PINs count against the same client IP. A device locks at 5
+// wrong PINs, the IP at 20 counted across devices.
+const ipPinLimit = 20
+
+// wrongPinsFromDistinctDevices sends one wrong PIN from each of devices 1..n
+// (each device stays under its own limit) and expects the first n-1 to be
+// plain pin_invalid and the nth to hit the IP lock.
+func wrongPinsFromDistinctDevices(a *api, n int, try func(i int, pin string) resp) {
+	for i := 1; i < n; i++ {
+		a.wantError(try(i, "0000"), 422, "pin_invalid")
+	}
+	a.wantError(try(n, "0000"), 423, "pin_locked")
+}
+
 func TestPinLockoutByIPLocksOtherDevices(t *testing.T) {
 	a := newAPI(t)
 	slug, _ := a.newEvent("4821")
 	path := pubPath(slug, "/session")
-	for i := 1; i <= 4; i++ {
-		a.wantError(a.guest(devTok(i), "POST", path, `{"pin":"0000"}`), 422, "pin_invalid")
+	try := func(i int, pin string) resp {
+		return a.guest(devTok(i), "POST", path, `{"pin":"`+pin+`"}`)
 	}
-	a.wantError(a.guest(devTok(5), "POST", path, `{"pin":"0000"}`), 423, "pin_locked")
-	a.wantError(a.guest(devTok(6), "POST", path, `{"pin":"4821"}`), 423, "pin_locked")
+	wrongPinsFromDistinctDevices(a, ipPinLimit, try)
+	a.wantError(try(ipPinLimit+1, "4821"), 423, "pin_locked")
 }
 
 func TestPinLockoutIPComesFromLastForwardedHopWhenProxyTrusted(t *testing.T) {
@@ -214,11 +227,8 @@ func TestPinLockoutIPComesFromLastForwardedHopWhenProxyTrusted(t *testing.T) {
 			"X-Forwarded-For": fmt.Sprintf("198.51.100.%d, 203.0.113.9", i),
 		}, "POST", path, `{"pin":"`+pin+`"}`)
 	}
-	for i := 1; i <= 4; i++ {
-		a.wantError(try(i, "0000"), 422, "pin_invalid")
-	}
-	a.wantError(try(5, "0000"), 423, "pin_locked")
-	a.wantError(try(6, "4821"), 423, "pin_locked")
+	wrongPinsFromDistinctDevices(a, ipPinLimit, try)
+	a.wantError(try(ipPinLimit+1, "4821"), 423, "pin_locked")
 }
 
 func TestPinLockoutIgnoresForwardedForWhenProxyNotTrusted(t *testing.T) {
@@ -231,11 +241,8 @@ func TestPinLockoutIgnoresForwardedForWhenProxyNotTrusted(t *testing.T) {
 			"X-Forwarded-For": fmt.Sprintf("198.51.100.%d", i),
 		}, "POST", path, `{"pin":"`+pin+`"}`)
 	}
-	for i := 1; i <= 4; i++ {
-		a.wantError(try(i, "0000"), 422, "pin_invalid")
-	}
-	a.wantError(try(5, "0000"), 423, "pin_locked")
-	a.wantError(try(6, "4821"), 423, "pin_locked")
+	wrongPinsFromDistinctDevices(a, ipPinLimit, try)
+	a.wantError(try(ipPinLimit+1, "4821"), 423, "pin_locked")
 }
 
 var replacedOmitted = []string{"type", "accentColor", "compression", "limits", "pinRequired", "welcomeMessage", "eventDate"}

@@ -21,6 +21,7 @@ const (
 	minDeviceTokenLen = 16
 	maxDisplayName    = 60
 	maxPinFailures    = 5
+	maxIPPinFailures  = 20
 	pinWindow         = 15 * time.Minute
 	pinLockout        = 15 * time.Minute
 )
@@ -58,6 +59,11 @@ type Repo interface {
 	// Release gives back one reserved photo (or video).
 	Release(ctx context.Context, eventID, deviceToken string, video bool) error
 	Failures(ctx context.Context, key string) (count int, lockedUntil time.Time, err error)
+	// ReserveAttempt atomically counts one try unless the key is locked or already
+	// at limit failures in the window (PinLocked, nothing counted). Returns the new count.
+	ReserveAttempt(ctx context.Context, key string, now time.Time, window time.Duration, limit int) (int, error)
+	// RefundAttempt gives back one counted try, never below zero.
+	RefundAttempt(ctx context.Context, key string) error
 	RecordFailure(ctx context.Context, key string, now time.Time, window time.Duration) (count int, err error)
 	LockUntil(ctx context.Context, key string, until time.Time) error
 	ClearFailures(ctx context.Context, key string) error
@@ -139,44 +145,53 @@ func (s *Service) Allowance(ctx context.Context, eventID, deviceToken string, en
 func (s *Service) checkPin(ctx context.Context, ev events.Event, in StartInput, now time.Time) error {
 	devKey := "pin:" + ev.ID + ":dev:" + in.DeviceToken
 	ipKey := "pin:" + ev.ID + ":ip:" + in.IP
-	for _, k := range []string{devKey, ipKey} {
-		_, until, err := s.repo.Failures(ctx, k)
-		if err != nil {
-			return err
-		}
-		if until.After(now) {
-			return apperr.New(apperr.PinLocked, "too many attempts, try again later")
-		}
-	}
 	if in.Pin == "" {
+		for _, k := range []string{devKey, ipKey} {
+			_, until, err := s.repo.Failures(ctx, k)
+			if err != nil {
+				return err
+			}
+			if until.After(now) {
+				return apperr.New(apperr.PinLocked, "too many attempts, try again later")
+			}
+		}
 		return apperr.New(apperr.PinRequired, "PIN required")
+	}
+	devN, err := s.repo.ReserveAttempt(ctx, devKey, now, pinWindow, maxPinFailures)
+	if err != nil {
+		return err
+	}
+	ipN, err := s.repo.ReserveAttempt(ctx, ipKey, now, pinWindow, maxIPPinFailures)
+	if err != nil {
+		if rerr := s.repo.RefundAttempt(ctx, devKey); rerr != nil {
+			return rerr
+		}
+		return err
 	}
 	if err := bcrypt.CompareHashAndPassword([]byte(ev.PinHash), []byte(in.Pin)); err != nil {
 		if !errors.Is(err, bcrypt.ErrMismatchedHashAndPassword) {
 			return err
 		}
 		locked := false
-		left := maxPinFailures
-		for _, k := range []string{devKey, ipKey} {
-			n, err := s.repo.RecordFailure(ctx, k, now, pinWindow)
-			if err != nil {
-				return err
-			}
-			if n >= maxPinFailures {
-				locked = true
-			}
-			left = min(left, maxPinFailures-n)
-		}
-		if locked {
-			until := now.Add(pinLockout)
-			for _, k := range []string{devKey, ipKey} {
-				if err := s.repo.LockUntil(ctx, k, until); err != nil {
+		for _, k := range []struct {
+			key      string
+			n, limit int
+		}{{devKey, devN, maxPinFailures}, {ipKey, ipN, maxIPPinFailures}} {
+			if k.n >= k.limit {
+				if err := s.repo.LockUntil(ctx, k.key, now.Add(pinLockout)); err != nil {
 					return err
 				}
+				locked = true
 			}
+		}
+		if locked {
 			return apperr.New(apperr.PinLocked, "too many attempts, try again later")
 		}
+		left := min(maxPinFailures-devN, maxIPPinFailures-ipN)
 		return apperr.New(apperr.PinInvalid, "wrong PIN").WithAttemptsLeft(left)
+	}
+	if err := s.repo.RefundAttempt(ctx, ipKey); err != nil {
+		return err
 	}
 	return s.repo.ClearFailures(ctx, devKey)
 }

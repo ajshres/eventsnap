@@ -131,3 +131,30 @@ func (m *memoryRepo) ClearFailures(_ context.Context, key string) error {
 	delete(m.locks, key)
 	return nil
 }
+
+func (m *memoryRepo) ReserveAttempt(_ context.Context, key string, now time.Time, window time.Duration, limit int) (int, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	kept := m.failures[key][:0:0]
+	for _, t := range m.failures[key] {
+		if now.Sub(t) < window {
+			kept = append(kept, t)
+		}
+	}
+	m.failures[key] = kept
+	if m.locks[key].After(now) || len(kept) >= limit {
+		return 0, apperr.New(apperr.PinLocked, "too many attempts, try again later")
+	}
+	kept = append(kept, now)
+	m.failures[key] = kept
+	return len(kept), nil
+}
+
+func (m *memoryRepo) RefundAttempt(_ context.Context, key string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if n := len(m.failures[key]); n > 0 {
+		m.failures[key] = m.failures[key][:n-1]
+	}
+	return nil
+}

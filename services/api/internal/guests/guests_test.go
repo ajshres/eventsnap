@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -340,5 +341,73 @@ func TestWrongPinAttemptsLeftIsTighterOfDeviceAndIPBudget(t *testing.T) {
 	_, _, err = v.start(devN(101), "4.4.4.4", "0000")
 	if got, ok := apperr.AttemptsLeftOf(err); !ok || got != 4 {
 		t.Fatalf("attempts left = %d (present %v), want 4 (device budget)", got, ok)
+	}
+}
+
+func TestConcurrentWrongPinBurstFromOneIPGetsAtMostTwentyGuesses(t *testing.T) {
+	v := newEnv(t, "1234")
+	const callers = 50
+	var ready, done sync.WaitGroup
+	start := make(chan struct{})
+	var mu sync.Mutex
+	notLocked := 0
+	locked := 0
+	ready.Add(callers)
+	done.Add(callers)
+	for i := 0; i < callers; i++ {
+		go func(i int) {
+			defer done.Done()
+			ready.Done()
+			<-start
+			_, _, err := v.start(devN(i), "9.9.9.9", "0000")
+			mu.Lock()
+			defer mu.Unlock()
+			if apperr.CodeOf(err) == apperr.PinLocked {
+				locked++
+			} else {
+				notLocked++
+			}
+		}(i)
+	}
+	ready.Wait()
+	close(start)
+	done.Wait()
+	if notLocked > 20 {
+		t.Errorf("%d calls got a PIN comparison (pin_invalid), want at most 20", notLocked)
+	}
+	if locked < callers-20 {
+		t.Errorf("%d calls got pin_locked, want at least %d", locked, callers-20)
+	}
+	if n, _, _ := v.repo.Failures(context.Background(), "pin:ev1:ip:9.9.9.9"); n > 20 {
+		t.Errorf("IP failure count = %d, want at most 20", n)
+	}
+}
+
+func TestCorrectPinAfterNineteenIPFailuresStillJoinsAndKeepsIPBudget(t *testing.T) {
+	v := newEnv(t, "1234")
+	v.wrongTries(t, "2.2.2.2", 1, 19)
+	if s, _, err := v.start(devN(99), "2.2.2.2", "1234"); err != nil || s.ID == "" {
+		t.Fatalf("join with correct PIN: %+v %v", s, err)
+	}
+	if n, _, _ := v.repo.Failures(context.Background(), "pin:ev1:ip:2.2.2.2"); n != 19 {
+		t.Errorf("IP failure count = %d, want 19 (a successful join uses no IP budget)", n)
+	}
+}
+
+func TestCorrectPinClearsDeviceCounterButNotIPCounter(t *testing.T) {
+	v := newEnv(t, "1234")
+	for i := 0; i < 3; i++ {
+		_, _, err := v.start(devN(1), "2.2.2.2", "0000")
+		wantCode(t, err, apperr.PinInvalid)
+	}
+	if _, _, err := v.start(devN(1), "2.2.2.2", "1234"); err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	if n, _, _ := v.repo.Failures(ctx, "pin:ev1:dev:"+devN(1)); n != 0 {
+		t.Errorf("device failure count = %d, want 0", n)
+	}
+	if n, _, _ := v.repo.Failures(ctx, "pin:ev1:ip:2.2.2.2"); n != 3 {
+		t.Errorf("IP failure count = %d, want 3", n)
 	}
 }

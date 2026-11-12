@@ -51,7 +51,7 @@ services/api/
 
 Endpoints today:
 - `GET /api/healthz`
-- client routes (`/api/me`, `/api/events…`) behind auth (T-045); guest routes (`/api/public/events/{slug}…`, device token, PIN lockout by device and IP, `TRUST_PROXY` for the last forwarded hop) (T-046); services built in `httpapi.NewFromConfig` on memory repos until T-047
+- client routes (`/api/me`, `/api/events…`) behind auth (T-045); guest routes (`/api/public/events/{slug}…`, device token, PIN lockout: device 5 / IP 20 per event, `TRUST_PROXY` for the last forwarded hop) (T-046); services built in `httpapi.NewFromConfig` on memory repos until T-047
 
 ## CI
 

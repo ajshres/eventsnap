@@ -97,7 +97,7 @@ FR-C16 Live display page at /live/{token}, no sign-in: before the first approved
 <guest_requirements>
 FR-G1 Open /e/{slug} on a mobile browser. No install, no login.
 FR-G2 Landing: event picture (FR-C13), welcome message, accent color, optional name.
-FR-G3 PIN gate when set; lock a device and IP for 15 minutes after 5 wrong attempts.
+FR-G3 PIN gate when set; lock a device for 15 minutes after 5 wrong attempts and an IP after 20, both per event (venue Wi-Fi is shared).
 FR-G4 Pick photos and videos from the camera or library; show what is left (for example 12 of 20 photos, 2 of 5 videos).
 FR-G5 Free: downsize in the browser as TR-16 describes and convert HEIC to JPEG. Premium: originals up to 15 MB, offer a downscale for larger ones.
 FR-G6 Refuse videos over the size limit, showing the limit.

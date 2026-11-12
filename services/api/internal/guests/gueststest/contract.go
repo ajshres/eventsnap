@@ -24,6 +24,19 @@ type reserver interface {
 	Release(ctx context.Context, eventID, deviceToken string, video bool) error
 }
 
+// Port methods asserted here beyond today's guests.Repo (T-117).
+//
+//	ReserveAttempt(ctx, key, now, window, limit) (used int, err error)
+//	RefundAttempt(ctx, key) error
+//
+// ReserveAttempt atomically counts one try unless the key is locked or already
+// at limit within the window (then PinLocked, nothing counted); it returns the
+// new count. RefundAttempt takes one counted try back, never below zero.
+type attempter interface {
+	ReserveAttempt(ctx context.Context, key string, now time.Time, window time.Duration, limit int) (int, error)
+	RefundAttempt(ctx context.Context, key string) error
+}
+
 var base = time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)
 
 // RunRepoContract runs the contract against a fresh repo per subtest.
@@ -217,6 +230,85 @@ func RunRepoContract(t *testing.T, newRepo func(t *testing.T) guests.Repo) {
 		got, _ := r.Get(ctx, "e1", "d1")
 		if ok != 20 || got.PhotoCount != 20 {
 			t.Errorf("reserved %d, count %d; want 20 and 20", ok, got.PhotoCount)
+		}
+	})
+
+	attempts := func(t *testing.T) (guests.Repo, attempter) {
+		t.Helper()
+		r := newRepo(t)
+		a, ok := r.(attempter)
+		if !ok {
+			t.Fatalf("%T has no ReserveAttempt/RefundAttempt", r)
+		}
+		return r, a
+	}
+	const window = 15 * time.Minute
+
+	t.Run("ReserveAttempt counts tries up to the limit, then refuses PinLocked without counting", func(t *testing.T) {
+		r, a := attempts(t)
+		for want := 1; want <= 3; want++ {
+			n, err := a.ReserveAttempt(ctx, "k", base, window, 3)
+			if err != nil || n != want {
+				t.Fatalf("try %d: used = %d, err = %v", want, n, err)
+			}
+		}
+		if _, err := a.ReserveAttempt(ctx, "k", base, window, 3); apperr.CodeOf(err) != apperr.PinLocked {
+			t.Errorf("4th try err = %v, want PinLocked", err)
+		}
+		if n, _, _ := r.Failures(ctx, "k"); n != 3 {
+			t.Errorf("Failures = %d, want 3 (refused try not counted)", n)
+		}
+	})
+
+	t.Run("ReserveAttempt refuses while the key is locked", func(t *testing.T) {
+		r, a := attempts(t)
+		_ = r.LockUntil(ctx, "k", base.Add(time.Minute))
+		if _, err := a.ReserveAttempt(ctx, "k", base, window, 3); apperr.CodeOf(err) != apperr.PinLocked {
+			t.Errorf("err = %v, want PinLocked", err)
+		}
+		if n, _, _ := r.Failures(ctx, "k"); n != 0 {
+			t.Errorf("Failures = %d, want 0", n)
+		}
+	})
+
+	t.Run("RefundAttempt decrements and never goes below zero", func(t *testing.T) {
+		r, a := attempts(t)
+		_, _ = a.ReserveAttempt(ctx, "k", base, window, 5)
+		_, _ = a.ReserveAttempt(ctx, "k", base, window, 5)
+		if err := a.RefundAttempt(ctx, "k"); err != nil {
+			t.Fatal(err)
+		}
+		if n, _, _ := r.Failures(ctx, "k"); n != 1 {
+			t.Errorf("Failures = %d, want 1", n)
+		}
+		_ = a.RefundAttempt(ctx, "k")
+		if err := a.RefundAttempt(ctx, "k"); err != nil {
+			t.Fatal(err)
+		}
+		if n, _, _ := r.Failures(ctx, "k"); n != 0 {
+			t.Errorf("Failures = %d, want 0", n)
+		}
+	})
+
+	t.Run("30 concurrent ReserveAttempt calls with limit 20 succeed exactly 20 times", func(t *testing.T) {
+		_, a := attempts(t)
+		var wg sync.WaitGroup
+		var mu sync.Mutex
+		ok := 0
+		for i := 0; i < 30; i++ {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				if _, err := a.ReserveAttempt(ctx, "k", base, window, 20); err == nil {
+					mu.Lock()
+					ok++
+					mu.Unlock()
+				}
+			}()
+		}
+		wg.Wait()
+		if ok != 20 {
+			t.Errorf("reserved %d, want 20", ok)
 		}
 	})
 }
