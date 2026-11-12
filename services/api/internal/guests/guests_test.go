@@ -411,3 +411,33 @@ func TestCorrectPinClearsDeviceCounterButNotIPCounter(t *testing.T) {
 		t.Errorf("IP failure count = %d, want 3", n)
 	}
 }
+
+func TestSessionOfDeviceWithoutOneIsForbidden(t *testing.T) {
+	v := newEnv(t, "")
+	ents := accounts.Entitlements{PhotosPerGuest: 20, VideosPerGuest: 5}
+	_, _, err := v.svc.Session(context.Background(), "ev1", device, ents)
+	wantCode(t, err, apperr.Forbidden)
+	if !strings.Contains(err.Error(), "no session for this device") {
+		t.Errorf("error = %q, want it to say \"no session for this device\"", err)
+	}
+}
+
+func TestSessionReturnsSessionAndAllowance(t *testing.T) {
+	v := newEnv(t, "")
+	ctx := context.Background()
+	ents := accounts.Entitlements{PhotosPerGuest: 20, VideosPerGuest: 5}
+	started, _, err := v.start(device, "1.1.1.1", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := v.repo.IncrementCounts(ctx, "ev1", device, 3, 1); err != nil {
+		t.Fatal(err)
+	}
+	s, al, err := v.svc.Session(ctx, "ev1", device, ents)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.ID != started.ID || al.PhotosLeft != 17 || al.VideosLeft != 4 {
+		t.Fatalf("session %+v allowance %+v, want same session and 17/4", s, al)
+	}
+}

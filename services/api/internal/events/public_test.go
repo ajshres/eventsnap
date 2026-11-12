@@ -241,3 +241,23 @@ func TestResolveReturnsFullEventForCurrentSlugOnly(t *testing.T) {
 		t.Errorf("Resolve(old slug) code = %q, want not_found", apperr.CodeOf(err))
 	}
 }
+
+func TestPublicFillsDefaultsForUnsetFields(t *testing.T) {
+	ctx := context.Background()
+	svc, repo, clock := publicSetup(t, fakeTenants{guestEnts, ""})
+	ev := createOne2(t, svc)
+	ev.Type, ev.AccentColor = "", ""
+	if err := repo.Update(ctx, ev); err != nil {
+		t.Fatal(err)
+	}
+	*clock = day(2026, 12, 9)
+
+	got, err := svc.Public(ctx, ev.Slug)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Type != "other" || got.AccentColor != "#0E6B5E" || got.Compression != "standard" {
+		t.Errorf("defaults = type %q, accent %q, compression %q; want other, #0E6B5E, standard",
+			got.Type, got.AccentColor, got.Compression)
+	}
+}

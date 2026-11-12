@@ -8,6 +8,7 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ## In progress
 
+- T-118 [api] (sonnet › sonnet) Adapter cleanup per ADR 0002: replaced-slug defaults gone (done by T-106, check), "no session" error kind from `guests.Allowance`, `NewFromConfig` back in `cmd/` (or amend the doc), `PORT` read in `internal/config`, device-token middleware for guest routes · seams: existing httptest suites stay green · from review
 
 ## Blocked
 
@@ -24,7 +25,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 - T-131 [client] (haiku › sonnet) Gallery hooks in `src/api/`: `useEventUploads(eventId, kind)` (infinite query over cursor), `useSetUploadHidden`, `useDeleteUpload`, `useUploadDownload` (fetch the URL, then navigate to it); invalidate the list and the event counts on change · FR-C7 · seams: hooks with a fake fetch · blocked by T-129
 - T-132 [client] (sonnet › sonnet) Gallery section on the event page (C4, `event-page` mockup): `GalleryGrid` with All/Photos/Videos filter, multi-select, a selection bar (Hide or Unhide, Download when exactly one is selected, Delete with `ConfirmDialog`), Load more, empty state, English text keys; Download all (ZIP) button stays for T-072 · FR-C7, C4 · seams: page tests with a fake API · blocked by T-128, T-130, T-131
 - T-124 [api] (sonnet › opus) PIN lockout groups IPv6 clients by /64 prefix for the IP counter · FR-G3, SEC-4, ADR 0014 · seams: `guests.Service` · from T-117 review
-- T-118 [api] (sonnet › sonnet) Adapter cleanup per ADR 0002: replaced-slug defaults gone (done by T-106, check), "no session" error kind from `guests.Allowance`, `NewFromConfig` back in `cmd/` (or amend the doc), `PORT` read in `internal/config`, device-token middleware for guest routes · seams: existing httptest suites stay green · from review
 ### Wave 0: foundations (no dependencies)
 
 ### Wave 1: API modules
