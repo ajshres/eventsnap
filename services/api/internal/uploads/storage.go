@@ -39,8 +39,50 @@ func cleanDownloadName(name string) string {
 }
 
 // attachmentDisposition returns the Content-Disposition value that makes a browser save the file as name.
+// ASCII names get a plain filename. Other names also get an RFC 5987 filename* (UTF-8, percent-encoded), with
+// an ASCII fallback in filename for older clients, so the browser saves the real name.
 func attachmentDisposition(name string) string {
-	return `attachment; filename="` + cleanDownloadName(name) + `"`
+	clean := cleanDownloadName(name)
+	if isASCII(clean) {
+		return `attachment; filename="` + clean + `"`
+	}
+	return `attachment; filename="` + asciiFallback(clean) + `"; filename*=UTF-8''` + rfc5987Encode(clean)
+}
+
+func isASCII(s string) bool {
+	for i := 0; i < len(s); i++ {
+		if s[i] > 127 {
+			return false
+		}
+	}
+	return true
+}
+
+// asciiFallback replaces each non-ASCII rune with '_'. The input is already cleaned, so it is never empty.
+func asciiFallback(s string) string {
+	return strings.Map(func(r rune) rune {
+		if r > 127 {
+			return '_'
+		}
+		return r
+	}, s)
+}
+
+// rfc5987Encode percent-encodes every byte of s except the RFC 5987 attr-char set.
+func rfc5987Encode(s string) string {
+	const hex = "0123456789ABCDEF"
+	var b strings.Builder
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || strings.IndexByte("!#$&+-.^_`|~", c) >= 0 {
+			b.WriteByte(c)
+			continue
+		}
+		b.WriteByte('%')
+		b.WriteByte(hex[c>>4])
+		b.WriteByte(hex[c&0x0F])
+	}
+	return b.String()
 }
 
 // Presigned is everything a browser needs to POST a file straight to storage.
