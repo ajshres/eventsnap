@@ -165,20 +165,64 @@ func TestPinLockoutPerDevice(t *testing.T) {
 	}
 }
 
-func TestPinLockoutPerIP(t *testing.T) {
-	v := newEnv(t, "1234")
-	for i := 1; i <= 5; i++ {
-		_, _, err := v.start(fmt.Sprintf("device-token-%014d", i), "2.2.2.2", "0000")
-		if i < 5 {
-			wantCode(t, err, apperr.PinInvalid)
-		} else {
-			wantCode(t, err, apperr.PinLocked)
+func devN(i int) string { return fmt.Sprintf("device-token-%014d", i) }
+
+// wrongTries makes n wrong-PIN attempts, each from a fresh device on ip, starting at device number from.
+func (v *env) wrongTries(t *testing.T, ip string, from, n int) {
+	t.Helper()
+	for i := from; i < from+n; i++ {
+		if _, _, err := v.start(devN(i), ip, "0000"); apperr.CodeOf(err) != apperr.PinInvalid && apperr.CodeOf(err) != apperr.PinLocked {
+			t.Fatalf("wrong try %d: %v", i, err)
 		}
 	}
-	_, _, err := v.start("device-token-00000000000006", "2.2.2.2", "1234")
+}
+
+func TestOneDeviceLocksOnlyItself(t *testing.T) {
+	v := newEnv(t, "1234")
+	for i := 1; i <= 4; i++ {
+		_, _, err := v.start(devN(1), "2.2.2.2", "0000")
+		wantCode(t, err, apperr.PinInvalid)
+	}
+	_, _, err := v.start(devN(1), "2.2.2.2", "0000")
 	wantCode(t, err, apperr.PinLocked)
-	if _, _, err = v.start("device-token-00000000000007", "3.3.3.3", "1234"); err != nil {
+	_, _, err = v.start(devN(1), "2.2.2.2", "1234")
+	wantCode(t, err, apperr.PinLocked)
+
+	if s, _, err := v.start(devN(2), "2.2.2.2", "1234"); err != nil || s.ID == "" {
+		t.Fatalf("device B on same IP with correct PIN: %+v %v", s, err)
+	}
+}
+
+func TestIPLocksAfterTwentyWrongPins(t *testing.T) {
+	v := newEnv(t, "1234")
+	for d := 0; d < 4; d++ {
+		for i := 0; i < 5; i++ {
+			v.start(devN(d*10+1), "2.2.2.2", "0000")
+		}
+	}
+	_, _, err := v.start(devN(99), "2.2.2.2", "1234")
+	wantCode(t, err, apperr.PinLocked)
+	if _, _, err = v.start(devN(98), "3.3.3.3", "1234"); err != nil {
 		t.Fatalf("other IP: %v", err)
+	}
+	v.now = v.now.Add(16 * time.Minute)
+	if _, _, err = v.start(devN(99), "2.2.2.2", "1234"); err != nil {
+		t.Fatalf("after IP lockout: %v", err)
+	}
+}
+
+func TestIPLockIsPerEvent(t *testing.T) {
+	v := newEnv(t, "1234")
+	h, _ := bcrypt.GenerateFromPassword([]byte("1234"), bcrypt.MinCost)
+	v.evs.byslug["other-event"] = events.Event{ID: "ev2", TenantID: "t1", Slug: "other-event", PinHash: string(h)}
+	for i := 1; i <= 20; i++ {
+		v.start(devN(i), "2.2.2.2", "0000")
+	}
+	_, _, err := v.start(devN(99), "2.2.2.2", "1234")
+	wantCode(t, err, apperr.PinLocked)
+	_, _, err = v.svc.Start(context.Background(), "other-event", guests.StartInput{DeviceToken: devN(99), IP: "2.2.2.2", Pin: "1234"})
+	if err != nil {
+		t.Fatalf("event Y from the IP locked for X: %v", err)
 	}
 }
 
@@ -282,14 +326,19 @@ func TestWrongPinReportsAttemptsLeftThenLocks(t *testing.T) {
 
 func TestWrongPinAttemptsLeftIsTighterOfDeviceAndIPBudget(t *testing.T) {
 	v := newEnv(t, "1234")
-	for i := 1; i <= 3; i++ { // devices A, B, C spend 3 of the IP's 5 tries
-		_, _, err := v.start(fmt.Sprintf("device-token-%014d", i), "2.2.2.2", "0000")
-		wantCode(t, err, apperr.PinInvalid)
+	// 18 IP failures from devices that each stay under their own limit.
+	for i := 1; i <= 18; i++ {
+		_, _, err := v.start(devN(i/4+1), "2.2.2.2", "0000")
+		_ = err
 	}
-	_, _, err := v.start("device-token-00000000000004", "2.2.2.2", "0000") // device D, own budget 4
+	_, _, err := v.start(devN(100), "2.2.2.2", "0000")
 	wantCode(t, err, apperr.PinInvalid)
-	got, ok := apperr.AttemptsLeftOf(err)
-	if !ok || got != 1 {
+	if got, ok := apperr.AttemptsLeftOf(err); !ok || got != 1 {
 		t.Fatalf("attempts left = %d (present %v), want 1 (IP budget)", got, ok)
+	}
+	// Fresh IP: the device budget is the tighter one.
+	_, _, err = v.start(devN(101), "4.4.4.4", "0000")
+	if got, ok := apperr.AttemptsLeftOf(err); !ok || got != 4 {
+		t.Fatalf("attempts left = %d (present %v), want 4 (device budget)", got, ok)
 	}
 }
