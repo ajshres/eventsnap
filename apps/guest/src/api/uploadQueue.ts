@@ -52,6 +52,8 @@ export interface UploadQueueOptions {
   persistence: QueuePersistence;
   sleep?: (ms: number) => Promise<void>;
   maxAttempts?: number;
+  /** Tries of `complete` alone when the server answers upload_in_progress. */
+  maxCompleteAttempts?: number;
   backoffMs?: (attempt: number) => number;
 }
 
@@ -90,6 +92,7 @@ export function createUploadQueue(opts: UploadQueueOptions) {
   const { api, storage, persistence } = opts;
   const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   const maxAttempts = opts.maxAttempts ?? 3;
+  const maxCompleteAttempts = opts.maxCompleteAttempts ?? 5;
   const backoffMs = opts.backoffMs ?? ((attempt: number) => 1000 * 2 ** (attempt - 1));
 
   let list: QueueItem[] = [];
@@ -130,8 +133,19 @@ export function createUploadQueue(opts: UploadQueueOptions) {
   async function uploadOnce(item: QueueItem, blob: Blob) {
     const ticket = await api.begin({ kind: item.kind, contentType: item.contentType, sizeBytes: item.size });
     await storage.post({ url: ticket.url, fields: ticket.fields }, blob, (f) => update(item.id, { progress: f }));
-    const done = await api.complete(ticket.uploadId);
-    allowance = done.allowance;
+    for (let tries = 1; ; tries += 1) {
+      try {
+        const done = await api.complete(ticket.uploadId);
+        allowance = done.allowance;
+        return;
+      } catch (err) {
+        const f = classify(err);
+        if (f.error.code !== "upload_in_progress" || !f.retryable) throw err;
+        // Only complete is retried: the file is already stored.
+        if (tries >= maxCompleteAttempts) throw { ...f.error, retryable: true, exhausted: true };
+        await sleep(backoffMs(tries));
+      }
+    }
   }
 
   async function processItem(item: QueueItem) {
@@ -154,7 +168,8 @@ export function createUploadQueue(opts: UploadQueueOptions) {
         return;
       } catch (err) {
         const f = classify(err);
-        if (!f.retryable || attempts >= maxAttempts) {
+        const exhausted = (err as { exhausted?: unknown } | null)?.exhausted === true;
+        if (exhausted || !f.retryable || attempts >= maxAttempts) {
           update(item.id, { status: "failed", error: f.error });
           return;
         }
