@@ -6,6 +6,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"eventsnap/api/internal/apperr"
 	"eventsnap/api/internal/uploads"
@@ -22,6 +23,17 @@ import (
 type transitions interface {
 	MarkReady(ctx context.Context, eventID, uploadID string, size int64) (bool, error)
 	MarkDeleted(ctx context.Context, eventID, uploadID string) (bool, error)
+}
+
+// Port method asserted here beyond today's uploads.Repo (T-116):
+//
+//	Claim(ctx, eventID, uploadID string, now time.Time, lease time.Duration) (bool, error)
+//
+// Claim atomically moves a pending upload to completing (claimedAt = now), or a
+// completing one whose claimedAt+lease <= now (crashed holder). True only for
+// the call that made the move; false for ready, deleted or a live lease.
+type claimer interface {
+	Claim(ctx context.Context, eventID, uploadID string, now time.Time, lease time.Duration) (bool, error)
 }
 
 // RunRepoContract runs the contract against a fresh repo per subtest.
@@ -187,6 +199,147 @@ func RunRepoContract(t *testing.T, newRepo func(t *testing.T) uploads.Repo) {
 		wg.Wait()
 		if trues.Load() != 1 {
 			t.Errorf("%d calls returned true, want 1", trues.Load())
+		}
+	})
+
+	claim := func(t *testing.T) (uploads.Repo, transitions, claimer) {
+		r, tr := fresh(t)
+		c, ok := r.(claimer)
+		if !ok {
+			t.Fatalf("uploads.Repo %T lacks Claim", r)
+		}
+		return r, tr, c
+	}
+	now := time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)
+	lease := 2 * time.Minute
+
+	t.Run("Claim moves a pending upload to completing", func(t *testing.T) {
+		r, _, c := claim(t)
+		ok, err := c.Claim(ctx, "e1", "u1", now, lease)
+		if err != nil || !ok {
+			t.Fatalf("Claim = %v, %v; want true", ok, err)
+		}
+		if got, _ := r.Get(ctx, "e1", "u1"); got.Status != uploads.StatusCompleting {
+			t.Errorf("status = %q, want completing", got.Status)
+		}
+	})
+
+	t.Run("20 concurrent Claims give exactly one true", func(t *testing.T) {
+		_, _, c := claim(t)
+		var wg sync.WaitGroup
+		var won atomic.Int32
+		for i := 0; i < 20; i++ {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				if ok, err := c.Claim(ctx, "e1", "u1", now, lease); err != nil {
+					t.Error(err)
+				} else if ok {
+					won.Add(1)
+				}
+			}()
+		}
+		wg.Wait()
+		if won.Load() != 1 {
+			t.Errorf("%d Claims won, want 1", won.Load())
+		}
+	})
+
+	t.Run("Claim within the lease gives false and after the lease gives true", func(t *testing.T) {
+		_, _, c := claim(t)
+		_, _ = c.Claim(ctx, "e1", "u1", now, lease)
+		if ok, err := c.Claim(ctx, "e1", "u1", now.Add(lease-time.Second), lease); err != nil || ok {
+			t.Errorf("within lease = %v, %v; want false", ok, err)
+		}
+		if ok, err := c.Claim(ctx, "e1", "u1", now.Add(lease), lease); err != nil || !ok {
+			t.Errorf("after lease = %v, %v; want true", ok, err)
+		}
+	})
+
+	t.Run("Claim of a ready or deleted upload gives false", func(t *testing.T) {
+		_, tr, c := claim(t)
+		_, _ = tr.MarkReady(ctx, "e1", "u1", 1)
+		if ok, err := c.Claim(ctx, "e1", "u1", now, lease); err != nil || ok {
+			t.Errorf("ready = %v, %v; want false", ok, err)
+		}
+		_, tr2, c2 := claim(t)
+		_, _ = tr2.MarkDeleted(ctx, "e1", "u1")
+		if ok, err := c2.Claim(ctx, "e1", "u1", now, lease); err != nil || ok {
+			t.Errorf("deleted = %v, %v; want false", ok, err)
+		}
+	})
+
+	t.Run("MarkReady and MarkDeleted work from completing", func(t *testing.T) {
+		r, tr, c := claim(t)
+		_, _ = c.Claim(ctx, "e1", "u1", now, lease)
+		if moved, err := tr.MarkReady(ctx, "e1", "u1", 7); err != nil || !moved {
+			t.Fatalf("MarkReady = %v, %v; want true", moved, err)
+		}
+		if got, _ := r.Get(ctx, "e1", "u1"); got.Status != uploads.StatusReady || got.SizeBytes != 7 {
+			t.Errorf("stored %+v, want ready size 7", got)
+		}
+		r2, tr2, c2 := claim(t)
+		_, _ = c2.Claim(ctx, "e1", "u1", now, lease)
+		if moved, err := tr2.MarkDeleted(ctx, "e1", "u1"); err != nil || !moved {
+			t.Fatalf("MarkDeleted = %v, %v; want true", moved, err)
+		}
+		if got, _ := r2.Get(ctx, "e1", "u1"); got.Status != uploads.StatusDeleted {
+			t.Errorf("status = %q, want deleted", got.Status)
+		}
+	})
+
+	unclaimer := func(t *testing.T) (uploads.Repo, transitions, claimer, interface {
+		Unclaim(ctx context.Context, eventID, uploadID string, claimedAt time.Time) (bool, error)
+	}) {
+		r, tr, c := claim(t)
+		u, ok := r.(interface {
+			Unclaim(ctx context.Context, eventID, uploadID string, claimedAt time.Time) (bool, error)
+		})
+		if !ok {
+			t.Fatalf("uploads.Repo %T lacks Unclaim", r)
+		}
+		return r, tr, c, u
+	}
+
+	t.Run("Unclaim with the matching claimedAt makes the upload pending again", func(t *testing.T) {
+		r, _, c, u := unclaimer(t)
+		_, _ = c.Claim(ctx, "e1", "u1", now, lease)
+		if ok, err := u.Unclaim(ctx, "e1", "u1", now); err != nil || !ok {
+			t.Fatalf("Unclaim = %v, %v; want true", ok, err)
+		}
+		if got, _ := r.Get(ctx, "e1", "u1"); got.Status != uploads.StatusPending {
+			t.Errorf("status = %q, want pending", got.Status)
+		}
+		if ok, err := c.Claim(ctx, "e1", "u1", now, lease); err != nil || !ok {
+			t.Errorf("Claim after Unclaim = %v, %v; want true", ok, err)
+		}
+	})
+
+	t.Run("Unclaim with a stale claimedAt gives false and changes nothing", func(t *testing.T) {
+		r, _, c, u := unclaimer(t)
+		_, _ = c.Claim(ctx, "e1", "u1", now, lease)
+		later := now.Add(lease)
+		if ok, _ := c.Claim(ctx, "e1", "u1", later, lease); !ok {
+			t.Fatal("takeover Claim failed")
+		}
+		if ok, err := u.Unclaim(ctx, "e1", "u1", now); err != nil || ok {
+			t.Errorf("stale Unclaim = %v, %v; want false", ok, err)
+		}
+		got, _ := r.Get(ctx, "e1", "u1")
+		if got.Status != uploads.StatusCompleting || !got.ClaimedAt.Equal(later) {
+			t.Errorf("stored %q claimedAt %v, want completing at %v", got.Status, got.ClaimedAt, later)
+		}
+	})
+
+	t.Run("Unclaim of a ready upload gives false", func(t *testing.T) {
+		r, tr, c, u := unclaimer(t)
+		_, _ = c.Claim(ctx, "e1", "u1", now, lease)
+		_, _ = tr.MarkReady(ctx, "e1", "u1", 5)
+		if ok, err := u.Unclaim(ctx, "e1", "u1", now); err != nil || ok {
+			t.Errorf("Unclaim of ready = %v, %v; want false", ok, err)
+		}
+		if got, _ := r.Get(ctx, "e1", "u1"); got.Status != uploads.StatusReady {
+			t.Errorf("status = %q, want ready", got.Status)
 		}
 	})
 }

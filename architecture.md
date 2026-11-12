@@ -45,7 +45,7 @@ services/api/
     accounts/  tenants, users, entitlements, compression flag
     events/    events: create, edit, close, new link, public lookup
     guests/    guest sessions, PIN check and lockout, allowance
-    uploads/   Begin and Complete behind a Storage port (S3 / fake)
+    uploads/   Begin and Complete behind a Storage port (S3 / fake); Complete claims the upload (2-min lease), reserves the guest slot and event bytes atomically, then marks it ready
     notify/    Mailer port: smtp locally, ses in prod    (planned)
 ```
 

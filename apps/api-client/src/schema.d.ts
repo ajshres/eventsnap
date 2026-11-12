@@ -239,7 +239,7 @@ export interface components {
     schemas: {
         Error: {
             /** @enum {string} */
-            code: "event_limit_reached" | "guest_photo_limit" | "guest_video_limit" | "file_too_large" | "event_full" | "window_not_open" | "window_closed" | "event_expired" | "pin_required" | "pin_locked" | "live_disabled" | "live_token_invalid" | "live_wall_full" | "unauthenticated" | "forbidden" | "not_found" | "invalid_request" | "pin_invalid" | "event_replaced" | "event_disabled" | "file_type_not_allowed" | "not_uploaded";
+            code: "event_limit_reached" | "guest_photo_limit" | "guest_video_limit" | "file_too_large" | "event_full" | "window_not_open" | "window_closed" | "event_expired" | "pin_required" | "pin_locked" | "live_disabled" | "live_token_invalid" | "live_wall_full" | "unauthenticated" | "forbidden" | "not_found" | "invalid_request" | "pin_invalid" | "event_replaced" | "event_disabled" | "file_type_not_allowed" | "not_uploaded" | "upload_in_progress";
             message: string;
             /** @description PIN tries left before lockout. Present only on pin_invalid. */
             attemptsLeft?: number;
@@ -432,7 +432,7 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description event_limit_reached or event_replaced */
+        /** @description event_limit_reached, event_replaced, window_closed or upload_in_progress (retry shortly) */
         Conflict: {
             headers: {
                 [name: string]: unknown;
@@ -882,6 +882,7 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             410: components["responses"]["Gone"];
             422: components["responses"]["Unprocessable"];
         };

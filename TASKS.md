@@ -1,14 +1,13 @@
 # Tasks
 
 Rules: permanent IDs (`T-NNN`, never reused), one line per task:
-`T-NNN [area] (size › verifier) what · reqs · seams · blocked by`. Sizes and the TDD, verify and retry loop are in root `CLAUDE.md`. Tasks under "Later" are split and sized before work starts. A task moves to Done only after its tests, type check and build pass and its verifier says `pass`. Keep the last 20 Done; move older ones to `docs/archive/tasks/done-YYYY-MM.md`. Run logs: `docs/runs/T-NNN.md`. Next ID: **T-122**.
+`T-NNN [area] (size › verifier) what · reqs · seams · blocked by`. Sizes and the TDD, verify and retry loop are in root `CLAUDE.md`. Tasks under "Later" are split and sized before work starts. A task moves to Done only after its tests, type check and build pass and its verifier says `pass`. Keep the last 20 Done; move older ones to `docs/archive/tasks/done-YYYY-MM.md`. Run logs: `docs/runs/T-NNN.md`. Next ID: **T-123**.
 
 Areas: `[ds]` design system · `[client]` · `[guest]` · `[api]` · `[api-client]` · `[infra]` · `[docs]`
 Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ## In progress
 
-- T-116 [api] (opus › opus) Per-guest allowance rechecked at Complete, and MarkReady + IncrementCounts + AddStorage made one atomic step (memory adapter under one lock; T-094 uses a transaction), so parallel presigns cannot exceed 20 photos / 5 videos and a crash cannot leave an upload counted nowhere · BR-2, BR-4, BR-11, FR-G8 · seams: `uploads.Service`, contract suite · opus: concurrency · from review
 
 ## Blocked
 
@@ -17,6 +16,7 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ## Todo
 
+- T-122 [guest] (sonnet › sonnet) Upload queue: on `upload_in_progress` (409) retry only `complete(uploadId)` with backoff, never restart from begin (avoids a duplicate photo) · FR-G8 · seams: `uploadQueue` with fake api
 - T-117 [api] (sonnet › opus) PIN lockout keys: IP lock applies across events (not per event), a correct PIN does not clear the IP counter, document that `TRUST_PROXY` must be on behind CloudFront · FR-G3, SEC-4 · seams: `guests.Service` · from review
 - T-118 [api] (sonnet › sonnet) Adapter cleanup per ADR 0002: replaced-slug defaults gone (done by T-106, check), "no session" error kind from `guests.Allowance`, `NewFromConfig` back in `cmd/` (or amend the doc), `PORT` read in `internal/config`, device-token middleware for guest routes · seams: existing httptest suites stay green · from review
 - T-121 [ds] (haiku › sonnet) `Inline` test; `SignInProviders` layout in a module; `Avatar`/`ProgressBar` drop `className`/`style` with T-002 · from review
@@ -110,3 +110,4 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 - T-120 [guest] (haiku › sonnet) Upload queue error `message` values never shown to users (render by `code` via i18n only; drop or keep English messages as debug-only) · from review · page already renders failed rows by code via i18n (generic fallback); 4 regression tests en+ne added, raw message never shown; verified by orchestrator (opus)
 - T-119 [client] (haiku › sonnet) HealthPage text through i18n · from review · health.* keys for HealthPage + HealthChecks; 43 client tests, typecheck, lint; verified by orchestrator (opus)
 - T-115 [api] (sonnet › opus) Fail closed on APP_ENV: unset or unknown `APP_ENV` refuses to start (no default to `local`), so dev tokens and the dev admin allowlist can never be on by accident; local stack and tests set it explicitly · SEC-11, ADR 0012 · seams: `config.Load` test · opus verifier: security-critical · from review · APP_ENV required (local|dev|prod), Load returns error, cmd/server+lambda exit 1; PORT via config; verifier opus fail (stale TrustProxy comment) → fixed, pass
+- T-116 [api] (opus › opus) Per-guest allowance rechecked at Complete, and MarkReady + IncrementCounts + AddStorage made one atomic step (memory adapter under one lock; T-094 uses a transaction), so parallel presigns cannot exceed 20 photos / 5 videos and a crash cannot leave an upload counted nowhere · BR-2, BR-4, BR-11, FR-G8 · seams: `uploads.Service`, contract suite · opus: concurrency · from review · claim+lease, reserve-then-commit with release/unclaim; guest-limit and event_full final; upload_in_progress 409 in spec+api-client; 4 attempts (opus verifier: fail race, fail race, fail stuck-completing, pass)

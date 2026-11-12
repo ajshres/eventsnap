@@ -27,6 +27,7 @@ var statusByCode = map[apperr.Code]int{
 	apperr.WindowClosed:       http.StatusConflict,
 	apperr.EventDisabled:      http.StatusGone,
 	apperr.NotUploaded:        http.StatusUnprocessableEntity,
+	apperr.UploadInProgress:   http.StatusConflict,
 }
 
 type errorBody struct {

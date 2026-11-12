@@ -57,6 +57,46 @@ func (m *memoryRepo) IncrementCounts(_ context.Context, eventID, token string, p
 	return nil
 }
 
+func (m *memoryRepo) Reserve(_ context.Context, eventID, token string, video bool, limit int) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	k := sessionKey(eventID, token)
+	s, ok := m.sessions[k]
+	if !ok {
+		return apperr.New(apperr.NotFound, "session not found")
+	}
+	if video {
+		if s.VideoCount >= limit {
+			return apperr.New(apperr.GuestVideoLimit, "you have used all your videos")
+		}
+		s.VideoCount++
+	} else {
+		if s.PhotoCount >= limit {
+			return apperr.New(apperr.GuestPhotoLimit, "you have used all your photos")
+		}
+		s.PhotoCount++
+	}
+	m.sessions[k] = s
+	return nil
+}
+
+func (m *memoryRepo) Release(_ context.Context, eventID, token string, video bool) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	k := sessionKey(eventID, token)
+	s, ok := m.sessions[k]
+	if !ok {
+		return apperr.New(apperr.NotFound, "session not found")
+	}
+	if video && s.VideoCount > 0 {
+		s.VideoCount--
+	} else if !video && s.PhotoCount > 0 {
+		s.PhotoCount--
+	}
+	m.sessions[k] = s
+	return nil
+}
+
 func (m *memoryRepo) Failures(_ context.Context, key string) (int, time.Time, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()

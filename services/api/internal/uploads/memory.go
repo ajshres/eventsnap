@@ -3,6 +3,7 @@ package uploads
 import (
 	"context"
 	"sync"
+	"time"
 
 	"eventsnap/api/internal/apperr"
 )
@@ -53,13 +54,48 @@ func (r *memoryRepo) transition(eventID, uploadID string, to Status, size int64)
 	if !ok {
 		return false, apperr.New(apperr.NotFound, "upload not found")
 	}
-	if u.Status != StatusPending {
+	if u.Status != StatusPending && u.Status != StatusCompleting {
 		return false, nil
 	}
-	u.Status = to
+	u.Status, u.ClaimedAt = to, time.Time{}
 	if to == StatusReady {
 		u.SizeBytes = size
 	}
+	r.uploads[k] = u
+	return true, nil
+}
+
+func (r *memoryRepo) Claim(_ context.Context, eventID, uploadID string, now time.Time, lease time.Duration) (bool, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	k := repoKey(eventID, uploadID)
+	u, ok := r.uploads[k]
+	if !ok {
+		return false, apperr.New(apperr.NotFound, "upload not found")
+	}
+	switch {
+	case u.Status == StatusPending:
+	case u.Status == StatusCompleting && !now.Before(u.ClaimedAt.Add(lease)):
+	default:
+		return false, nil
+	}
+	u.Status, u.ClaimedAt = StatusCompleting, now
+	r.uploads[k] = u
+	return true, nil
+}
+
+func (r *memoryRepo) Unclaim(_ context.Context, eventID, uploadID string, claimedAt time.Time) (bool, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	k := repoKey(eventID, uploadID)
+	u, ok := r.uploads[k]
+	if !ok {
+		return false, apperr.New(apperr.NotFound, "upload not found")
+	}
+	if u.Status != StatusCompleting || !u.ClaimedAt.Equal(claimedAt) {
+		return false, nil
+	}
+	u.Status, u.ClaimedAt = StatusPending, time.Time{}
 	r.uploads[k] = u
 	return true, nil
 }

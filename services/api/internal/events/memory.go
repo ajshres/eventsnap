@@ -121,3 +121,30 @@ func (r *memoryRepo) AddStorage(_ context.Context, tenantID, id string, delta in
 	}
 	return notFound()
 }
+
+func (r *memoryRepo) AddStorageWithinCap(_ context.Context, tenantID, id string, bytes, capBytes int64) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for i, x := range r.events {
+		if x.ID == id && x.TenantID == tenantID {
+			if x.StorageBytes+bytes > capBytes {
+				return apperr.New(apperr.EventFull, "this event has run out of storage")
+			}
+			r.events[i].StorageBytes += bytes
+			return nil
+		}
+	}
+	return notFound()
+}
+
+func (r *memoryRepo) RemoveStorage(_ context.Context, tenantID, id string, bytes int64) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for i, x := range r.events {
+		if x.ID == id && x.TenantID == tenantID {
+			r.events[i].StorageBytes -= bytes
+			return nil
+		}
+	}
+	return notFound()
+}

@@ -52,6 +52,11 @@ type Repo interface {
 	Get(ctx context.Context, eventID, deviceToken string) (Session, error)
 	Put(ctx context.Context, s Session) error
 	IncrementCounts(ctx context.Context, eventID, deviceToken string, photos, videos int) error
+	// Reserve atomically adds one to the guest's photo (or video) count unless it
+	// is already at limit (GuestPhotoLimit / GuestVideoLimit). NotFound without a session.
+	Reserve(ctx context.Context, eventID, deviceToken string, video bool, limit int) error
+	// Release gives back one reserved photo (or video).
+	Release(ctx context.Context, eventID, deviceToken string, video bool) error
 	Failures(ctx context.Context, key string) (count int, lockedUntil time.Time, err error)
 	RecordFailure(ctx context.Context, key string, now time.Time, window time.Duration) (count int, err error)
 	LockUntil(ctx context.Context, key string, until time.Time) error
@@ -208,7 +213,12 @@ func newID() (string, error) {
 	return hex.EncodeToString(b), nil
 }
 
-// IncrementCounts adds to a guest's used photo and video counts. No test covers it yet (T-043 composition).
-func (s *Service) IncrementCounts(ctx context.Context, eventID, deviceToken string, photos, videos int) error {
-	return s.repo.IncrementCounts(ctx, eventID, deviceToken, photos, videos)
+// Reserve takes one photo (or video) slot from the guest's allowance, refusing at limit.
+func (s *Service) Reserve(ctx context.Context, eventID, deviceToken string, video bool, limit int) error {
+	return s.repo.Reserve(ctx, eventID, deviceToken, video, limit)
+}
+
+// Release gives back a slot taken by Reserve.
+func (s *Service) Release(ctx context.Context, eventID, deviceToken string, video bool) error {
+	return s.repo.Release(ctx, eventID, deviceToken, video)
 }

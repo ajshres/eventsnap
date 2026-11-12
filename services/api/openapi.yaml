@@ -46,7 +46,7 @@ components:
       description: not_found
       content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
     Conflict:
-      description: event_limit_reached or event_replaced
+      description: event_limit_reached, event_replaced, window_closed or upload_in_progress (retry shortly)
       content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
     Gone:
       description: event_expired, window_closed or event_disabled
@@ -93,6 +93,7 @@ components:
             - event_disabled
             - file_type_not_allowed
             - not_uploaded
+            - upload_in_progress
         message: { type: string }
         attemptsLeft:
           type: integer
@@ -465,5 +466,6 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
         '410': { $ref: '#/components/responses/Gone' }
         '422': { $ref: '#/components/responses/Unprocessable' }

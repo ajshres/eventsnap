@@ -238,14 +238,22 @@ func TestCompleteGraceAfterWindowCloses(t *testing.T) {
 
 func TestCompleteRechecksEventCapWithActualSize(t *testing.T) {
 	h := newHarness()
-	tk := h.beginAndPut(t, uploads.KindPhoto, "image/jpeg", 2*mib, body(jpegHead, 2*mib))
-	h.setStorageBytes(5*gib - mib) // another upload filled the event meanwhile
-	_, err := h.complete(tk.UploadID)
+	counter := newLimitedCounter()
+	estore := &cappedStorage{used: 5*gib - mib} // another upload filled the event meanwhile
+	svc := serviceWith(h, counter, estore)
+	tk := beginAndPutWith(t, h, svc, 2*mib)
+	_, err := svc.Complete(context.Background(), slug, device, tk.UploadID)
 	wantCode(t, err, apperr.EventFull)
 	if h.objectExists(tk.UploadID) {
 		t.Error("object must be deleted")
 	}
-	if len(h.counter.calls) != 0 || len(h.estore.deltas) != 0 {
-		t.Error("must not count")
+	if up, _ := h.repo.Get(context.Background(), "e1", tk.UploadID); up.Status == uploads.StatusReady {
+		t.Error("upload must not be ready")
+	}
+	if got := counter.photoCount("e1", device); got != 0 {
+		t.Errorf("guest used count = %d, want 0", got)
+	}
+	if estore.usedBytes() != 5*gib-mib || estore.adds != 0 {
+		t.Errorf("storage = %d bytes, %d adds; want unchanged", estore.usedBytes(), estore.adds)
 	}
 }

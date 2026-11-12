@@ -19,6 +19,17 @@ import (
 // ticketTTL is how long a presigned POST stays valid (SEC-2).
 const ticketTTL = 15 * time.Minute
 
+// claimLease is how long a Complete holds an upload in completing before another
+// Complete may take it over (a crashed holder). Longer than one Complete can take.
+const claimLease = 2 * time.Minute
+
+// A Complete that loses the claim re-reads the upload, sleeping waitFirst and
+// doubling, for at most waitBudget in total.
+const (
+	waitFirst  = 25 * time.Millisecond
+	waitBudget = 5 * time.Second
+)
+
 const (
 	mib = int64(1) << 20
 	gib = int64(1) << 30
@@ -39,8 +50,11 @@ type Status string
 // Upload statuses.
 const (
 	StatusPending Status = "pending"
-	StatusReady   Status = "ready"
-	StatusDeleted Status = "deleted"
+	// StatusCompleting is internal: one Complete holds the upload. Never shown in
+	// API responses; callers outside this module treat it as pending.
+	StatusCompleting Status = "completing"
+	StatusReady      Status = "ready"
+	StatusDeleted    Status = "deleted"
 )
 
 // allowed is the content-type allowlist per kind (SEC-3).
@@ -57,6 +71,7 @@ type Upload struct {
 	DeclaredBytes, SizeBytes           int64
 	Status                             Status
 	CreatedAt                          time.Time
+	ClaimedAt                          time.Time // set while completing
 }
 
 // Repo stores uploads. Get returns a NotFound apperr when the upload does not exist.
@@ -64,10 +79,19 @@ type Repo interface {
 	Insert(ctx context.Context, u Upload) error
 	Get(ctx context.Context, eventID, uploadID string) (Upload, error)
 	Update(ctx context.Context, u Upload) error
-	// MarkReady moves a pending upload to ready with its size. It reports true
-	// only for the call that made the move; NotFound when the upload does not exist.
+	// Claim atomically moves a pending upload to completing (ClaimedAt = now), or
+	// takes over a completing one whose ClaimedAt+lease <= now. It reports true only
+	// for the call that made the move; NotFound when the upload does not exist.
+	Claim(ctx context.Context, eventID, uploadID string, now time.Time, lease time.Duration) (bool, error)
+	// Unclaim moves a completing upload whose ClaimedAt equals claimedAt back to
+	// pending. It reports false (and changes nothing) when the upload is not
+	// completing or was claimed again since; NotFound when it does not exist.
+	Unclaim(ctx context.Context, eventID, uploadID string, claimedAt time.Time) (bool, error)
+	// MarkReady moves a pending or completing upload to ready with its size. It
+	// reports true only for the call that made the move; NotFound when the upload
+	// does not exist.
 	MarkReady(ctx context.Context, eventID, uploadID string, size int64) (bool, error)
-	// MarkDeleted moves a pending upload to deleted, with the same conditional rule.
+	// MarkDeleted moves a pending or completing upload to deleted, with the same conditional rule.
 	MarkDeleted(ctx context.Context, eventID, uploadID string) (bool, error)
 	// CountReady counts the event's ready photos and videos and the distinct
 	// devices with at least one ready upload. Scoped to the tenant: an event of
@@ -91,14 +115,19 @@ type Entitlements interface {
 	Entitlements(ctx context.Context, tenantID string) (accounts.Entitlements, error)
 }
 
-// Counter bumps a guest's used photo or video count.
+// Counter holds a guest's used photo and video counts. Reserve atomically takes
+// one slot unless the count is already at limit (GuestPhotoLimit or
+// GuestVideoLimit); Release gives it back.
 type Counter interface {
-	IncrementCounts(ctx context.Context, eventID, deviceToken string, kind Kind) error
+	Reserve(ctx context.Context, eventID, deviceToken string, kind Kind, limit int) error
+	Release(ctx context.Context, eventID, deviceToken string, kind Kind) error
 }
 
-// EventStorage adds to an event's stored bytes.
+// EventStorage holds an event's stored bytes. AddStorageWithinCap atomically
+// adds unless the total would pass capBytes (EventFull); RemoveStorage subtracts.
 type EventStorage interface {
-	AddStorage(ctx context.Context, tenantID, eventID string, delta int64) error
+	AddStorageWithinCap(ctx context.Context, tenantID, eventID string, bytes, capBytes int64) error
+	RemoveStorage(ctx context.Context, tenantID, eventID string, bytes int64) error
 }
 
 // BeginInput is what a guest declares before uploading.
@@ -129,11 +158,22 @@ type Service struct {
 	estore  EventStorage
 	now     func() time.Time
 	newID   func() string
+	sleep   func(time.Duration)
 }
 
+// Option changes how a Service is built.
+type Option func(*Service)
+
+// WithSleeper replaces time.Sleep for the wait of a Complete that lost the claim.
+func WithSleeper(sleep func(time.Duration)) Option { return func(s *Service) { s.sleep = sleep } }
+
 // New builds a Service.
-func New(storage Storage, repo Repo, ev Events, g Guests, ents Entitlements, counter Counter, estore EventStorage, now func() time.Time, newID func() string) *Service {
-	return &Service{storage: storage, repo: repo, events: ev, guests: g, ents: ents, counter: counter, estore: estore, now: now, newID: newID}
+func New(storage Storage, repo Repo, ev Events, g Guests, ents Entitlements, counter Counter, estore EventStorage, now func() time.Time, newID func() string, opts ...Option) *Service {
+	s := &Service{storage: storage, repo: repo, events: ev, guests: g, ents: ents, counter: counter, estore: estore, now: now, newID: newID, sleep: time.Sleep}
+	for _, o := range opts {
+		o(s)
+	}
+	return s
 }
 
 // Counts is an event's ready-upload totals.
@@ -257,37 +297,78 @@ func (s *Service) Complete(ctx context.Context, slug, deviceToken, uploadID stri
 		return Upload{}, err
 	}
 
-	obj, err := s.storage.Head(ctx, up.Key)
+	// Only the claim holder checks, counts, marks and rejects; others wait for it.
+	claimedAt := s.now()
+	held, err := s.repo.Claim(ctx, ev.ID, uploadID, claimedAt, claimLease)
 	if err != nil {
 		return Upload{}, err
 	}
+	if !held {
+		return s.awaitHolder(ctx, ev.ID, uploadID)
+	}
+	// unclaim hands the claim back after a transient failure, so a retry can run;
+	// it returns err unchanged. A holder whose lease was taken over changes nothing.
+	unclaim := func(err error) (Upload, error) {
+		_, _ = s.repo.Unclaim(context.WithoutCancel(ctx), ev.ID, uploadID, claimedAt)
+		return Upload{}, err
+	}
+
+	obj, err := s.storage.Head(ctx, up.Key)
+	if err != nil {
+		return unclaim(err)
+	}
 	ents, err := s.ents.Entitlements(ctx, ev.TenantID)
 	if err != nil {
-		return Upload{}, err
+		return unclaim(err)
 	}
 	maxBytes := int64(ents.PhotoMaxMB) * mib
 	if up.Kind == KindVideo {
 		maxBytes = int64(ents.VideoMaxMB) * mib
 	}
 	if obj.Size > maxBytes || obj.Size > up.DeclaredBytes {
-		return Upload{}, s.reject(ctx, up, apperr.FileTooLarge, "this file is too large")
+		return s.reject(ctx, up, claimedAt, apperr.New(apperr.FileTooLarge, "this file is too large"))
 	}
 	head, err := s.storage.ReadHead(ctx, up.Key, 16)
 	if err != nil {
-		return Upload{}, err
+		return unclaim(err)
 	}
 	if !matchesType(up.ContentType, head) {
-		return Upload{}, s.reject(ctx, up, apperr.FileTypeNotAllowed, "this file is not the type it claims to be")
+		return s.reject(ctx, up, claimedAt, apperr.New(apperr.FileTypeNotAllowed, "this file is not the type it claims to be"))
 	}
-	if ev.StorageBytes+obj.Size > int64(ents.EventCapGB)*gib {
-		return Upload{}, s.reject(ctx, up, apperr.EventFull, "this event has run out of storage")
+
+	// Reserve the guest's slot, then the event's bytes, then make the move; undo in
+	// reverse order on any failure. A crash between steps can only leave a slot or
+	// bytes held without a ready upload, never an upload past the limits.
+	limit := ents.PhotosPerGuest
+	if up.Kind == KindVideo {
+		limit = ents.VideosPerGuest
+	}
+	if err := s.counter.Reserve(ctx, ev.ID, deviceToken, up.Kind, limit); err != nil {
+		if c := apperr.CodeOf(err); c == apperr.GuestPhotoLimit || c == apperr.GuestVideoLimit {
+			return s.reject(ctx, up, claimedAt, err)
+		}
+		return unclaim(err)
+	}
+	release := func() { _ = s.counter.Release(context.WithoutCancel(ctx), ev.ID, deviceToken, up.Kind) }
+	if err := s.estore.AddStorageWithinCap(ctx, ev.TenantID, ev.ID, obj.Size, int64(ents.EventCapGB)*gib); err != nil {
+		release()
+		if apperr.CodeOf(err) == apperr.EventFull {
+			return s.reject(ctx, up, claimedAt, apperr.New(apperr.EventFull, "this event has run out of storage"))
+		}
+		return unclaim(err)
+	}
+	unreserve := func() {
+		_ = s.estore.RemoveStorage(context.WithoutCancel(ctx), ev.TenantID, ev.ID, obj.Size)
+		release()
 	}
 
 	moved, err := s.repo.MarkReady(ctx, ev.ID, uploadID, obj.Size)
 	if err != nil {
-		return Upload{}, err
+		unreserve()
+		return unclaim(err)
 	}
 	if !moved {
+		unreserve()
 		cur, err := s.repo.Get(ctx, ev.ID, uploadID)
 		if err != nil {
 			return Upload{}, err
@@ -298,22 +379,62 @@ func (s *Service) Complete(ctx context.Context, slug, deviceToken, uploadID stri
 		return Upload{}, apperr.New(apperr.NotFound, "upload not found")
 	}
 	up.Status, up.SizeBytes = StatusReady, obj.Size
-	if err := s.counter.IncrementCounts(ctx, ev.ID, deviceToken, up.Kind); err != nil {
-		return Upload{}, err
-	}
-	if err := s.estore.AddStorage(ctx, ev.TenantID, ev.ID, obj.Size); err != nil {
-		return Upload{}, err
-	}
 	return up, nil
 }
 
-// reject deletes the object, marks the upload deleted and returns the apperr.
-func (s *Service) reject(ctx context.Context, up Upload, code apperr.Code, msg string) error {
+// awaitHolder re-reads an upload another Complete holds, with doubling backoff,
+// until it leaves completing: ready is returned, deleted is NotFound, and back to
+// pending (holder failed) or still completing after waitBudget is UploadInProgress.
+func (s *Service) awaitHolder(ctx context.Context, eventID, uploadID string) (Upload, error) {
+	var slept time.Duration
+	wait := waitFirst
+	for {
+		cur, err := s.repo.Get(ctx, eventID, uploadID)
+		if err != nil {
+			return Upload{}, err
+		}
+		switch cur.Status {
+		case StatusReady:
+			return cur, nil
+		case StatusPending:
+			// The holder failed and handed the claim back; the caller may retry.
+			return Upload{}, apperr.New(apperr.UploadInProgress, "this upload is still being confirmed, try again shortly")
+		case StatusCompleting:
+		default:
+			return Upload{}, apperr.New(apperr.NotFound, "upload not found")
+		}
+		if slept >= waitBudget || ctx.Err() != nil {
+			return Upload{}, apperr.New(apperr.UploadInProgress, "this upload is still being confirmed, try again shortly")
+		}
+		d := min(wait, waitBudget-slept)
+		s.sleep(d)
+		slept += d
+		wait *= 2
+	}
+}
+
+// reject marks the upload deleted and, only if that move happened, deletes the
+// object and returns refusal. If a concurrent Complete made the upload ready
+// first, the object is kept and the ready upload is returned. If MarkDeleted
+// fails, the claim taken at claimedAt is handed back so a retry can run.
+func (s *Service) reject(ctx context.Context, up Upload, claimedAt time.Time, refusal error) (Upload, error) {
+	moved, err := s.repo.MarkDeleted(ctx, up.EventID, up.ID)
+	if err != nil {
+		_, _ = s.repo.Unclaim(context.WithoutCancel(ctx), up.EventID, up.ID, claimedAt)
+		return Upload{}, err
+	}
+	if !moved {
+		cur, err := s.repo.Get(ctx, up.EventID, up.ID)
+		if err != nil {
+			return Upload{}, err
+		}
+		if cur.Status == StatusReady {
+			return cur, nil
+		}
+		return Upload{}, refusal
+	}
 	if err := s.storage.Delete(ctx, up.Key); err != nil {
-		return err
+		return Upload{}, err
 	}
-	if _, err := s.repo.MarkDeleted(ctx, up.EventID, up.ID); err != nil {
-		return err
-	}
-	return apperr.New(code, msg)
+	return Upload{}, refusal
 }

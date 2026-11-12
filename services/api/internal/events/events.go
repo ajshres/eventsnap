@@ -92,6 +92,10 @@ type Repo interface {
 	BySlug(ctx context.Context, slug string) (Event, error)
 	// AddStorage atomically adds delta to the event's StorageBytes.
 	AddStorage(ctx context.Context, tenantID, id string, delta int64) error
+	// AddStorageWithinCap atomically adds bytes unless the total would pass capBytes (EventFull).
+	AddStorageWithinCap(ctx context.Context, tenantID, id string, bytes, capBytes int64) error
+	// RemoveStorage atomically subtracts bytes from the event's StorageBytes.
+	RemoveStorage(ctx context.Context, tenantID, id string, bytes int64) error
 }
 
 // Tenants looks up a tenant's limits and compression mode.
@@ -232,7 +236,12 @@ func newID() string {
 	return hex.EncodeToString(b)
 }
 
-// AddStorage adds delta bytes to an event's stored total. No test covers it yet (T-043 composition).
-func (s *Service) AddStorage(ctx context.Context, tenantID, eventID string, delta int64) error {
-	return s.repo.AddStorage(ctx, tenantID, eventID, delta)
+// AddStorageWithinCap adds bytes to an event's stored total unless it would pass capBytes (EventFull).
+func (s *Service) AddStorageWithinCap(ctx context.Context, tenantID, eventID string, bytes, capBytes int64) error {
+	return s.repo.AddStorageWithinCap(ctx, tenantID, eventID, bytes, capBytes)
+}
+
+// RemoveStorage subtracts bytes from an event's stored total.
+func (s *Service) RemoveStorage(ctx context.Context, tenantID, eventID string, bytes int64) error {
+	return s.repo.RemoveStorage(ctx, tenantID, eventID, bytes)
 }
