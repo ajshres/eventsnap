@@ -231,6 +231,39 @@ describe("guest upload page (G3, G4)", () => {
   });
 });
 
+describe("guest upload page failed row text (G4)", () => {
+  const failed = (code: string, message: string) =>
+    item({ id: "f", name: "f.jpg", status: "failed", error: { code, message } });
+
+  it.each(["en", "ne"])("shows the %s text for file_missing by code, never the raw message", async (lng) => {
+    const queue = fakeQueue();
+    const { i18n } = setup({ queue });
+    await screen.findByText(i18n.t("upload.left", { count: 8 }));
+    try {
+      await act(async () => void (await i18n.changeLanguage(lng)));
+      act(() => queue.set([failed("file_missing", "File is no longer available")]));
+      expect(await screen.findByText(i18n.t("upload.error.file_missing"))).toBeTruthy();
+      expect(screen.queryByText("File is no longer available")).toBeNull();
+    } finally {
+      await act(async () => void (await i18n.changeLanguage("en")));
+    }
+  });
+
+  it.each(["en", "ne"])("shows the %s upload.error.generic text for an unknown code, not the raw message", async (lng) => {
+    const queue = fakeQueue();
+    const { i18n } = setup({ queue });
+    await screen.findByText(i18n.t("upload.left", { count: 8 }));
+    try {
+      await act(async () => void (await i18n.changeLanguage(lng)));
+      act(() => queue.set([failed("something_new", "Raw server words")]));
+      expect(await screen.findByText(i18n.t("upload.error.generic"))).toBeTruthy();
+      expect(screen.queryByText("Raw server words")).toBeNull();
+    } finally {
+      await act(async () => void (await i18n.changeLanguage("en")));
+    }
+  });
+});
+
 // Real queue over a fake fetch, so a refused `begin` travels the whole path.
 function setupRefused(beginRefusal: { status: number; code: string }) {
   let refused = false;

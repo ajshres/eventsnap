@@ -10,7 +10,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 - T-115 [api] (sonnet › opus) Fail closed on APP_ENV: unset or unknown `APP_ENV` refuses to start (no default to `local`), so dev tokens and the dev admin allowlist can never be on by accident; local stack and tests set it explicitly · SEC-11, ADR 0012 · seams: `config.Load` test · opus verifier: security-critical · from review
 - T-119 [client] (haiku › sonnet) HealthPage text through i18n · from review
-- T-120 [guest] (haiku › sonnet) Upload queue error `message` values never shown to users (render by `code` via i18n only; drop or keep English messages as debug-only) · from review
 
 ## Blocked
 
@@ -110,3 +109,4 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 - T-026 [infra] CI: typecheck, test, lint, design-system build, `go vet`/`go test` on every push · .github/workflows/ci.yml (web + api jobs); YAML parses; every step run locally and passes (ds 234, client 39, guest 63, api-client 8, Go race all ok, guest 129.3 KB); not pushed (T-025)
 - T-114 [client] (haiku › sonnet) Sign-in page (C1) uses `AuthLayout` with translated wordmark, tagline, subline and footnote · C1, FR-C1 · seams: SignIn test (main + complementary landmarks, one h1) · blocked by T-113 · AuthLayout on C1; 42 client tests, typecheck, build, lint; no dev tokens in prod bundle (labels only, harmless); verified by orchestrator (opus)
 - T-059 [ds] (sonnet › sonnet) `GalleryGrid` and selectable `Thumbnail` with photo/video filter · C4, FR-C7 · Thumbnail + GalleryGrid; 245 ds tests, build:ds, pnpm typecheck; verifier sonnet: pass (apps supply the Gallery heading)
+- T-120 [guest] (haiku › sonnet) Upload queue error `message` values never shown to users (render by `code` via i18n only; drop or keep English messages as debug-only) · from review · page already renders failed rows by code via i18n (generic fallback); 4 regression tests en+ne added, raw message never shown; verified by orchestrator (opus)
