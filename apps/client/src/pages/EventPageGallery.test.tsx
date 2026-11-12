@@ -229,9 +229,9 @@ describe("EventPage gallery (C4)", () => {
     expect(btn("Load more")).not.toBeInTheDocument();
   });
 
-  it("keeps Download all (ZIP) visible but disabled until it is built", async () => {
-    const { calls } = setup();
-    await checkboxes();
+  it("keeps Download all (ZIP) visible but disabled when the gallery is empty", async () => {
+    const { calls } = setup({ pages: { "": { items: [] } } });
+    await screen.findByRole("button", { name: "Download all (ZIP)" });
     const zip = screen.getByRole("button", { name: "Download all (ZIP)" });
     expect(zip).toBeDisabled();
     await userEvent.click(zip);

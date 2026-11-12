@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, ConfirmDialog, GalleryGrid, Text, type GalleryFilter, type GalleryItem } from "@eventsnap/design-system";
+import { Button, ConfirmDialog, GalleryGrid, NoticePanel, Text, type GalleryFilter, type GalleryItem } from "@eventsnap/design-system";
 import { useDeleteUpload, useEventUploads, useSetUploadHidden, useUploadDownload } from "../api/uploads";
+import { useStartZip, useZipJob } from "../api/zip";
 import s from "./EventGallery.module.css";
 
 export function EventGallery({ eventId }: { eventId: string }) {
@@ -13,6 +14,26 @@ export function EventGallery({ eventId }: { eventId: string }) {
   const setHidden = useSetUploadHidden(eventId);
   const del = useDeleteUpload(eventId);
   const download = useUploadDownload(eventId);
+
+  const startZip = useStartZip(eventId);
+  const [jobId, setJobId] = useState<string | undefined>();
+  const zipJob = useZipJob(eventId, jobId);
+  const downloaded = useRef<string | undefined>(undefined);
+  const jobStatus = zipJob.data?.status;
+  const jobUrl = zipJob.data?.url;
+  useEffect(() => {
+    if (jobId && jobStatus === "ready" && jobUrl && downloaded.current !== jobId) {
+      downloaded.current = jobId;
+      window.location.assign(jobUrl);
+      setJobId(undefined);
+    }
+  }, [jobId, jobStatus, jobUrl]);
+  const zipFailed = startZip.isError || (jobId !== undefined && (jobStatus === "failed" || zipJob.isError));
+  const zipPreparing = !zipFailed && (startZip.isPending || (jobId !== undefined && jobStatus !== "ready"));
+  const begin = () => {
+    setJobId(undefined);
+    startZip.mutate(undefined, { onSuccess: (j) => setJobId(j.id) });
+  };
 
   const all = uploads.data?.pages.flatMap((p) => p.items) ?? [];
   const items: GalleryItem[] = all.map((u) => ({
@@ -65,11 +86,29 @@ export function EventGallery({ eventId }: { eventId: string }) {
         selectedIds={selected}
         onSelectedChange={toggle}
         actions={
-          <Button variant="primary" disabled>
+          <Button variant="primary" disabled={items.length === 0} loading={zipPreparing} onClick={begin}>
             {t("gallery.downloadAll")}
           </Button>
         }
       />
+      {zipPreparing && (
+        <div className={s.more}>
+          <Text size="sm">{t("gallery.zip.preparing", { count: zipJob.data?.fileCount ?? startZip.data?.fileCount ?? 0 })}</Text>
+        </div>
+      )}
+      {zipFailed && (
+        <NoticePanel
+          tone="warning"
+          title={t("gallery.zip.failedTitle")}
+          action={
+            <Button variant="secondary" onClick={begin}>
+              {t("gallery.zip.retry")}
+            </Button>
+          }
+        >
+          {t("gallery.zip.failed")}
+        </NoticePanel>
+      )}
       {chosen.length > 0 && (
         <div className={s.bar}>
           <Text size="sm">{t("gallery.selected", { count: chosen.length })}</Text>

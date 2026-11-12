@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient } from "@tanstack/react-query";
@@ -74,19 +74,52 @@ function eventBody(over: Record<string, unknown> = {}) {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
-type Opts = { status?: string; getStatus?: number; failClose?: boolean };
+type ZipJobBody = { id: string; status: string; fileCount: number; totalBytes: number; pollAfterMs: number; url?: string };
+type Opts = {
+  status?: string;
+  getStatus?: number;
+  failClose?: boolean;
+  uploads?: number;
+  // job returned by POST /zip, then by each GET /zip/j1 poll (the last one repeats)
+  zip?: { start: ZipJobBody; polls: ZipJobBody[] };
+  // make POST /zip itself fail with this status
+  zipStartFails?: number;
+};
+
+const upload = (n: number) => ({
+  id: `u${n}`,
+  kind: "photo",
+  contentType: "image/jpeg",
+  sizeBytes: 1000,
+  createdAt: "2027-02-14T10:00:00Z",
+  hidden: false,
+  thumbUrl: `http://localhost/t${n}.jpg`,
+  url: `http://localhost/p${n}.jpg`,
+});
 
 function setup(opts: Opts = {}) {
   const storage = fakeStorage({ [TOKEN_KEY]: "dev-client" });
   const calls: string[] = [];
   let status = opts.status ?? "open";
   let guestUrl = OLD_URL;
+  let pollIndex = 0;
   const fakeFetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const req = new Request(input, init);
     const path = new URL(req.url, "http://localhost").pathname;
     if (path === "/api/me") return json(meBody);
     if (path === "/api/events" && req.method === "GET") return json([]);
-    if (path === "/api/events/e1/uploads" && req.method === "GET") return json({ items: [] });
+    if (path === "/api/events/e1/uploads" && req.method === "GET")
+      return json({ items: Array.from({ length: opts.uploads ?? 0 }, (_, i) => upload(i + 1)) });
+    if (opts.zip && path === "/api/events/e1/zip" && req.method === "POST") {
+      calls.push(`POST ${path}`);
+      pollIndex = 0;
+      if (opts.zipStartFails) return json({ code: "internal", message: "boom" }, opts.zipStartFails);
+      return json(opts.zip.start, 202);
+    }
+    if (opts.zip && path === "/api/events/e1/zip/j1" && req.method === "GET") {
+      const polls = opts.zip.polls;
+      return json(polls[Math.min(pollIndex++, polls.length - 1)]);
+    }
     if (path.startsWith("/api/events/e1")) {
       if (req.method !== "GET") calls.push(`${req.method} ${path}`);
       if (req.method === "GET") {
@@ -251,5 +284,89 @@ describe("EventPage (C4)", () => {
     await userEvent.click(screen.getByRole("button", { name: t("event.close") }));
     expect(await screen.findByText(t("event.actionFailed"))).toBeTruthy();
     expect(screen.getByRole("button", { name: t("event.close") })).toBeTruthy();
+  });
+
+  describe("Download all (ZIP)", () => {
+    afterEach(() => vi.unstubAllGlobals());
+    const job = (over: Partial<ZipJobBody>): ZipJobBody => ({
+      id: "j1",
+      status: "pending",
+      fileCount: 12,
+      totalBytes: 5000,
+      pollAfterMs: 10,
+      ...over,
+    });
+    const zipButton = () => screen.findByRole("button", { name: "Download all (ZIP)" });
+    const enabledZipButton = async () => {
+      const b = (await zipButton()) as HTMLButtonElement;
+      await waitFor(() => expect(b.disabled).toBe(false));
+      return b;
+    };
+
+    it("is enabled when the gallery has items and starts a ZIP on click", async () => {
+      const { calls } = setup({
+        uploads: 3,
+        zip: { start: job({}), polls: [job({ status: "running" })] },
+      });
+      await heading();
+      await userEvent.click(await enabledZipButton());
+      await waitFor(() => expect(calls).toContain("POST /api/events/e1/zip"));
+    });
+
+    it("says it is preparing, with the file count, while the job builds", async () => {
+      setup({
+        uploads: 3,
+        zip: { start: job({}), polls: [job({ status: "running" }), job({ status: "running" })] },
+      });
+      await heading();
+      await userEvent.click(await enabledZipButton());
+      expect(await screen.findByText("Preparing your ZIP · 12 files")).toBeTruthy();
+      const b = screen.getByRole("button", { name: /Download all \(ZIP\)/ });
+      expect(b.hasAttribute("disabled") || b.getAttribute("aria-busy") === "true").toBe(true);
+    });
+
+    it("downloads the link once when the job is ready", async () => {
+      const assign = vi.fn();
+      vi.stubGlobal("location", { ...window.location, assign });
+      setup({
+        uploads: 3,
+        zip: {
+          start: job({}),
+          polls: [job({ status: "running" }), job({ status: "ready", url: "http://localhost/zip/e1.zip" })],
+        },
+      });
+      await heading();
+      await userEvent.click(await enabledZipButton());
+      await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
+      expect(assign).toHaveBeenCalledWith("http://localhost/zip/e1.zip");
+      await new Promise((r) => setTimeout(r, 60));
+      expect(assign).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows an error with Try again when the job fails, and Try again starts another ZIP", async () => {
+      const { calls } = setup({
+        uploads: 3,
+        zip: { start: job({}), polls: [job({ status: "failed" })] },
+      });
+      await heading();
+      await userEvent.click(await enabledZipButton());
+      const retry = await screen.findByRole("button", { name: "Try again" });
+      expect(calls.filter((c) => c === "POST /api/events/e1/zip")).toHaveLength(1);
+      await userEvent.click(retry);
+      await waitFor(() => expect(calls.filter((c) => c === "POST /api/events/e1/zip")).toHaveLength(2));
+    });
+
+    it.each([500, 404])("shows the same error with Try again when starting the ZIP fails (%i)", async (status) => {
+      const { calls } = setup({
+        uploads: 3,
+        zip: { start: job({}), polls: [job({ status: "running" })] },
+        zipStartFails: status,
+      });
+      await heading();
+      await userEvent.click(await enabledZipButton());
+      const retry = await screen.findByRole("button", { name: "Try again" });
+      await userEvent.click(retry);
+      await waitFor(() => expect(calls.filter((c) => c === "POST /api/events/e1/zip")).toHaveLength(2));
+    });
   });
 });

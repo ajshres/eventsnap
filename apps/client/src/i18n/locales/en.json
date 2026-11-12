@@ -168,6 +168,13 @@
     "altPhoto": "Guest photo",
     "altVideo": "Guest video",
     "downloadAll": "Download all (ZIP)",
+    "zip": {
+      "preparing_one": "Preparing your ZIP · {{count}} file",
+      "preparing_other": "Preparing your ZIP · {{count}} files",
+      "failed": "We could not prepare your ZIP.",
+      "failedTitle": "ZIP failed",
+      "retry": "Try again"
+    },
     "selected_one": "{{count}} selected",
     "selected_other": "{{count}} selected",
     "hide": "Hide",
