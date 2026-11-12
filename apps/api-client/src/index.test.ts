@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
 import { ApiError, createApiClient, unwrap } from "./index";
+import type { paths, Schemas } from "./index";
 
 const baseUrl = "https://api.example.test";
 
@@ -98,5 +99,38 @@ describe("unwrap", () => {
     const { fetch } = fakeFetch(200, data);
     const client = createApiClient({ baseUrl, fetch });
     expect(unwrap(await client.GET("/api/me"))).toEqual(data);
+  });
+});
+
+describe("gallery uploads (T-125 spec)", () => {
+  it("GalleryUpload carries hidden and thumbUrl", () => {
+    const upload: Schemas["GalleryUpload"] = {
+      id: "u1",
+      kind: "photo",
+      contentType: "image/jpeg",
+      sizeBytes: 10,
+      createdAt: "2026-01-01T00:00:00Z",
+      hidden: false,
+      thumbUrl: "https://s.test/t",
+      url: "https://s.test/u",
+    };
+    expectTypeOf(upload.hidden).toEqualTypeOf<boolean>();
+    expectTypeOf(upload.thumbUrl).toEqualTypeOf<string>();
+    expect(upload.hidden).toBe(false);
+  });
+
+  it("listUploads query accepts kind photo or video and a numeric limit", () => {
+    type Query = NonNullable<paths["/api/events/{eventId}/uploads"]["get"]["parameters"]["query"]>;
+    expectTypeOf<Query["kind"]>().toEqualTypeOf<"photo" | "video" | undefined>();
+    expectTypeOf<Query["limit"]>().toEqualTypeOf<number | undefined>();
+  });
+
+  it("GET /api/events/{eventId}/uploads builds the URL with the query", async () => {
+    const { fetch, calls } = fakeFetch(200, { items: [] });
+    const client = createApiClient({ baseUrl, fetch });
+    await client.GET("/api/events/{eventId}/uploads", {
+      params: { path: { eventId: "e1" }, query: { kind: "video", limit: 12 } },
+    });
+    expect(calls[0].url).toBe(`${baseUrl}/api/events/e1/uploads?kind=video&limit=12`);
   });
 });
