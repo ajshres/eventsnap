@@ -32,7 +32,7 @@ type Deps struct {
 	Events   *events.Service
 	Guests   *guests.Service
 	Uploads  *uploads.Service
-	Zips     *zips.Service // routes arrive in T-138
+	Zips     *zips.Service
 }
 
 type server struct {
@@ -42,11 +42,12 @@ type server struct {
 	events   *events.Service
 	guests   *guests.Service
 	uploads  *uploads.Service
+	zips     *zips.Service
 }
 
 // New returns the router.
 func New(d Deps) http.Handler {
-	s := &server{cfg: d.Config, auth: d.Auth, accounts: d.Accounts, events: d.Events, guests: d.Guests, uploads: d.Uploads}
+	s := &server{cfg: d.Config, auth: d.Auth, accounts: d.Accounts, events: d.Events, guests: d.Guests, uploads: d.Uploads, zips: d.Zips}
 
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID, middleware.Recoverer, requestLog)

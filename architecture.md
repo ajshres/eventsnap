@@ -52,7 +52,7 @@ services/api/
 
 Endpoints today:
 - `GET /api/healthz`
-- client routes (`/api/me`, `/api/events…`, gallery `/api/events/{id}/uploads…`) behind auth (T-045, T-128); guest routes (`/api/public/events/{slug}…`, device token, PIN lockout: device 5 / IP 20 per event, `TRUST_PROXY` for the last forwarded hop) (T-046); services built in `app.Build` (`internal/app`) on memory repos until T-047
+- client routes (`/api/me`, `/api/events…`, gallery `/api/events/{id}/uploads…`, `/api/events/{id}/zip…` (T-138)) behind auth (T-045, T-128); guest routes (`/api/public/events/{slug}…`, device token, PIN lockout: device 5 / IP 20 per event, `TRUST_PROXY` for the last forwarded hop) (T-046); services built in `app.Build` (`internal/app`) on memory repos until T-047
 
 ## CI
 

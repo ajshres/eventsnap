@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"sync"
 	"testing"
 	"time"
 
@@ -23,6 +24,7 @@ import (
 	"eventsnap/api/internal/guests"
 	"eventsnap/api/internal/httpapi"
 	"eventsnap/api/internal/uploads"
+	"eventsnap/api/internal/zips"
 )
 
 var fixedNow = time.Date(2026, 6, 1, 10, 0, 0, 0, time.UTC)
@@ -47,6 +49,22 @@ func newAPI(t *testing.T) *api { t.Helper(); return newAPIWith(t, false) }
 
 func newAPIWith(t *testing.T, trustProxy bool) *api {
 	t.Helper()
+	return newAPIGated(t, trustProxy, nil)
+}
+
+// newGatedAPI holds every ZIP build until the returned release func is called
+// (it is also called on cleanup, so no build goroutine leaks).
+func newGatedAPI(t *testing.T) (*api, func()) {
+	t.Helper()
+	gate := make(chan struct{})
+	var once sync.Once
+	release := func() { once.Do(func() { close(gate) }) }
+	t.Cleanup(release)
+	return newAPIGated(t, false, gate), release
+}
+
+func newAPIGated(t *testing.T, trustProxy bool, gate <-chan struct{}) *api {
+	t.Helper()
 	doc, err := openapi3.NewLoader().LoadFromFile(filepath.Join("..", "..", "openapi.yaml"))
 	if err != nil {
 		t.Fatalf("load spec: %v", err)
@@ -67,6 +85,17 @@ func newAPIWith(t *testing.T, trustProxy bool) *api {
 		uploads.GuestCounter{Guests: gst}, evs, now,
 		func() string { n++; return "up" + string(rune('a'+n)) })
 
+	zn := 0
+	var zp *zips.Service
+	zp = zips.New(store, zips.NewMemoryRepo(), evs, upl,
+		zips.NewInProcessRunner(func(ctx context.Context, id string) error {
+			if gate != nil {
+				<-gate
+			}
+			return zp.Build(ctx, id)
+		}),
+		now, func() string { zn++; return "zip" + string(rune('a'+zn)) })
+
 	h := httpapi.New(httpapi.Deps{
 		Config:   config.Config{AppEnv: "local", PublicURL: publicURL, TrustProxy: trustProxy},
 		Auth:     auth.NewDev([]string{"admin@eventsnap.local"}),
@@ -74,6 +103,7 @@ func newAPIWith(t *testing.T, trustProxy bool) *api {
 		Events:   evs,
 		Guests:   gst,
 		Uploads:  upl,
+		Zips:     zp,
 	})
 	srv := httptest.NewServer(h)
 	t.Cleanup(srv.Close)

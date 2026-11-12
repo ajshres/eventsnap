@@ -23,6 +23,8 @@ func (s *server) clientRoutes(r chi.Router) {
 	r.Patch("/api/events/{eventId}/uploads/{uploadId}", s.updateUpload)
 	r.Delete("/api/events/{eventId}/uploads/{uploadId}", s.deleteUpload)
 	r.Get("/api/events/{eventId}/uploads/{uploadId}/download", s.downloadUpload)
+	r.Post("/api/events/{eventId}/zip", s.startZip)
+	r.Get("/api/events/{eventId}/zip/{jobId}", s.getZip)
 }
 
 // authenticate resolves the caller, ensures their account exists, and puts

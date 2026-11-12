@@ -21,7 +21,7 @@ const (
 
 const linkTTL = 15 * time.Minute
 
-// Job is one ZIP build. PollAfterMs, URL and ExpiresAt are filled by Get.
+// Job is one ZIP build. PollAfterMs is filled by Start and Get; URL and ExpiresAt by Get.
 type Job struct {
 	ID          string
 	TenantID    string
@@ -101,6 +101,7 @@ func (s *Service) Start(ctx context.Context, tenantID, eventID string) (Job, err
 	if created {
 		s.runner.Run(job.ID)
 	}
+	job.PollAfterMs = pollAfterMs(job, s.now().Sub(job.CreatedAt))
 	return job, nil
 }
 

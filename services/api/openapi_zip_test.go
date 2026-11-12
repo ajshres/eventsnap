@@ -11,7 +11,6 @@ const (
 	zipPoll  = "/api/events/{eventId}/zip/{jobId}"
 )
 
-
 func TestZipStartReturnsAcceptedZipJob(t *testing.T) {
 	doc := loadSpec(t)
 	op := operation(t, doc, "POST", zipStart)

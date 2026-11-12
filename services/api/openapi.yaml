@@ -32,6 +32,11 @@ components:
       in: path
       required: true
       schema: { type: string }
+    JobId:
+      name: jobId
+      in: path
+      required: true
+      schema: { type: string }
   responses:
     BadRequest:
       description: invalid_request
@@ -64,6 +69,17 @@ components:
       description: pin_locked
       content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
   schemas:
+    ZipJob:
+      type: object
+      required: [id, status, fileCount, totalBytes, pollAfterMs]
+      properties:
+        id: { type: string }
+        status: { type: string, enum: [pending, running, ready, failed] }
+        fileCount: { type: integer }
+        totalBytes: { type: integer, format: int64 }
+        pollAfterMs: { type: integer }
+        url: { type: string, description: A signed link valid for 15 minutes; present only when status is ready. }
+        expiresAt: { type: string, format: date-time }
     GalleryUpload:
       type: object
       required: [id, kind, contentType, sizeBytes, createdAt, hidden, thumbUrl, url]
@@ -563,3 +579,35 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '410': { $ref: '#/components/responses/Gone' }
         '422': { $ref: '#/components/responses/Unprocessable' }
+  /api/events/{eventId}/zip:
+    parameters: [{ $ref: '#/components/parameters/EventId' }]
+    post:
+      operationId: startZip
+      summary: Start the event's ZIP download
+      description: Starts the event's ZIP job, or returns the one already running. The client polls getZip, waiting pollAfterMs between calls. Another tenant's event, or an unknown one, is 404.
+      security: [{ bearer: [] }]
+      responses:
+        '202':
+          description: Accepted
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ZipJob' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/events/{eventId}/zip/{jobId}:
+    parameters:
+      - { $ref: '#/components/parameters/EventId' }
+      - { $ref: '#/components/parameters/JobId' }
+    get:
+      operationId: getZip
+      summary: Check a ZIP job
+      description: Returns the job's status. When ready, url is a signed link valid for 15 minutes. Wait pollAfterMs before polling again.
+      security: [{ bearer: [] }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ZipJob' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }

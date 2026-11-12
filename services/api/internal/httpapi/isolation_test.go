@@ -48,11 +48,12 @@ func TestEveryEventRouteIs404ForAnotherTenant(t *testing.T) {
 	a := newAPI(t)
 	slug, id := a.newEvent("")
 	upID := a.seedReadyPhoto(slug, devTok(1))
+	jobID := a.zipJobID(id)
 	for _, r := range eventRoutesFromSpec(t) {
 		r := r
 		t.Run(r.method+" "+r.path, func(t *testing.T) {
 			a.t = t
-			path := fillRoute(r.path, id, upID)
+			path := fillRoute(r.path, id, upID, jobID)
 			body := patchBody(r)
 			res := a.do(intruder, r.method, path, body)
 			if res.status == http.StatusMethodNotAllowed || res.status == http.StatusNotFound && res.json(t)["code"] != "not_found" {
@@ -66,7 +67,8 @@ func TestEveryEventRouteIs404ForAnotherTenant(t *testing.T) {
 	a.mustStatus(a.do(owner, "GET", "/api/events/"+id, ""), 200)
 }
 
-func fillRoute(path, eventID, uploadID string) string {
+func fillRoute(path, eventID, uploadID, jobID string) string {
+	path = strings.ReplaceAll(path, "{jobId}", jobID)
 	path = strings.ReplaceAll(path, "{eventId}", eventID)
 	return strings.ReplaceAll(path, "{uploadId}", uploadID)
 }
@@ -90,7 +92,8 @@ func TestEveryEventRouteWorksForTheOwner(t *testing.T) {
 			a := newAPI(t)
 			slug, id := a.newEvent("")
 			upID := a.seedReadyPhoto(slug, devTok(1))
-			res := a.do(owner, r.method, fillRoute(r.path, id, upID), patchBody(r))
+			jobID := a.zipJobID(id)
+			res := a.do(owner, r.method, fillRoute(r.path, id, upID, jobID), patchBody(r))
 			if res.status == http.StatusNotFound || res.status == http.StatusMethodNotAllowed {
 				t.Fatalf("owner got %d on %s %s, route is missing\n%s", res.status, r.method, r.path, res.body)
 			}
