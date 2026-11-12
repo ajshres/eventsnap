@@ -8,6 +8,7 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ## In progress
 
+- T-128 [api] (sonnet › sonnet) HTTP routes for the T-125 endpoints in `httpapi` (decode, call `uploads.Service`, map errors only); add them to the isolation test's route table, substituting a real `{uploadId}` (today the test skips unrouted paths and never fills `{uploadId}`, so the four routes must answer an intruder with 404 `not_found`; since T-125 makes unknown API paths answer JSON `not_found` too, the test must also check that the owner does not get 404, so an unrouted path can't pass) · FR-C7, MT-9 · seams: httptest against the spec · blocked by T-125, T-127
 
 ## Blocked
 
@@ -18,7 +19,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 - T-134 [api] (sonnet › sonnet) Delete must not leak event bytes when `RemoveStorage` fails after the row is marked deleted (today the retry gets NotFound and the bytes stay counted): give storage back in the same repo step, or revert the row on failure (from T-127 verifier) · FR-C7, BR-2 · seams: `uploads.Service.Delete` with a failing fake EventStorage · blocked by none
 - T-133 [api] (haiku › sonnet) Download names with non-ASCII characters: add the RFC 5987 `filename*=UTF-8''…` form next to the ASCII `filename=` fallback in `attachmentDisposition` (from T-126 verifier, non-blocking) · FR-C7 · seams: `uploads` PresignGet fake test + S3 contract · blocked by none
-- T-128 [api] (sonnet › sonnet) HTTP routes for the T-125 endpoints in `httpapi` (decode, call `uploads.Service`, map errors only); add them to the isolation test's route table, substituting a real `{uploadId}` (today the test skips unrouted paths and never fills `{uploadId}`, so the four routes must answer an intruder with 404 `not_found`; since T-125 makes unknown API paths answer JSON `not_found` too, the test must also check that the owner does not get 404, so an unrouted path can't pass) · FR-C7, MT-9 · seams: httptest against the spec · blocked by T-125, T-127
 - T-132 [client] (sonnet › sonnet) Gallery section on the event page (C4, `event-page` mockup): `GalleryGrid` with All/Photos/Videos filter, multi-select, a selection bar (Hide or Unhide, Download when exactly one is selected, Delete with `ConfirmDialog`), Load more, empty state, English text keys; Download all (ZIP) button stays for T-072 · FR-C7, C4 · seams: page tests with a fake API · blocked by T-128, T-130, T-131
 - T-124 [api] (sonnet › opus) PIN lockout groups IPv6 clients by /64 prefix for the IP counter · FR-G3, SEC-4, ADR 0014 · seams: `guests.Service` · from T-117 review
 ### Wave 0: foundations (no dependencies)

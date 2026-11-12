@@ -46,17 +46,14 @@ func eventRoutesFromSpec(t *testing.T) []specRoute {
 
 func TestEveryEventRouteIs404ForAnotherTenant(t *testing.T) {
 	a := newAPI(t)
-	ev := a.createEvent(owner, validEvent)
-	id := ev["id"].(string)
+	slug, id := a.newEvent("")
+	upID := a.seedReadyPhoto(slug, devTok(1))
 	for _, r := range eventRoutesFromSpec(t) {
 		r := r
 		t.Run(r.method+" "+r.path, func(t *testing.T) {
 			a.t = t
-			path := strings.ReplaceAll(r.path, "{eventId}", id)
-			body := ""
-			if r.method == http.MethodPatch {
-				body = `{"name":"Hijack"}`
-			}
+			path := fillRoute(r.path, id, upID)
+			body := patchBody(r)
 			res := a.do(intruder, r.method, path, body)
 			if res.status == http.StatusMethodNotAllowed || res.status == http.StatusNotFound && res.json(t)["code"] != "not_found" {
 				t.Skipf("route not implemented yet (status %d); see the task that adds %s %s", res.status, r.method, r.path)
@@ -67,6 +64,38 @@ func TestEveryEventRouteIs404ForAnotherTenant(t *testing.T) {
 	a.t = t
 	// the owner's event is still there after all attempts (DELETE included)
 	a.mustStatus(a.do(owner, "GET", "/api/events/"+id, ""), 200)
+}
+
+func fillRoute(path, eventID, uploadID string) string {
+	path = strings.ReplaceAll(path, "{eventId}", eventID)
+	return strings.ReplaceAll(path, "{uploadId}", uploadID)
+}
+
+func patchBody(r specRoute) string {
+	if r.method != http.MethodPatch {
+		return ""
+	}
+	if strings.Contains(r.path, "{uploadId}") {
+		return `{"hidden":true}`
+	}
+	return `{"name":"Hijack"}`
+}
+
+// An unrouted path answers 404 not_found too, so a refusal alone proves
+// nothing: the owner must get something other than 404 on every route.
+func TestEveryEventRouteWorksForTheOwner(t *testing.T) {
+	for _, r := range eventRoutesFromSpec(t) {
+		r := r
+		t.Run(r.method+" "+r.path, func(t *testing.T) {
+			a := newAPI(t)
+			slug, id := a.newEvent("")
+			upID := a.seedReadyPhoto(slug, devTok(1))
+			res := a.do(owner, r.method, fillRoute(r.path, id, upID), patchBody(r))
+			if res.status == http.StatusNotFound || res.status == http.StatusMethodNotAllowed {
+				t.Fatalf("owner got %d on %s %s, route is missing\n%s", res.status, r.method, r.path, res.body)
+			}
+		})
+	}
 }
 
 func TestEventListExcludesOtherTenantsEvents(t *testing.T) {
