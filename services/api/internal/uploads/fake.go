@@ -2,6 +2,8 @@ package uploads
 
 import (
 	"context"
+	"net/url"
+	"strconv"
 	"sync"
 	"time"
 
@@ -53,6 +55,17 @@ func (f *FakeStorage) PresignPost(_ context.Context, key, contentType string, ma
 		Fields:    map[string]string{"key": key, "Content-Type": contentType},
 		ExpiresAt: time.Now().Add(ttl),
 	}, nil
+}
+
+// PresignGet returns a deterministic URL for key. It does not check that the object exists.
+func (f *FakeStorage) PresignGet(_ context.Context, key string, ttl time.Duration, downloadName string) (string, error) {
+	q := url.Values{}
+	q.Set("expires", strconv.FormatInt(int64(ttl/time.Second), 10))
+	if downloadName != "" {
+		q.Set("response-content-disposition", attachmentDisposition(downloadName))
+	}
+	u := url.URL{Scheme: "http", Host: "fake-storage.test", Path: "/" + key, RawQuery: q.Encode()}
+	return u.String(), nil
 }
 
 func (f *FakeStorage) Head(_ context.Context, key string) (Object, error) {

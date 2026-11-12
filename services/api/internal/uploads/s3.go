@@ -74,6 +74,19 @@ func (s *s3Storage) PresignPost(ctx context.Context, key, contentType string, ma
 	return Presigned{URL: req.URL, Fields: req.Values, ExpiresAt: issued.Add(ttl)}, nil
 }
 
+// PresignGet presigns a GetObject against the public endpoint, the same host PresignPost uses.
+func (s *s3Storage) PresignGet(ctx context.Context, key string, ttl time.Duration, downloadName string) (string, error) {
+	in := &s3.GetObjectInput{Bucket: aws.String(s.cfg.Bucket), Key: aws.String(key)}
+	if downloadName != "" {
+		in.ResponseContentDisposition = aws.String(attachmentDisposition(downloadName))
+	}
+	req, err := s.presigner.PresignGetObject(ctx, in, func(o *s3.PresignOptions) { o.Expires = ttl })
+	if err != nil {
+		return "", fmt.Errorf("uploads: presign get: %w", err)
+	}
+	return req.URL, nil
+}
+
 func (s *s3Storage) Head(ctx context.Context, key string) (Object, error) {
 	out, err := s.internal.HeadObject(ctx, &s3.HeadObjectInput{Bucket: aws.String(s.cfg.Bucket), Key: aws.String(key)})
 	if err != nil {
