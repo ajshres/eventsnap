@@ -8,6 +8,9 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ## In progress
 
+- T-115 [api] (sonnet › opus) Fail closed on APP_ENV: unset or unknown `APP_ENV` refuses to start (no default to `local`), so dev tokens and the dev admin allowlist can never be on by accident; local stack and tests set it explicitly · SEC-11, ADR 0012 · seams: `config.Load` test · opus verifier: security-critical · from review
+- T-119 [client] (haiku › sonnet) HealthPage text through i18n · from review
+- T-120 [guest] (haiku › sonnet) Upload queue error `message` values never shown to users (render by `code` via i18n only; drop or keep English messages as debug-only) · from review
 
 ## Blocked
 
@@ -16,12 +19,9 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ## Todo
 
-- T-115 [api] (sonnet › opus) Fail closed on APP_ENV: unset or unknown `APP_ENV` refuses to start (no default to `local`), so dev tokens and the dev admin allowlist can never be on by accident; local stack and tests set it explicitly · SEC-11, ADR 0012 · seams: `config.Load` test · opus verifier: security-critical · from review
 - T-116 [api] (opus › opus) Per-guest allowance rechecked at Complete, and MarkReady + IncrementCounts + AddStorage made one atomic step (memory adapter under one lock; T-094 uses a transaction), so parallel presigns cannot exceed 20 photos / 5 videos and a crash cannot leave an upload counted nowhere · BR-2, BR-4, BR-11, FR-G8 · seams: `uploads.Service`, contract suite · opus: concurrency · from review
 - T-117 [api] (sonnet › opus) PIN lockout keys: IP lock applies across events (not per event), a correct PIN does not clear the IP counter, document that `TRUST_PROXY` must be on behind CloudFront · FR-G3, SEC-4 · seams: `guests.Service` · from review
 - T-118 [api] (sonnet › sonnet) Adapter cleanup per ADR 0002: replaced-slug defaults gone (done by T-106, check), "no session" error kind from `guests.Allowance`, `NewFromConfig` back in `cmd/` (or amend the doc), `PORT` read in `internal/config`, device-token middleware for guest routes · seams: existing httptest suites stay green · from review
-- T-119 [client] (haiku › sonnet) HealthPage text through i18n · from review
-- T-120 [guest] (haiku › sonnet) Upload queue error `message` values never shown to users (render by `code` via i18n only; drop or keep English messages as debug-only) · from review
 - T-121 [ds] (haiku › sonnet) `Inline` test; `SignInProviders` layout in a module; `Avatar`/`ProgressBar` drop `className`/`style` with T-002 · from review
 ### Wave 0: foundations (no dependencies)
 
