@@ -11,3 +11,6 @@ storybook-static/
 tmp/
 services/api/tmp/
 coverage/
+
+# graphify knowledge graph output (local only)
+graphify-out/
