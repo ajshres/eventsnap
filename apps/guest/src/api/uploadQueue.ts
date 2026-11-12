@@ -13,6 +13,9 @@ export interface QueueItem {
   status: ItemStatus;
   progress: number; // 0..1
   attempts: number;
+  /** Set once begin succeeds; with `posted`, a retry or restore goes straight to complete. */
+  uploadId?: string;
+  posted?: boolean;
   error?: { code: string; message: string };
 }
 
@@ -131,15 +134,23 @@ export function createUploadQueue(opts: UploadQueueOptions) {
   }
 
   async function uploadOnce(item: QueueItem, blob: Blob) {
-    const ticket = await api.begin({ kind: item.kind, contentType: item.contentType, sizeBytes: item.size });
-    await storage.post({ url: ticket.url, fields: ticket.fields }, blob, (f) => update(item.id, { progress: f }));
+    const current = list.find((i) => i.id === item.id) ?? item;
+    let uploadId = current.uploadId;
+    if (!(uploadId && current.posted)) {
+      const ticket = await api.begin({ kind: item.kind, contentType: item.contentType, sizeBytes: item.size });
+      uploadId = ticket.uploadId;
+      update(item.id, { uploadId, posted: false });
+      await storage.post({ url: ticket.url, fields: ticket.fields }, blob, (f) => update(item.id, { progress: f }));
+      update(item.id, { posted: true });
+    }
     for (let tries = 1; ; tries += 1) {
       try {
-        const done = await api.complete(ticket.uploadId);
+        const done = await api.complete(uploadId);
         allowance = done.allowance;
         return;
       } catch (err) {
         const f = classify(err);
+        if (!f.retryable) update(item.id, { uploadId: undefined, posted: undefined }); // next retry starts from begin
         if (f.error.code !== "upload_in_progress" || !f.retryable) throw err;
         // Only complete is retried: the file is already stored.
         if (tries >= maxCompleteAttempts) throw { ...f.error, retryable: true, exhausted: true };
