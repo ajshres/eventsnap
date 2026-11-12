@@ -42,7 +42,7 @@ function setup(handler: Handler) {
     createElement(
       QueryClientProvider,
       { client: queryClient },
-      createElement(ApiProvider, { client: makeApiClient(() => "tok", fetchImpl) }, children),
+      createElement(ApiProvider, { client: makeApiClient(() => "tok", fetchImpl), children }),
     );
   const count = (method: string, path: string) => requests.filter((r) => r.method === method && r.path === path).length;
   return { requests, wrapper, count, queryClient };
@@ -80,6 +80,7 @@ describe("useEventUploads", () => {
     await act(async () => {
       await result.current.fetchNextPage();
     });
+    await waitFor(() => expect(result.current.data?.pages).toHaveLength(2));
     expect(requests[1]!.search.get("cursor")).toBe("c1");
     expect(result.current.data?.pages.map((p) => p.items.map((i) => i.id))).toEqual([["u1"], ["u2"]]);
     expect(result.current.hasNextPage).toBe(false);
