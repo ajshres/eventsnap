@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
 import { Avatar, DesktopLayout, Heading, Stack, Text } from "@eventsnap/design-system";
 import { fetchHealth, type Health } from "../api/health";
 import { HealthChecks } from "../organisms/HealthChecks";
 
 // Placeholder page: proves the React app, the design system, the Vite proxy and the Go API are wired together.
 export function HealthPage() {
+  const { t } = useTranslation();
   const [health, setHealth] = useState<Health | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -13,15 +15,15 @@ export function HealthPage() {
   }, []);
 
   return (
-    <DesktopLayout headerEnd={<><span>Local dev</span><Avatar name="Dev" /></>}>
+    <DesktopLayout headerEnd={<><span>{t("health.localBadge")}</span><Avatar name={t("health.avatarName")} /></>}>
       <Stack gap="2">
-        <Heading level={1}>EventSnap client (local)</Heading>
-        <Text tone="muted">This is a placeholder. Real screens come from the PRD and the mockups.</Text>
+        <Heading level={1}>{t("health.title")}</Heading>
+        <Text tone="muted">{t("health.subtitle")}</Text>
       </Stack>
       {error && <Text tone="danger">{error}</Text>}
-      {health ? <HealthChecks health={health} /> : !error && <Text tone="muted">Checking...</Text>}
+      {health ? <HealthChecks health={health} /> : !error && <Text tone="muted">{t("health.checking")}</Text>}
       <Text size="sm" tone="muted">
-        Emails sent by the app appear in <a href="http://localhost:8025">Mailpit</a>.
+        <Trans i18nKey="health.mailpit" components={{ link: <a href="http://localhost:8025" /> }} />
       </Text>
     </DesktopLayout>
   );

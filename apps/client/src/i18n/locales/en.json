@@ -142,5 +142,18 @@
     "contact": "Contact us",
     "manage": "Manage events",
     "adminNote": "Admin accounts are not limited."
+  },
+  "health": {
+    "title": "EventSnap client (local)",
+    "subtitle": "This is a placeholder. Real screens come from the PRD and the mockups.",
+    "localBadge": "Local dev",
+    "avatarName": "Dev",
+    "checking": "Checking...",
+    "checksHeading": "API health ({{env}})",
+    "status": {
+      "ok": "ok",
+      "down": "down"
+    },
+    "mailpit": "Emails sent by the app appear in <link>Mailpit</link>."
   }
 }
