@@ -17,7 +17,16 @@
 .tile[data-selected] .image {
   opacity: 0.85;
 }
+.tile[data-hidden]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: var(--es-color-bg-overlay);
+}
 .badge {
+  z-index: 2;
   position: absolute;
   left: var(--es-space-1-5);
   bottom: var(--es-space-1-5);
@@ -30,10 +39,17 @@
   color: var(--es-color-text-on-brand);
   font-size: var(--es-type-caption-size);
 }
+.hiddenBadge {
+  top: var(--es-space-1-5);
+  bottom: auto;
+  left: var(--es-space-1-5);
+  z-index: 2;
+}
 .play {
   flex: none;
 }
 .check {
+  z-index: 2;
   position: absolute;
   top: var(--es-space-1-5);
   right: var(--es-space-1-5);

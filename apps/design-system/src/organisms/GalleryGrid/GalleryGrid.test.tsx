@@ -14,6 +14,7 @@ const labels = {
   photos: "Photos",
   videos: "Videos",
   empty: "Nothing to show yet",
+  hidden: "Hidden",
   select: (item: { alt: string }) => `Select ${item.alt}`,
 };
 

@@ -19,3 +19,4 @@ type Story = StoryObj<typeof meta>;
 export const Photo: Story = {};
 export const Selected: Story = { args: { selected: true } };
 export const Video: Story = { args: { kind: "video", durationLabel: "0:42" } };
+export const Hidden: Story = { args: { hidden: true, hiddenLabel: "Hidden" } };

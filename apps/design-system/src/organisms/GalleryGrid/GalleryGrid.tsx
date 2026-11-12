@@ -11,6 +11,7 @@ export type GalleryItem = {
   alt: string;
   kind: "photo" | "video";
   durationLabel?: string;
+  hidden?: boolean;
 };
 
 export type GalleryGridProps = {
@@ -24,6 +25,7 @@ export type GalleryGridProps = {
     videos: string;
     empty: string;
     select: (item: GalleryItem) => string;
+    hidden: string;
   };
   selectedIds: Set<string>;
   onSelectedChange: (id: string, selected: boolean) => void;
@@ -65,6 +67,8 @@ export function GalleryGrid({ items, filter, onFilterChange, labels, selectedIds
                 selected={selectedIds.has(item.id)}
                 onSelectedChange={(sel) => onSelectedChange(item.id, sel)}
                 selectLabel={labels.select(item)}
+                hidden={item.hidden}
+                hiddenLabel={labels.hidden}
               />
             </li>
           ))}

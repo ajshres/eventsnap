@@ -13,6 +13,7 @@ const photos: GalleryItem[] = Array.from({ length: 12 }, (_, i) => ({
   kind: "photo",
 }));
 const mixed: GalleryItem[] = photos.map((p, i) => (i % 4 === 3 ? { ...p, kind: "video", durationLabel: "0:1" + (i % 10) } : p));
+const withHidden: GalleryItem[] = mixed.map((p, i) => (i === 1 ? { ...p, hidden: true } : p));
 
 const labels = {
   filter: "Show",
@@ -21,6 +22,7 @@ const labels = {
   videos: "Videos",
   empty: "Nothing to show yet",
   select: (item: GalleryItem) => `Select ${item.alt}`,
+  hidden: "Hidden",
 };
 
 const meta = {
@@ -59,4 +61,5 @@ type Story = StoryObj<typeof meta>;
 export const Photos: Story = {};
 export const Mixed: Story = { args: { items: mixed } };
 export const Selected: Story = { args: { items: mixed, selectedIds: new Set(["p1", "p3", "p5"]) } };
+export const WithHidden: Story = { args: { items: withHidden } };
 export const Empty: Story = { args: { items: [] } };

@@ -1,7 +1,7 @@
 # Tasks
 
 Rules: permanent IDs (`T-NNN`, never reused), one line per task:
-`T-NNN [area] (size › verifier) what · reqs · seams · blocked by`. Sizes and the TDD, verify and retry loop are in root `CLAUDE.md`. Tasks under "Later" are split and sized before work starts. A task moves to Done only after its tests, type check and build pass and its verifier says `pass`. Keep the last 20 Done; move older ones to `docs/archive/tasks/done-YYYY-MM.md`. Run logs: `docs/runs/T-NNN.md`. Next ID: **T-124**.
+`T-NNN [area] (size › verifier) what · reqs · seams · blocked by`. Sizes and the TDD, verify and retry loop are in root `CLAUDE.md`. Tasks under "Later" are split and sized before work starts. A task moves to Done only after its tests, type check and build pass and its verifier says `pass`. Keep the last 20 Done; move older ones to `docs/archive/tasks/done-YYYY-MM.md`. Run logs: `docs/runs/T-NNN.md`. Next ID: **T-133**.
 
 Areas: `[ds]` design system · `[client]` · `[guest]` · `[api]` · `[api-client]` · `[infra]` · `[docs]`
 Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
@@ -16,6 +16,14 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ## Todo
 
+- T-125 [api] (sonnet › sonnet) Gallery contract in `openapi.yaml` (spec only, T-071 split): `GET /api/events/{id}/uploads?kind=photo|video&cursor&limit` (newest first, limit ≤ 60) → `{ items: GalleryUpload[], nextCursor? }`, GalleryUpload = `{ id, kind, contentType, sizeBytes, createdAt, hidden, thumbUrl, url }` (signed, 15-minute GET URLs; thumbUrl falls back to the photo itself until TR-8 thumbnails exist); `PATCH /api/events/{id}/uploads/{uploadId}` `{ hidden: boolean }` → GalleryUpload; `DELETE /api/events/{id}/uploads/{uploadId}` → 204; `GET /api/events/{id}/uploads/{uploadId}/download` → `{ url }` (signed, attachment). Other tenant's event or upload → 404. `openapi_test.go` stays green · FR-C7, SEC-1, MT-9 · seams: spec + openapi tests · blocked by T-118
+- T-126 [api] (haiku › sonnet) `uploads.Storage` port gains `PresignGet(ctx, key, ttl, downloadName string) (url string, err error)` (empty downloadName = inline; else Content-Disposition attachment); S3 adapter presigns against the public endpoint; fake returns a deterministic URL. URLs never logged (SEC-5) · SEC-1 · seams: Storage contract (fake always; S3 when `UPLOADS_TEST_S3_ENDPOINT` set) · blocked by T-118
+- T-127 [api] (sonnet › sonnet) `uploads.Service` gallery operations, tenant-scoped: `List(ctx, tenantID, eventID, Filter{Kind, Cursor, Limit})` returns ready and hidden uploads newest first with signed thumb and full URLs; `SetHidden(ctx, tenantID, eventID, uploadID, hidden)` (ready ↔ hidden); `Delete(ctx, tenantID, eventID, uploadID)` (status deleted, object removed, event storage bytes given back; guest allowance not refunded); `DownloadURL(...)`. Memory repo + contract suite; another tenant's upload is NotFound · FR-C7, SEC-1, MT-9, ADR 0013 · seams: `uploads.Service`, repo contract · blocked by T-126
+- T-128 [api] (sonnet › sonnet) HTTP routes for the T-125 endpoints in `httpapi` (decode, call `uploads.Service`, map errors only); add them to the isolation test's route table · FR-C7, MT-9 · seams: httptest against the spec · blocked by T-125, T-127
+- T-129 [api-client] (haiku › sonnet) Regenerate `@eventsnap/api-client` from the T-125 spec; `pnpm --filter @eventsnap/api-client test` and typecheck · seams: generated types · blocked by T-125
+- T-131 [client] (haiku › sonnet) Gallery hooks in `src/api/`: `useEventUploads(eventId, kind)` (infinite query over cursor), `useSetUploadHidden`, `useDeleteUpload`, `useUploadDownload` (fetch the URL, then navigate to it); invalidate the list and the event counts on change · FR-C7 · seams: hooks with a fake fetch · blocked by T-129
+- T-132 [client] (sonnet › sonnet) Gallery section on the event page (C4, `event-page` mockup): `GalleryGrid` with All/Photos/Videos filter, multi-select, a selection bar (Hide or Unhide, Download when exactly one is selected, Delete with `ConfirmDialog`), Load more, empty state, English text keys; Download all (ZIP) button stays for T-072 · FR-C7, C4 · seams: page tests with a fake API · blocked by T-128, T-130, T-131
+- T-124 [api] (sonnet › opus) PIN lockout groups IPv6 clients by /64 prefix for the IP counter · FR-G3, SEC-4, ADR 0014 · seams: `guests.Service` · from T-117 review
 - T-117 [api] (sonnet › opus) PIN lockout, venue-safe (owner decision 2026-11-11): keep per-event keys; device lock after 5 wrong PINs (unchanged), IP lock after 20 wrong PINs per event (shared venue Wi-Fi); document that `TRUST_PROXY` must be on behind CloudFront · FR-G3, SEC-4 · seams: `guests.Service` · from review
 - T-118 [api] (sonnet › sonnet) Adapter cleanup per ADR 0002: replaced-slug defaults gone (done by T-106, check), "no session" error kind from `guests.Allowance`, `NewFromConfig` back in `cmd/` (or amend the doc), `PORT` read in `internal/config`, device-token middleware for guest routes · seams: existing httptest suites stay green · from review
 ### Wave 0: foundations (no dependencies)
@@ -42,7 +50,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 - T-013 [ds] `CHANGELOG.md` for the design system · ADR 0005
 
 ### Later: phase 1 (split before starting)
-- T-071 [api][client] Gallery: list with signed thumbnail URLs, filter, hide, delete, download one · FR-C7, SEC-1
 - T-072 [api][client] ZIP of everything · FR-C7
 - T-073 [api][client][ds] Event picture and thumbnail, or one of 6 sample pictures · FR-C13
 - T-074 [client][ds] Print QR: templates, exports, size guidance, labels, tags and series · C5, P1–P4, QR-3 to QR-11 · includes T-020
@@ -68,7 +75,7 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 ### Infra and docs
 - T-025 [infra] Push the repository to GitHub (the local git repository exists)
 - T-029 [ds] Accessibility pass in Storybook (a11y addon set to error) across all stories; include EventHero with a long welcome on a light accent (scrim covers only the bottom half — T-095 verifier note)
-- T-091 [infra] AWS: CDK stages, CloudFront, S3 lifecycle, SES, budgets · TR-3, TR-11, TR-13, TR-15
+- T-091 [infra] (note from T-117: run the API with TRUST_PROXY=true behind CloudFront, and if an ALB sits in front, trust only the hop CloudFront appends; ADR 0014) AWS: CDK stages, CloudFront, S3 lifecycle, SES, budgets · TR-3, TR-11, TR-13, TR-15
 
 ## Done
 
@@ -112,3 +119,4 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 - T-122 [guest] (sonnet › sonnet) Upload queue: on `upload_in_progress` (409) retry only `complete(uploadId)` with backoff, never restart from begin (avoids a duplicate photo) · FR-G8 · seams: `uploadQueue` with fake api · complete-only retry on upload_in_progress (5 tries, 1/2/4/8s), begin+post once; 70 guest tests, typecheck, lint; verifier sonnet: pass
 - T-121 [ds] (haiku › sonnet) (Inline already covered by Stack.test.tsx) `SignInProviders` layout in a module; `Avatar`/`ProgressBar` drop `className`/`style` with T-002 · from review · Avatar size sm/md/lg via --es-size-avatar-* tokens, no className/style; ProgressBar no className; Inline covered by Stack tests; SignInProviders needs no module; 255 ds tests, typecheck; verified by orchestrator (opus)
 - T-123 [guest] (sonnet › sonnet) Upload queue keeps `uploadId` on the item once begin succeeds (persisted), so a restored or manually retried item whose object was posted goes straight to `complete` instead of uploading again · FR-G8 · seams: `uploadQueue` with fake api and fake persistence · from T-122 · uploadId + posted persisted; retry/restore go straight to complete; final complete failure clears them; 75 guest tests, typecheck, lint; verifier sonnet: pass
+- T-130 [ds] (haiku › sonnet) `Thumbnail` and `GalleryGrid` show a hidden upload: `GalleryItem.hidden?: boolean` renders a "Hidden" badge (text from `labels.hidden`) and a dimmed image; story and test · FR-C7 · seams: props and what the user sees · blocked by none · Thumbnail hidden + hiddenLabel (data-hidden, overlay token), GalleryItem.hidden + labels.hidden; stories; 259 ds tests, typecheck, build:ds; verifier sonnet: pass
