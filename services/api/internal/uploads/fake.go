@@ -1,7 +1,10 @@
 package uploads
 
 import (
+	"bytes"
 	"context"
+	"fmt"
+	"io"
 	"net/url"
 	"strconv"
 	"sync"
@@ -92,6 +95,29 @@ func (f *FakeStorage) ReadHead(_ context.Context, key string, n int) ([]byte, er
 		n = 0
 	}
 	return append([]byte(nil), o.data[:n]...), nil
+}
+
+// Upload reads r to EOF and stores the bytes and content type under key, overwriting any existing object.
+func (f *FakeStorage) Upload(_ context.Context, key string, r io.Reader, contentType string) error {
+	data, err := io.ReadAll(r)
+	if err != nil {
+		return fmt.Errorf("uploads: fake upload: %w", err)
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.objects[key] = fakeObject{data: data, contentType: contentType}
+	return nil
+}
+
+// Open returns a reader over a copy of the stored bytes.
+func (f *FakeStorage) Open(_ context.Context, key string) (io.ReadCloser, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	o, ok := f.objects[key]
+	if !ok {
+		return nil, apperr.New(apperr.NotUploaded, "file not uploaded")
+	}
+	return io.NopCloser(bytes.NewReader(append([]byte(nil), o.data...))), nil
 }
 
 func (f *FakeStorage) Delete(_ context.Context, key string) error {

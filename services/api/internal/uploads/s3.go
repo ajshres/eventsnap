@@ -10,6 +10,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	awshttp "github.com/aws/aws-sdk-go-v2/aws/transport/http"
 	"github.com/aws/aws-sdk-go-v2/credentials"
+	"github.com/aws/aws-sdk-go-v2/feature/s3/manager"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/s3/types"
 
@@ -115,6 +116,32 @@ func (s *s3Storage) ReadHead(ctx context.Context, key string, n int) ([]byte, er
 	}
 	defer out.Body.Close()
 	return io.ReadAll(io.LimitReader(out.Body, int64(n)))
+}
+
+// Open streams the object body. The caller must Close it.
+func (s *s3Storage) Open(ctx context.Context, key string) (io.ReadCloser, error) {
+	out, err := s.internal.GetObject(ctx, &s3.GetObjectInput{Bucket: aws.String(s.cfg.Bucket), Key: aws.String(key)})
+	if err != nil {
+		if isNotFound(err) {
+			return nil, apperr.New(apperr.NotUploaded, "file not uploaded")
+		}
+		return nil, fmt.Errorf("uploads: open: %w", err)
+	}
+	return out.Body, nil
+}
+
+// Upload streams r to the object through the multipart upload manager, so large objects never sit in memory.
+func (s *s3Storage) Upload(ctx context.Context, key string, r io.Reader, contentType string) error {
+	uploader := manager.NewUploader(s.internal)
+	if _, err := uploader.Upload(ctx, &s3.PutObjectInput{
+		Bucket:      aws.String(s.cfg.Bucket),
+		Key:         aws.String(key),
+		Body:        r,
+		ContentType: aws.String(contentType),
+	}); err != nil {
+		return fmt.Errorf("uploads: upload: %w", err)
+	}
+	return nil
 }
 
 func (s *s3Storage) Delete(ctx context.Context, key string) error {

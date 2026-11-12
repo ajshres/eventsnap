@@ -2,6 +2,7 @@ package uploads
 
 import (
 	"context"
+	"io"
 	"strings"
 	"time"
 	"unicode"
@@ -15,6 +16,11 @@ type Storage interface {
 	Head(ctx context.Context, key string) (Object, error)
 	// ReadHead returns up to the first n bytes of the object.
 	ReadHead(ctx context.Context, key string, n int) ([]byte, error)
+	// Open streams the object's bytes. The caller must Close the reader. A missing key returns an apperr.NotUploaded error.
+	Open(ctx context.Context, key string) (io.ReadCloser, error)
+	// Upload stores everything r yields under key with contentType, overwriting any object there. It reads r until EOF
+	// and does not need its size up front.
+	Upload(ctx context.Context, key string, r io.Reader, contentType string) error
 	// PresignGet returns a presigned GET URL for key, valid for ttl. An empty downloadName serves the object inline;
 	// otherwise the browser is told to save it as downloadName (cleaned by cleanDownloadName). Never log the URL (SEC-5).
 	PresignGet(ctx context.Context, key string, ttl time.Duration, downloadName string) (string, error)

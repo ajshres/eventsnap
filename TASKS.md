@@ -8,7 +8,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ## In progress
 
-- T-136 [api] (haiku › sonnet) `uploads.Storage` gains streaming `Open(ctx, key) (io.ReadCloser, error)` and `Upload(ctx, key, r io.Reader, contentType string) error` (named Upload so it does not clash with the fake's `Put` test helper; S3 adapter uses the multipart upload manager so multi-GB objects never sit in memory; fake keeps bytes in memory) · ADR 0015 · seams: Storage fake test + S3 contract (when `UPLOADS_TEST_S3_ENDPOINT` set) · blocked by none
 
 ## Blocked
 
@@ -129,3 +128,4 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 - T-134 [api] (sonnet › sonnet) Delete must not leak event bytes when `RemoveStorage` fails after the row is marked deleted (today the retry gets NotFound and the bytes stay counted): give storage back in the same repo step, or revert the row on failure (from T-127 verifier) · FR-C7, BR-2 · seams: `uploads.Service.Delete` with a failing fake EventStorage · blocked by none · Delete restores the row (Repo.RestoreDeleted, conditional) when RemoveStorage fails, so a retry gives storage back once; contract subtest; verifier sonnet: pass
 - T-133 [api] (haiku › sonnet) Download names with non-ASCII characters: add the RFC 5987 `filename*=UTF-8''…` form next to the ASCII `filename=` fallback in `attachmentDisposition` (from T-126 verifier, non-blocking) · FR-C7 · seams: `uploads` PresignGet fake test + S3 contract · blocked by none · attachmentDisposition adds RFC 5987 filename* with ASCII _ fallback for non-ASCII names; verifier sonnet: pass
 - T-124 [api] (sonnet › opus) PIN lockout groups IPv6 clients by /64 prefix for the IP counter · FR-G3, SEC-4, ADR 0014 · seams: `guests.Service` · from T-117 review · IP lockout key = ipGroup: IPv6 by /64, IPv4-mapped as IPv4, zones dropped, unparsable opaque; ADR 0014 + architecture updated; verifier opus: pass
+- T-136 [api] (haiku › sonnet) `uploads.Storage` gains streaming `Open(ctx, key) (io.ReadCloser, error)` and `Upload(ctx, key, r io.Reader, contentType string) error` (named Upload so it does not clash with the fake's `Put` test helper; S3 adapter uses the multipart upload manager so multi-GB objects never sit in memory; fake keeps bytes in memory) · ADR 0015 · seams: Storage fake test + S3 contract (when `UPLOADS_TEST_S3_ENDPOINT` set) · blocked by none · Storage.Open + Storage.Upload (fake in memory; S3 GetObject + manager.Uploader multipart, kept over v0.x transfermanager); S3 test needs UPLOADS_TEST_S3_ENDPOINT; verifier sonnet: pass
