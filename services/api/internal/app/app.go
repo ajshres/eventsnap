@@ -15,6 +15,7 @@ import (
 	"eventsnap/api/internal/guests"
 	"eventsnap/api/internal/httpapi"
 	"eventsnap/api/internal/uploads"
+	"eventsnap/api/internal/zips"
 )
 
 type lateCounter struct{ ev **events.Service }
@@ -32,12 +33,17 @@ func Build(cfg config.Config) (http.Handler, error) {
 	acc := accounts.New(accounts.NewMemoryRepo(), lateCounter{&evs}, now)
 	evs = events.New(events.NewMemoryRepo(), acc, now, nil)
 	gst := guests.New(guests.NewMemoryRepo(), evs, acc, now)
-	upl := uploads.New(uploads.NewS3Storage(cfg.Uploads), uploads.NewMemoryRepo(), evs, gst, acc,
+	store := uploads.NewS3Storage(cfg.Uploads)
+	upl := uploads.New(store, uploads.NewMemoryRepo(), evs, gst, acc,
 		uploads.GuestCounter{Guests: gst}, evs, now, randomID)
+	var zp *zips.Service
+	zp = zips.New(store, zips.NewMemoryRepo(), evs, upl,
+		zips.NewInProcessRunner(func(ctx context.Context, id string) error { return zp.Build(ctx, id) }),
+		now, randomID)
 	return httpapi.New(httpapi.Deps{
 		Config:   cfg,
 		Auth:     auth.New(cfg.AppEnv, cfg.AdminEmails),
-		Accounts: acc, Events: evs, Guests: gst, Uploads: upl,
+		Accounts: acc, Events: evs, Guests: gst, Uploads: upl, Zips: zp,
 	}), nil
 }
 

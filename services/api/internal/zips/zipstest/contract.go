@@ -42,6 +42,18 @@ func RunRepoContract(t *testing.T, newRepo func(*testing.T) zips.Repo) {
 		}
 	})
 
+	t.Run("get by id finds the job without the tenant", func(t *testing.T) {
+		r := newRepo(t)
+		r.Insert(ctx, job("j1", "t1", "e1"))
+		g, err := r.GetByID(ctx, "j1")
+		if err != nil || g.ID != "j1" || g.TenantID != "t1" || g.EventID != "e1" {
+			t.Fatalf("GetByID = %+v, %v", g, err)
+		}
+		if _, err := r.GetByID(ctx, "nope"); apperr.CodeOf(err) != apperr.NotFound {
+			t.Fatalf("GetByID unknown err = %v, want NotFound", err)
+		}
+	})
+
 	t.Run("active for returns the pending or running job only", func(t *testing.T) {
 		r := newRepo(t)
 		if _, ok, err := r.ActiveFor(ctx, "e1"); err != nil || ok {

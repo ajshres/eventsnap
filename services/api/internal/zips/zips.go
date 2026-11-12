@@ -1,0 +1,147 @@
+// Package zips builds and serves the event's "download all" ZIP (ADR 0015).
+package zips
+
+import (
+	"context"
+	"time"
+
+	"eventsnap/api/internal/events"
+	"eventsnap/api/internal/uploads"
+)
+
+// Status is where a job is in its life.
+type Status string
+
+const (
+	StatusPending Status = "pending"
+	StatusRunning Status = "running"
+	StatusReady   Status = "ready"
+	StatusFailed  Status = "failed"
+)
+
+const linkTTL = 15 * time.Minute
+
+// Job is one ZIP build. PollAfterMs, URL and ExpiresAt are filled by Get.
+type Job struct {
+	ID          string
+	TenantID    string
+	EventID     string
+	Status      Status
+	FileCount   int
+	TotalBytes  int64
+	CreatedAt   time.Time
+	PollAfterMs int
+	URL         string
+	ExpiresAt   time.Time
+}
+
+// Repo stores jobs.
+type Repo interface {
+	// Insert stores j unless the event already has an active job; then it returns that one and false.
+	Insert(ctx context.Context, j Job) (Job, bool, error)
+	// Get is tenant- and event-scoped; NotFound otherwise.
+	Get(ctx context.Context, tenantID, eventID, jobID string) (Job, error)
+	// GetByID finds a job by id alone (for the Runner); NotFound otherwise.
+	GetByID(ctx context.Context, jobID string) (Job, error)
+	// ActiveFor returns the event's pending or running job.
+	ActiveFor(ctx context.Context, eventID string) (Job, bool, error)
+	// Transition moves a job from one status to another; true only for the call that made the move.
+	Transition(ctx context.Context, eventID, jobID string, from, to Status) (bool, error)
+}
+
+// Events is the slice of the events module zips needs.
+type Events interface {
+	ForTenant(ctx context.Context, tenantID, eventID string) (events.Event, error)
+}
+
+// Uploads lists the ready and hidden uploads of an event.
+type Uploads interface {
+	ListFinished(ctx context.Context, tenantID, eventID string) ([]uploads.Upload, error)
+}
+
+// Runner builds a job in the background.
+type Runner interface {
+	Run(jobID string)
+}
+
+// Service starts and reports ZIP jobs.
+type Service struct {
+	storage uploads.Storage
+	repo    Repo
+	events  Events
+	uploads Uploads
+	runner  Runner
+	now     func() time.Time
+	newID   func() string
+}
+
+// New builds a Service.
+func New(storage uploads.Storage, repo Repo, ev Events, up Uploads, runner Runner, now func() time.Time, newID func() string) *Service {
+	return &Service{storage: storage, repo: repo, events: ev, uploads: up, runner: runner, now: now, newID: newID}
+}
+
+// Start returns the event's active job, or creates one and runs it.
+func (s *Service) Start(ctx context.Context, tenantID, eventID string) (Job, error) {
+	if _, err := s.events.ForTenant(ctx, tenantID, eventID); err != nil {
+		return Job{}, err
+	}
+	list, err := s.uploads.ListFinished(ctx, tenantID, eventID)
+	if err != nil {
+		return Job{}, err
+	}
+	var total int64
+	for _, u := range list {
+		total += u.SizeBytes
+	}
+	job, created, err := s.repo.Insert(ctx, Job{ID: s.newID(), TenantID: tenantID, EventID: eventID,
+		Status: StatusPending, FileCount: len(list), TotalBytes: total, CreatedAt: s.now()})
+	if err != nil {
+		return Job{}, err
+	}
+	if created {
+		s.runner.Run(job.ID)
+	}
+	return job, nil
+}
+
+// Get returns a job with its poll interval and, when ready, a fresh download link.
+func (s *Service) Get(ctx context.Context, tenantID, eventID, jobID string) (Job, error) {
+	ev, err := s.events.ForTenant(ctx, tenantID, eventID)
+	if err != nil {
+		return Job{}, err
+	}
+	job, err := s.repo.Get(ctx, tenantID, eventID, jobID)
+	if err != nil {
+		return Job{}, err
+	}
+	now := s.now()
+	job.PollAfterMs = pollAfterMs(job, now.Sub(job.CreatedAt))
+	if job.Status == StatusReady {
+		url, err := s.storage.PresignGet(ctx, Key(tenantID, eventID, jobID), linkTTL, ev.Slug+".zip")
+		if err != nil {
+			return Job{}, err
+		}
+		job.URL, job.ExpiresAt = url, now.Add(linkTTL)
+	}
+	return job, nil
+}
+
+// Key is the storage key of a job's ZIP.
+func Key(tenantID, eventID, jobID string) string {
+	return "tenants/" + tenantID + "/events/" + eventID + "/zips/" + jobID + ".zip"
+}
+
+// pollAfterMs: heavy jobs (over 500 MB or 500 files) are polled every 5 s for
+// their first minute, then 15 s; light ones every 1 s for 10 s, then 3 s.
+func pollAfterMs(j Job, age time.Duration) int {
+	if j.TotalBytes > 500*1000*1000 || j.FileCount > 500 {
+		if age < 60*time.Second {
+			return 5000
+		}
+		return 15000
+	}
+	if age < 10*time.Second {
+		return 1000
+	}
+	return 3000
+}

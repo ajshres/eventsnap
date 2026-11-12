@@ -8,11 +8,6 @@ import (
 	"eventsnap/api/internal/apperr"
 )
 
-var downloadExt = map[string]string{
-	"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/heic": "heic", "image/heif": "heic",
-	"video/mp4": "mp4", "video/quicktime": "mov", "video/webm": "webm", "video/3gpp": "3gp",
-}
-
 // Delete removes a ready or hidden upload. The row is marked deleted first, then the event's
 // storage is given back, then the object is removed; a failing object delete leaves only an
 // orphan object. The guest's allowance is never given back.
@@ -50,6 +45,6 @@ func (s *Service) DownloadURL(ctx context.Context, tenantID, eventID, uploadID s
 	if u.TenantID != tenantID || (u.Status != StatusReady && u.Status != StatusHidden) {
 		return "", apperr.New(apperr.NotFound, "upload not found")
 	}
-	name := ev.Slug + "-" + u.ID + "." + downloadExt[u.ContentType]
+	name := ev.Slug + "-" + u.ID + "." + ExtFor(u.ContentType)
 	return s.storage.PresignGet(ctx, u.Key, 15*time.Minute, name)
 }

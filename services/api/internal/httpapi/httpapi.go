@@ -21,6 +21,7 @@ import (
 	"eventsnap/api/internal/events"
 	"eventsnap/api/internal/guests"
 	"eventsnap/api/internal/uploads"
+	"eventsnap/api/internal/zips"
 )
 
 // Deps are the services the adapter routes to.
@@ -31,6 +32,7 @@ type Deps struct {
 	Events   *events.Service
 	Guests   *guests.Service
 	Uploads  *uploads.Service
+	Zips     *zips.Service // routes arrive in T-138
 }
 
 type server struct {
