@@ -142,6 +142,16 @@ func (s *Service) Allowance(ctx context.Context, eventID, deviceToken string, en
 	return sess, allowanceOf(sess, ents), nil
 }
 
+// Session returns the device's session and allowance, or Forbidden when the
+// device has no session for the event.
+func (s *Service) Session(ctx context.Context, eventID, deviceToken string, ents accounts.Entitlements) (Session, Allowance, error) {
+	sess, al, err := s.Allowance(ctx, eventID, deviceToken, ents)
+	if apperr.CodeOf(err) == apperr.NotFound {
+		return Session{}, Allowance{}, apperr.New(apperr.Forbidden, "no session for this device")
+	}
+	return sess, al, err
+}
+
 func (s *Service) checkPin(ctx context.Context, ev events.Event, in StartInput, now time.Time) error {
 	devKey := "pin:" + ev.ID + ":dev:" + in.DeviceToken
 	ipKey := "pin:" + ev.ID + ":ip:" + in.IP

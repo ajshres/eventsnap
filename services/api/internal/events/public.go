@@ -56,12 +56,22 @@ func (s *Service) Public(ctx context.Context, slug string) (Public, error) {
 	if err != nil {
 		return Public{}, err
 	}
-	return Public{
+	p := Public{
 		Slug: e.Slug, Name: e.Name, Type: e.Type, EventDate: e.EventDate,
 		WelcomeMessage: e.WelcomeMessage, AccentColor: e.AccentColor,
 		Status: s.GuestStatus(e), PinRequired: e.PinSet(), Compression: comp,
 		Limits: GuestLimits{ents.PhotosPerGuest, ents.VideosPerGuest, ents.PhotoMaxMB, ents.VideoMaxMB},
-	}, nil
+	}
+	if p.Type == "" {
+		p.Type = "other"
+	}
+	if p.AccentColor == "" {
+		p.AccentColor = "#0E6B5E"
+	}
+	if p.Compression == "" {
+		p.Compression = "standard"
+	}
+	return p, nil
 }
 
 // Resolve returns the full event for its current slug, for the guests and

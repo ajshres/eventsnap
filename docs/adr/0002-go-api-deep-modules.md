@@ -10,7 +10,7 @@ The API runs as a plain HTTP server locally and on AWS Lambda in production (TR-
 ## Decision
 
 - **Layout:**
-  - `cmd/server` and `cmd/lambda` are composition roots. They load config, build the modules and hand them to `internal/httpapi`.
+  - The composition root is `internal/app` (`app.Build`), called by `cmd/server` and `cmd/lambda`. It builds the modules and hands them to `internal/httpapi`.
   - `internal/httpapi` is the HTTP adapter: routes, decoding, and mapping errors to status codes. It holds no business rules.
   - Business rules live in deep modules, each with a small interface:
     - `internal/uploads` (built)

@@ -6,8 +6,8 @@ import (
 	"net/http"
 	"time"
 
+	"eventsnap/api/internal/app"
 	"eventsnap/api/internal/config"
-	"eventsnap/api/internal/httpapi"
 )
 
 func main() {
@@ -15,10 +15,14 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	handler, err := app.Build(cfg)
+	if err != nil {
+		log.Fatal(err)
+	}
 	port := cfg.Port
 	srv := &http.Server{
 		Addr:              ":" + port,
-		Handler:           httpapi.NewFromConfig(cfg),
+		Handler:           handler,
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	log.Printf("api listening on :%s (env=%s)", port, cfg.AppEnv)

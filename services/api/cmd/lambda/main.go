@@ -7,8 +7,8 @@ import (
 	"github.com/aws/aws-lambda-go/lambda"
 	"github.com/awslabs/aws-lambda-go-api-proxy/httpadapter"
 
+	"eventsnap/api/internal/app"
 	"eventsnap/api/internal/config"
-	"eventsnap/api/internal/httpapi"
 )
 
 func main() {
@@ -16,6 +16,9 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	handler := httpapi.NewFromConfig(cfg)
+	handler, err := app.Build(cfg)
+	if err != nil {
+		log.Fatal(err)
+	}
 	lambda.Start(httpadapter.NewV2(handler).ProxyWithContext)
 }

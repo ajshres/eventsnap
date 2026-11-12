@@ -8,7 +8,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ## In progress
 
-- T-118 [api] (sonnet › sonnet) Adapter cleanup per ADR 0002: replaced-slug defaults gone (done by T-106, check), "no session" error kind from `guests.Allowance`, `NewFromConfig` back in `cmd/` (or amend the doc), `PORT` read in `internal/config`, device-token middleware for guest routes · seams: existing httptest suites stay green · from review
 
 ## Blocked
 
@@ -120,3 +119,4 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 - T-123 [guest] (sonnet › sonnet) Upload queue keeps `uploadId` on the item once begin succeeds (persisted), so a restored or manually retried item whose object was posted goes straight to `complete` instead of uploading again · FR-G8 · seams: `uploadQueue` with fake api and fake persistence · from T-122 · uploadId + posted persisted; retry/restore go straight to complete; final complete failure clears them; 75 guest tests, typecheck, lint; verifier sonnet: pass
 - T-130 [ds] (haiku › sonnet) `Thumbnail` and `GalleryGrid` show a hidden upload: `GalleryItem.hidden?: boolean` renders a "Hidden" badge (text from `labels.hidden`) and a dimmed image; story and test · FR-C7 · seams: props and what the user sees · blocked by none · Thumbnail hidden + hiddenLabel (data-hidden, overlay token), GalleryItem.hidden + labels.hidden; stories; 259 ds tests, typecheck, build:ds; verifier sonnet: pass
 - T-117 [api] (sonnet › opus) PIN lockout, venue-safe (owner decision 2026-11-11): keep per-event keys; device lock after 5 wrong PINs (unchanged), IP lock after 20 wrong PINs per event (shared venue Wi-Fi); document that `TRUST_PROXY` must be on behind CloudFront · FR-G3, SEC-4 · seams: `guests.Service` · from review · venue-safe lockout: device 5 / IP 20 per event, tries reserved atomically before bcrypt, IP try refunded on a correct PIN; ADR 0014, FR-G3 in PRD+prompt; 2 attempts (opus verifier: fail burst race, pass)
+- T-118 [api] (sonnet › sonnet) Adapter cleanup per ADR 0002: replaced-slug defaults gone (done by T-106, check), "no session" error kind from `guests.Allowance`, `NewFromConfig` back in `cmd/` (or amend the doc), `PORT` read in `internal/config`, device-token middleware for guest routes · seams: existing httptest suites stay green · from review · events.Public owns defaults; guests.Service.Session returns no-session Forbidden; composition root internal/app.Build used by cmd/server and cmd/lambda; requireDeviceToken middleware; ADR 0002 updated; verifier sonnet: pass

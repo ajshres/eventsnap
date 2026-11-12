@@ -1,7 +1,7 @@
 package httpapi
 
 import (
-	"errors"
+	"context"
 	"net"
 	"net/http"
 	"regexp"
@@ -10,7 +10,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"eventsnap/api/internal/apperr"
+	"eventsnap/api/internal/accounts"
 	"eventsnap/api/internal/events"
 	"eventsnap/api/internal/guests"
 	"eventsnap/api/internal/uploads"
@@ -20,19 +20,34 @@ var deviceTokenRe = regexp.MustCompile(`^[A-Za-z0-9_-]{32,128}$`)
 
 func (s *server) guestRoutes(r chi.Router) {
 	r.Get("/api/public/events/{slug}", s.getPublicEvent)
-	r.Post("/api/public/events/{slug}/session", s.startGuestSession)
-	r.Get("/api/public/events/{slug}/session", s.getGuestSession)
-	r.Post("/api/public/events/{slug}/uploads", s.beginUpload)
-	r.Post("/api/public/events/{slug}/uploads/{uploadId}/complete", s.completeUpload)
+	r.Group(func(r chi.Router) {
+		r.Use(requireDeviceToken)
+		r.Post("/api/public/events/{slug}/session", s.startGuestSession)
+		r.Get("/api/public/events/{slug}/session", s.getGuestSession)
+		r.Post("/api/public/events/{slug}/uploads", s.beginUpload)
+		r.Post("/api/public/events/{slug}/uploads/{uploadId}/complete", s.completeUpload)
+	})
 }
 
-// deviceToken reads and validates X-Device-Token. It is never logged.
-func deviceToken(r *http.Request) (string, error) {
-	t := r.Header.Get("X-Device-Token")
-	if !deviceTokenRe.MatchString(t) {
-		return "", bad("X-Device-Token header is missing or malformed")
-	}
-	return t, nil
+type deviceKey struct{}
+
+// requireDeviceToken validates X-Device-Token once and stores it in the
+// request context. It is never logged.
+func requireDeviceToken(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		t := r.Header.Get("X-Device-Token")
+		if !deviceTokenRe.MatchString(t) {
+			writeError(w, bad("X-Device-Token header is missing or malformed"))
+			return
+		}
+		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), deviceKey{}, t)))
+	})
+}
+
+// deviceToken returns the token the middleware validated.
+func deviceToken(r *http.Request) string {
+	t, _ := r.Context().Value(deviceKey{}).(string)
+	return t
 }
 
 // clientIP is the RemoteAddr host; behind a trusted proxy it is the last
@@ -91,15 +106,6 @@ func toPublicEvent(p events.Public) any {
 		WelcomeMessage: p.WelcomeMessage, AccentColor: p.AccentColor, Status: string(p.Status),
 		PinRequired: p.PinRequired, Compression: p.Compression,
 	}
-	if d.Type == "" {
-		d.Type = "other"
-	}
-	if p.AccentColor == "" {
-		d.AccentColor = "#0E6B5E"
-	}
-	if d.Compression == "" {
-		d.Compression = "standard"
-	}
 	d.Limits.PhotosPerGuest, d.Limits.VideosPerGuest = p.Limits.PhotosPerGuest, p.Limits.VideosPerGuest
 	d.Limits.PhotoMaxMB, d.Limits.VideoMaxMB = p.Limits.PhotoMaxMB, p.Limits.VideoMaxMB
 	return d
@@ -140,11 +146,7 @@ func (s *server) getPublicEvent(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) startGuestSession(w http.ResponseWriter, r *http.Request) {
-	dev, err := deviceToken(r)
-	if err != nil {
-		writeError(w, err)
-		return
-	}
+	dev := deviceToken(r)
 	var in struct {
 		Pin         string `json:"pin"`
 		DisplayName string `json:"displayName"`
@@ -169,8 +171,10 @@ func toAllowance(a guests.Allowance) allowanceDTO {
 	return allowanceDTO{PhotosLeft: a.PhotosLeft, VideosLeft: a.VideosLeft}
 }
 
+type sessionLookup func(ctx context.Context, eventID, dev string, ents accounts.Entitlements) (guests.Session, guests.Allowance, error)
+
 // allowanceFor looks up the event and its entitlements, then the device's allowance.
-func (s *server) allowanceFor(r *http.Request, slug, dev string) (guests.Allowance, error) {
+func (s *server) allowanceFor(r *http.Request, slug, dev string, lookup sessionLookup) (guests.Allowance, error) {
 	ev, err := s.events.Resolve(r.Context(), slug)
 	if err != nil {
 		return guests.Allowance{}, err
@@ -179,41 +183,22 @@ func (s *server) allowanceFor(r *http.Request, slug, dev string) (guests.Allowan
 	if err != nil {
 		return guests.Allowance{}, err
 	}
-	_, al, err := s.guests.Allowance(r.Context(), ev.ID, dev, ents)
+	_, al, err := lookup(r.Context(), ev.ID, dev, ents)
 	return al, err
 }
 
 func (s *server) getGuestSession(w http.ResponseWriter, r *http.Request) {
-	dev, err := deviceToken(r)
+	dev := deviceToken(r)
+	al, err := s.allowanceFor(r, chi.URLParam(r, "slug"), dev, s.guests.Session)
 	if err != nil {
-		writeError(w, err)
-		return
-	}
-	al, err := s.allowanceFor(r, chi.URLParam(r, "slug"), dev)
-	if err != nil {
-		var ae *apperr.Error
-		if errors.As(err, &ae) && ae.Code == apperr.NotFound && s.noSession(r) {
-			err = apperr.New(apperr.Forbidden, "no session for this device")
-		}
 		writeError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, guestSessionDTO{toAllowance(al)})
 }
 
-// noSession reports whether the event exists, so a NotFound from the
-// allowance lookup means the device has no session rather than a bad slug.
-func (s *server) noSession(r *http.Request) bool {
-	_, err := s.events.Resolve(r.Context(), chi.URLParam(r, "slug"))
-	return err == nil
-}
-
 func (s *server) beginUpload(w http.ResponseWriter, r *http.Request) {
-	dev, err := deviceToken(r)
-	if err != nil {
-		writeError(w, err)
-		return
-	}
+	dev := deviceToken(r)
 	var in struct {
 		Kind        string `json:"kind"`
 		ContentType string `json:"contentType"`
@@ -237,18 +222,14 @@ func (s *server) beginUpload(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) completeUpload(w http.ResponseWriter, r *http.Request) {
-	dev, err := deviceToken(r)
-	if err != nil {
-		writeError(w, err)
-		return
-	}
+	dev := deviceToken(r)
 	slug := chi.URLParam(r, "slug")
 	up, err := s.uploads.Complete(r.Context(), slug, dev, chi.URLParam(r, "uploadId"))
 	if err != nil {
 		writeError(w, err)
 		return
 	}
-	al, err := s.allowanceFor(r, slug, dev)
+	al, err := s.allowanceFor(r, slug, dev, s.guests.Allowance)
 	if err != nil {
 		writeError(w, err)
 		return
