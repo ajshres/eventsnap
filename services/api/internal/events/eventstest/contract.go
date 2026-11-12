@@ -25,6 +25,18 @@ type limiter interface {
 	InsertWithinLimit(ctx context.Context, e events.Event, maxActive int) error
 }
 
+// Port methods asserted here beyond today's events.Repo (T-116):
+//
+//	AddStorageWithinCap(ctx, tenantID, id string, bytes, capBytes int64) error
+//	RemoveStorage(ctx, tenantID, id string, bytes int64) error
+//
+// AddStorageWithinCap atomically adds bytes unless the total would pass
+// capBytes (EventFull); RemoveStorage subtracts.
+type capper interface {
+	AddStorageWithinCap(ctx context.Context, tenantID, id string, bytes, capBytes int64) error
+	RemoveStorage(ctx context.Context, tenantID, id string, bytes int64) error
+}
+
 var base = time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
 
 func ev(id, tenant, slug string) events.Event {
@@ -207,6 +219,58 @@ func RunRepoContract(t *testing.T, newRepo func(t *testing.T) events.Repo) {
 		got, _ := r.Get(ctx, "t1", "e1")
 		if got.StorageBytes != 150 {
 			t.Errorf("StorageBytes = %d, want 150", got.StorageBytes)
+		}
+	})
+
+	freshCap := func(t *testing.T) (events.Repo, capper) {
+		r, l := fresh(t)
+		_ = l.InsertWithinLimit(ctx, ev("e1", "t1", "a"), 0)
+		c, ok := r.(capper)
+		if !ok {
+			t.Fatalf("events.Repo %T lacks AddStorageWithinCap/RemoveStorage", r)
+		}
+		return r, c
+	}
+
+	t.Run("AddStorageWithinCap is refused past the cap with EventFull and RemoveStorage subtracts", func(t *testing.T) {
+		r, c := freshCap(t)
+		if err := c.AddStorageWithinCap(ctx, "t1", "e1", 60, 100); err != nil {
+			t.Fatal(err)
+		}
+		if err := c.AddStorageWithinCap(ctx, "t1", "e1", 41, 100); apperr.CodeOf(err) != apperr.EventFull {
+			t.Errorf("err = %v, want EventFull", err)
+		}
+		if got, _ := r.Get(ctx, "t1", "e1"); got.StorageBytes != 60 {
+			t.Errorf("StorageBytes = %d, want 60", got.StorageBytes)
+		}
+		if err := c.AddStorageWithinCap(ctx, "t1", "e1", 40, 100); err != nil {
+			t.Errorf("exactly reaching the cap: %v", err)
+		}
+		if err := c.RemoveStorage(ctx, "t1", "e1", 70); err != nil {
+			t.Fatal(err)
+		}
+		if got, _ := r.Get(ctx, "t1", "e1"); got.StorageBytes != 30 {
+			t.Errorf("StorageBytes = %d, want 30", got.StorageBytes)
+		}
+	})
+
+	t.Run("30 concurrent AddStorageWithinCap calls of 10 bytes with cap 200 succeed exactly 20 times", func(t *testing.T) {
+		r, c := freshCap(t)
+		var wg sync.WaitGroup
+		var ok atomic.Int32
+		for i := 0; i < 30; i++ {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				if c.AddStorageWithinCap(ctx, "t1", "e1", 10, 200) == nil {
+					ok.Add(1)
+				}
+			}()
+		}
+		wg.Wait()
+		got, _ := r.Get(ctx, "t1", "e1")
+		if ok.Load() != 20 || got.StorageBytes != 200 {
+			t.Errorf("succeeded %d, StorageBytes %d; want 20 and 200", ok.Load(), got.StorageBytes)
 		}
 	})
 }

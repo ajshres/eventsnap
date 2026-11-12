@@ -11,6 +11,19 @@ import (
 	"eventsnap/api/internal/guests"
 )
 
+// Port methods asserted here beyond today's guests.Repo (T-116). The bool says
+// whether the count is the video count (false = photo count).
+//
+//	Reserve(ctx, eventID, deviceToken string, video bool, limit int) error
+//	Release(ctx, eventID, deviceToken string, video bool) error
+//
+// Reserve atomically adds one to the count unless it is already at limit
+// (GuestPhotoLimit or GuestVideoLimit); Release gives one back.
+type reserver interface {
+	Reserve(ctx context.Context, eventID, deviceToken string, video bool, limit int) error
+	Release(ctx context.Context, eventID, deviceToken string, video bool) error
+}
+
 var base = time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)
 
 // RunRepoContract runs the contract against a fresh repo per subtest.
@@ -145,6 +158,65 @@ func RunRepoContract(t *testing.T, newRepo func(t *testing.T) guests.Repo) {
 		n, got, _ = r.Failures(ctx, "k")
 		if n != 0 || !got.IsZero() {
 			t.Errorf("after clear = %d, %v; want 0, zero", n, got)
+		}
+	})
+
+	fresh := func(t *testing.T) (guests.Repo, reserver) {
+		r := newRepo(t)
+		rv, ok := r.(reserver)
+		if !ok {
+			t.Fatalf("guests.Repo %T lacks Reserve/Release", r)
+		}
+		return r, rv
+	}
+
+	t.Run("Reserve is refused at the limit with the kind's code and Release gives a slot back", func(t *testing.T) {
+		r, rv := fresh(t)
+		_ = r.Put(ctx, sess("e1", "d1"))
+		for i := 0; i < 2; i++ {
+			if err := rv.Reserve(ctx, "e1", "d1", false, 2); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := rv.Reserve(ctx, "e1", "d1", false, 2); apperr.CodeOf(err) != apperr.GuestPhotoLimit {
+			t.Errorf("photo err = %v, want GuestPhotoLimit", err)
+		}
+		if err := rv.Reserve(ctx, "e1", "d1", true, 0); apperr.CodeOf(err) != apperr.GuestVideoLimit {
+			t.Errorf("video err = %v, want GuestVideoLimit", err)
+		}
+		got, _ := r.Get(ctx, "e1", "d1")
+		if got.PhotoCount != 2 || got.VideoCount != 0 {
+			t.Errorf("counts = %d/%d, want 2/0", got.PhotoCount, got.VideoCount)
+		}
+		if err := rv.Release(ctx, "e1", "d1", false); err != nil {
+			t.Fatal(err)
+		}
+		if err := rv.Reserve(ctx, "e1", "d1", false, 2); err != nil {
+			t.Errorf("Reserve after Release: %v", err)
+		}
+	})
+
+	t.Run("30 concurrent Reserve calls with limit 20 succeed exactly 20 times", func(t *testing.T) {
+		r, rv := fresh(t)
+		_ = r.Put(ctx, sess("e1", "d1"))
+		var wg sync.WaitGroup
+		var mu sync.Mutex
+		ok := 0
+		for i := 0; i < 30; i++ {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				if rv.Reserve(ctx, "e1", "d1", false, 20) == nil {
+					mu.Lock()
+					ok++
+					mu.Unlock()
+				}
+			}()
+		}
+		wg.Wait()
+		got, _ := r.Get(ctx, "e1", "d1")
+		if ok != 20 || got.PhotoCount != 20 {
+			t.Errorf("reserved %d, count %d; want 20 and 20", ok, got.PhotoCount)
 		}
 	})
 }

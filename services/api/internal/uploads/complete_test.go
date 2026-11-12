@@ -12,17 +12,21 @@ import (
 
 type fakeCounter struct{ calls []uploads.Kind }
 
-func (f *fakeCounter) IncrementCounts(_ context.Context, _, _ string, k uploads.Kind) error {
+func (f *fakeCounter) Reserve(_ context.Context, _, _ string, k uploads.Kind, _ int) error {
 	f.calls = append(f.calls, k)
 	return nil
 }
 
+func (f *fakeCounter) Release(context.Context, string, string, uploads.Kind) error { return nil }
+
 type fakeEventStorage struct{ deltas []int64 }
 
-func (f *fakeEventStorage) AddStorage(_ context.Context, _, _ string, d int64) error {
+func (f *fakeEventStorage) AddStorageWithinCap(_ context.Context, _, _ string, d, _ int64) error {
 	f.deltas = append(f.deltas, d)
 	return nil
 }
+
+func (f *fakeEventStorage) RemoveStorage(context.Context, string, string, int64) error { return nil }
 
 var (
 	jpegHead = []byte{0xFF, 0xD8, 0xFF, 0xE0, 0, 0x10, 'J', 'F', 'I', 'F', 0, 1, 1, 0, 0, 1}
