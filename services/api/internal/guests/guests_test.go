@@ -441,3 +441,58 @@ func TestSessionReturnsSessionAndAllowance(t *testing.T) {
 		t.Fatalf("session %+v allowance %+v, want same session and 17/4", s, al)
 	}
 }
+
+func TestIPv6ClientsOfOneSlash64ShareOneBudget(t *testing.T) {
+	v := newEnv(t, "1234")
+	ips := []string{"2001:db8:1:2::1", "2001:db8:1:2::abcd", "2001:db8:1:2:ffff::9"}
+	for i := 1; i <= 20; i++ {
+		_, _, err := v.start(devN(i), ips[i%len(ips)], "0000")
+		wantCode(t, err, apperr.PinInvalid)
+	}
+	_, _, err := v.start(devN(99), "2001:db8:1:2:1234::5", "1234")
+	wantCode(t, err, apperr.PinLocked)
+}
+
+func TestIPv6ClientOfAnotherSlash64IsNotLocked(t *testing.T) {
+	v := newEnv(t, "1234")
+	v.wrongTries(t, "2001:db8:1:2::1", 1, 20)
+	_, _, err := v.start(devN(99), "2001:db8:1:3::1", "0000")
+	wantCode(t, err, apperr.PinInvalid)
+}
+
+func TestIPv4AddressesKeepTheirOwnBudgetAndMappedFormCountsAsIPv4(t *testing.T) {
+	v := newEnv(t, "1234")
+	v.wrongTries(t, "203.0.113.5", 1, 10)
+	v.wrongTries(t, "::ffff:203.0.113.5", 11, 10)
+	_, _, err := v.start(devN(99), "203.0.113.5", "1234")
+	wantCode(t, err, apperr.PinLocked)
+	// a neighbouring IPv4 address is a different key
+	_, _, err = v.start(devN(98), "203.0.113.6", "0000")
+	wantCode(t, err, apperr.PinInvalid)
+}
+
+func TestUnparsableIPIsAnOpaqueKeyAndNeverPanics(t *testing.T) {
+	v := newEnv(t, "1234")
+	for _, ip := range []string{"not-an-ip", "", "2001:db8::zz"} {
+		v.wrongTries(t, ip, 1, 20)
+		_, _, err := v.start(devN(99), ip, "1234")
+		wantCode(t, err, apperr.PinLocked)
+		_, _, err = v.start(devN(98), ip+"x", "0000")
+		wantCode(t, err, apperr.PinInvalid)
+		v.now = v.now.Add(16 * time.Minute)
+	}
+}
+
+func TestCorrectPinRefundsTheSlash64Budget(t *testing.T) {
+	v := newEnv(t, "1234")
+	v.wrongTries(t, "2001:db8:1:2::1", 1, 19)
+	for i := 0; i < 5; i++ {
+		if _, _, err := v.start(devN(100+i), "2001:db8:1:2::beef", "1234"); err != nil {
+			t.Fatalf("correct pin %d: %v", i, err)
+		}
+	}
+	_, _, err := v.start(devN(50), "2001:db8:1:2::7", "0000")
+	wantCode(t, err, apperr.PinInvalid) // the 20th wrong try
+	_, _, err = v.start(devN(51), "2001:db8:1:2::8", "0000")
+	wantCode(t, err, apperr.PinLocked)
+}
