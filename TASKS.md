@@ -1,7 +1,7 @@
 # Tasks
 
 Rules: permanent IDs (`T-NNN`, never reused), one line per task:
-`T-NNN [area] (size › verifier) what · reqs · seams · blocked by`. Sizes and the TDD, verify and retry loop are in root `CLAUDE.md`. Tasks under "Later" are split and sized before work starts. A task moves to Done only after its tests, type check and build pass and its verifier says `pass`. Keep the last 20 Done; move older ones to `docs/archive/tasks/done-YYYY-MM.md`. Run logs: `docs/runs/T-NNN.md`. Next ID: **T-143**.
+`T-NNN [area] (size › verifier) what · reqs · seams · blocked by`. Sizes and the TDD, verify and retry loop are in root `CLAUDE.md`. Tasks under "Later" are split and sized before work starts. A task moves to Done only after its tests, type check and build pass and its verifier says `pass`. Keep the last 20 Done; move older ones to `docs/archive/tasks/done-YYYY-MM.md`. Run logs: `docs/runs/T-NNN.md`. Next ID: **T-146**.
 
 Areas: `[ds]` design system · `[client]` · `[guest]` · `[api]` · `[api-client]` · `[infra]` · `[docs]`
 Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
@@ -15,6 +15,10 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 - T-017 [api] Replaced by T-038 to T-043 (kept for history; do not start)
 
 ## Todo
+
+- T-143 [api] (sonnet › sonnet) A ZIP job stuck in pending or running (worker lost, or the ready/failed update errored) stops blocking the event: a job older than 15 minutes that is not finished counts as failed in `Get` and lets `Start` create a new one; `Build` retries the final status update once · ADR 0015 (from the T-141 review) · seams: `zips.Service` with a fake clock
+- T-144 [api] (haiku › sonnet) `Start` on an event with no ready or hidden uploads returns InvalidRequest ("nothing to download") instead of making an empty ZIP; poll rule numbers become named constants · ADR 0015, FR-C7 (from the T-141 review) · seams: `zips.Service`, route 400
+- T-145 [client] (sonnet › sonnet) Move the ZIP state from `EventGallery` into a `useZipDownload(eventId)` hook in `src/api/` (organisms compose only); a failed poll request retries instead of showing "failed"; a ready job without a link shows the failed notice · FR-C7 (from the T-141 review) · seams: page tests with a fake API · blocked by T-144
 
 ### Wave 0: foundations (no dependencies)
 
