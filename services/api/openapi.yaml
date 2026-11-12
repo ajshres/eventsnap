@@ -422,6 +422,7 @@ paths:
                     type: array
                     items: { $ref: '#/components/schemas/GalleryUpload' }
                   nextCursor: { type: string }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '404': { $ref: '#/components/responses/NotFound' }
   /api/events/{eventId}/uploads/{uploadId}:

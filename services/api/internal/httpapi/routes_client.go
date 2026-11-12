@@ -19,6 +19,10 @@ func (s *server) clientRoutes(r chi.Router) {
 	r.Post("/api/events/{eventId}/regenerate-link", s.regenerateLink)
 	r.Post("/api/events/{eventId}/close", s.closeEvent)
 	r.Post("/api/events/{eventId}/reopen", s.reopenEvent)
+	r.Get("/api/events/{eventId}/uploads", s.listUploads)
+	r.Patch("/api/events/{eventId}/uploads/{uploadId}", s.updateUpload)
+	r.Delete("/api/events/{eventId}/uploads/{uploadId}", s.deleteUpload)
+	r.Get("/api/events/{eventId}/uploads/{uploadId}/download", s.downloadUpload)
 }
 
 // authenticate resolves the caller, ensures their account exists, and puts
