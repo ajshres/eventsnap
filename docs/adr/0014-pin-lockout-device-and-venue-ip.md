@@ -18,5 +18,5 @@ FR-G3 protects an event's PIN against guessing. The first version locked both th
 ## Consequences
 
 - One guest's mistakes no longer lock a whole venue; a determined guesser on one IP gets at most 20 tries per event per 15 minutes.
-- An attacker who rotates IPs (for example inside an IPv6 /64) is limited only per IP; grouping IPv6 by prefix and a general rate limiter (SEC-4) are separate work.
+- The IP counter keys IPv6 clients by their /64 prefix, and IPv4-mapped IPv6 addresses count as IPv4, so rotating addresses inside one /64 does not reset the budget. A general rate limiter (SEC-4) is separate work.
 - The repository needs an atomic reserve step; the MongoDB adapter (T-094) must implement it with a conditional update.

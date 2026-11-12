@@ -7,6 +7,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
+	"net/netip"
 	"time"
 	"unicode/utf8"
 
@@ -154,7 +155,7 @@ func (s *Service) Session(ctx context.Context, eventID, deviceToken string, ents
 
 func (s *Service) checkPin(ctx context.Context, ev events.Event, in StartInput, now time.Time) error {
 	devKey := "pin:" + ev.ID + ":dev:" + in.DeviceToken
-	ipKey := "pin:" + ev.ID + ":ip:" + in.IP
+	ipKey := "pin:" + ev.ID + ":ip:" + ipGroup(in.IP)
 	if in.Pin == "" {
 		for _, k := range []string{devKey, ipKey} {
 			_, until, err := s.repo.Failures(ctx, k)
@@ -246,4 +247,18 @@ func (s *Service) Reserve(ctx context.Context, eventID, deviceToken string, vide
 // Release gives back a slot taken by Reserve.
 func (s *Service) Release(ctx context.Context, eventID, deviceToken string, video bool) error {
 	return s.repo.Release(ctx, eventID, deviceToken, video)
+}
+
+// ipGroup is the IP lockout identity: IPv4 (or IPv4-mapped IPv6) as itself,
+// any other IPv6 by its /64 prefix, an unparsable value unchanged.
+func ipGroup(ip string) string {
+	a, err := netip.ParseAddr(ip)
+	if err != nil {
+		return ip
+	}
+	a = a.Unmap()
+	if a.Is4() {
+		return a.String()
+	}
+	return netip.PrefixFrom(a, 64).Masked().String()
 }

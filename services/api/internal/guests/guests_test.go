@@ -447,7 +447,11 @@ func TestIPv6ClientsOfOneSlash64ShareOneBudget(t *testing.T) {
 	ips := []string{"2001:db8:1:2::1", "2001:db8:1:2::abcd", "2001:db8:1:2:ffff::9"}
 	for i := 1; i <= 20; i++ {
 		_, _, err := v.start(devN(i), ips[i%len(ips)], "0000")
-		wantCode(t, err, apperr.PinInvalid)
+		if i < 20 {
+			wantCode(t, err, apperr.PinInvalid)
+		} else {
+			wantCode(t, err, apperr.PinLocked) // the try reaching the limit locks
+		}
 	}
 	_, _, err := v.start(devN(99), "2001:db8:1:2:1234::5", "1234")
 	wantCode(t, err, apperr.PinLocked)
@@ -492,7 +496,7 @@ func TestCorrectPinRefundsTheSlash64Budget(t *testing.T) {
 		}
 	}
 	_, _, err := v.start(devN(50), "2001:db8:1:2::7", "0000")
-	wantCode(t, err, apperr.PinInvalid) // the 20th wrong try
+	wantCode(t, err, apperr.PinLocked) // the 20th wrong try reaches the limit
 	_, _, err = v.start(devN(51), "2001:db8:1:2::8", "0000")
 	wantCode(t, err, apperr.PinLocked)
 }
