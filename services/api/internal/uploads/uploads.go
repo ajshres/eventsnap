@@ -102,6 +102,9 @@ type Repo interface {
 	// MarkDeletedFinished moves a ready or hidden upload to deleted in one step and returns
 	// it as it was just before. NotFound for any other state or scope.
 	MarkDeletedFinished(ctx context.Context, tenantID, eventID, uploadID string) (Upload, error)
+	// RestoreDeleted moves a deleted upload back to ready or hidden (to) in one step; it
+	// undoes MarkDeletedFinished when the delete cannot finish. NotFound for any other state or scope.
+	RestoreDeleted(ctx context.Context, tenantID, eventID, uploadID string, to Status) error
 	// CountReady counts the event's ready (and hidden) photos and videos and the distinct
 	// devices with at least one ready upload. Scoped to the tenant: an event of
 	// another tenant counts as zero.

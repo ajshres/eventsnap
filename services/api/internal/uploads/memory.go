@@ -187,3 +187,16 @@ func (r *memoryRepo) MarkDeletedFinished(_ context.Context, tenantID, eventID, u
 	r.uploads[k] = u
 	return prior, nil
 }
+
+func (r *memoryRepo) RestoreDeleted(_ context.Context, tenantID, eventID, uploadID string, to Status) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	k := repoKey(eventID, uploadID)
+	u, ok := r.uploads[k]
+	if !ok || u.TenantID != tenantID || u.Status != StatusDeleted || (to != StatusReady && to != StatusHidden) {
+		return apperr.New(apperr.NotFound, "upload not found")
+	}
+	u.Status = to
+	r.uploads[k] = u
+	return nil
+}

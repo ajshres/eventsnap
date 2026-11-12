@@ -311,6 +311,39 @@ func RunRepoContract(t *testing.T, newRepo func(t *testing.T) uploads.Repo) {
 		}
 	})
 
+	t.Run("RestoreDeleted moves a deleted upload back to ready or hidden once and refuses every other state", func(t *testing.T) {
+		r := newRepo(t)
+		for id, st := range map[string]uploads.Status{"a": uploads.StatusDeleted, "b": uploads.StatusDeleted, "live": uploads.StatusReady, "other": uploads.StatusDeleted} {
+			tenant := "t1"
+			if id == "other" {
+				tenant = "t2"
+			}
+			if err := r.Insert(ctx, uploads.Upload{ID: id, TenantID: tenant, EventID: "e1", DeviceToken: "d", Kind: uploads.KindPhoto, Key: "key-" + id, Status: st, DeclaredBytes: 10, SizeBytes: 7}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		status := func(id string) uploads.Status { u, _ := r.Get(ctx, "e1", id); return u.Status }
+		for id, to := range map[string]uploads.Status{"a": uploads.StatusReady, "b": uploads.StatusHidden} {
+			if err := r.RestoreDeleted(ctx, "t1", "e1", id, to); err != nil || status(id) != to {
+				t.Fatalf("RestoreDeleted(%s, %s) = %v, status %q; want nil and %q", id, to, err, status(id), to)
+			}
+			if err := r.RestoreDeleted(ctx, "t1", "e1", id, to); apperr.CodeOf(err) != apperr.NotFound {
+				t.Errorf("%s again: err = %v, want NotFound", id, err)
+			}
+		}
+		for _, c := range []struct{ name, tenant, event, id string }{
+			{"not deleted", "t1", "e1", "live"}, {"unknown", "t1", "e1", "nope"},
+			{"other event", "t1", "e2", "other"}, {"other tenant", "t1", "e1", "other"},
+		} {
+			if err := r.RestoreDeleted(ctx, c.tenant, c.event, c.id, uploads.StatusReady); apperr.CodeOf(err) != apperr.NotFound {
+				t.Errorf("%s: err = %v, want NotFound", c.name, err)
+			}
+		}
+		if status("other") != uploads.StatusDeleted {
+			t.Error("a refused RestoreDeleted changed an upload")
+		}
+	})
+
 	t.Run("ListReady includes hidden uploads and CountReady counts them", func(t *testing.T) {
 		r := newRepo(t)
 		l, ok := r.(lister)

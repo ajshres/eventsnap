@@ -25,6 +25,10 @@ func (s *Service) Delete(ctx context.Context, tenantID, eventID, uploadID string
 		return err
 	}
 	if err := s.estore.RemoveStorage(ctx, tenantID, eventID, u.SizeBytes); err != nil {
+		// The object is still there, so the row goes back and a retry can finish the delete.
+		if rerr := s.repo.RestoreDeleted(ctx, tenantID, eventID, uploadID, u.Status); rerr != nil {
+			slog.Error("restore after failed storage give-back", "upload_id", u.ID, "err", rerr.Error())
+		}
 		return err
 	}
 	if err := s.storage.Delete(ctx, u.Key); err != nil {
