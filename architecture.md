@@ -45,7 +45,7 @@ services/api/
     accounts/  tenants, users, entitlements, compression flag
     events/    events: create, edit, close, new link, public lookup
     guests/    guest sessions, PIN check and lockout, allowance
-    uploads/   Begin (Complete: T-043) behind a Storage port (S3 / fake)
+    uploads/   Begin and Complete behind a Storage port (S3 / fake)
     notify/    Mailer port: smtp locally, ses in prod    (planned)
 ```
 
