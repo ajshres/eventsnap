@@ -15,6 +15,7 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 
 	"eventsnap/api/internal/accounts"
+	"eventsnap/api/internal/apperr"
 	"eventsnap/api/internal/auth"
 	"eventsnap/api/internal/config"
 	"eventsnap/api/internal/events"
@@ -50,6 +51,9 @@ func New(d Deps) http.Handler {
 	r.Get("/api/healthz", s.healthz)
 	r.Group(s.clientRoutes)
 	r.Group(s.guestRoutes)
+	r.NotFound(func(w http.ResponseWriter, r *http.Request) {
+		writeError(w, apperr.New(apperr.NotFound, "route not found"))
+	})
 
 	return r
 }
