@@ -100,6 +100,9 @@
   --es-size-control-lg: 48px;
   --es-size-control-touch: 56px;
   --es-size-header: 68px;
+  --es-size-avatar-sm: 28px;
+  --es-size-avatar-md: 36px;
+  --es-size-avatar-lg: 64px;
 
   /* ---- Border widths ---- */
   --es-border-width-thin: 1px;

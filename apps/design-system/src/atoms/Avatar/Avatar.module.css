@@ -3,8 +3,23 @@
   flex: none;
   align-items: center;
   justify-content: center;
+  width: var(--es-size-avatar-md);
+  height: var(--es-size-avatar-md);
   border-radius: 50%;
   background: var(--es-color-bg-brand-subtle);
   color: var(--es-color-text-brand);
+  font-size: calc(var(--es-size-avatar-md) * 0.42);
   font-weight: var(--es-font-weight-semibold);
+}
+
+.avatar[data-size="sm"] {
+  width: var(--es-size-avatar-sm);
+  height: var(--es-size-avatar-sm);
+  font-size: calc(var(--es-size-avatar-sm) * 0.42);
+}
+
+.avatar[data-size="lg"] {
+  width: var(--es-size-avatar-lg);
+  height: var(--es-size-avatar-lg);
+  font-size: calc(var(--es-size-avatar-lg) * 0.42);
 }

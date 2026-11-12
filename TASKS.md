@@ -8,7 +8,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ## In progress
 
-- T-121 [ds] (haiku › sonnet) (Inline already covered by Stack.test.tsx) `SignInProviders` layout in a module; `Avatar`/`ProgressBar` drop `className`/`style` with T-002 · from review
 
 ## Blocked
 
@@ -112,3 +111,4 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 - T-115 [api] (sonnet › opus) Fail closed on APP_ENV: unset or unknown `APP_ENV` refuses to start (no default to `local`), so dev tokens and the dev admin allowlist can never be on by accident; local stack and tests set it explicitly · SEC-11, ADR 0012 · seams: `config.Load` test · opus verifier: security-critical · from review · APP_ENV required (local|dev|prod), Load returns error, cmd/server+lambda exit 1; PORT via config; verifier opus fail (stale TrustProxy comment) → fixed, pass
 - T-116 [api] (opus › opus) Per-guest allowance rechecked at Complete, and MarkReady + IncrementCounts + AddStorage made one atomic step (memory adapter under one lock; T-094 uses a transaction), so parallel presigns cannot exceed 20 photos / 5 videos and a crash cannot leave an upload counted nowhere · BR-2, BR-4, BR-11, FR-G8 · seams: `uploads.Service`, contract suite · opus: concurrency · from review · claim+lease, reserve-then-commit with release/unclaim; guest-limit and event_full final; upload_in_progress 409 in spec+api-client; 4 attempts (opus verifier: fail race, fail race, fail stuck-completing, pass)
 - T-122 [guest] (sonnet › sonnet) Upload queue: on `upload_in_progress` (409) retry only `complete(uploadId)` with backoff, never restart from begin (avoids a duplicate photo) · FR-G8 · seams: `uploadQueue` with fake api · complete-only retry on upload_in_progress (5 tries, 1/2/4/8s), begin+post once; 70 guest tests, typecheck, lint; verifier sonnet: pass
+- T-121 [ds] (haiku › sonnet) (Inline already covered by Stack.test.tsx) `SignInProviders` layout in a module; `Avatar`/`ProgressBar` drop `className`/`style` with T-002 · from review · Avatar size sm/md/lg via --es-size-avatar-* tokens, no className/style; ProgressBar no className; Inline covered by Stack tests; SignInProviders needs no module; 255 ds tests, typecheck; verified by orchestrator (opus)
