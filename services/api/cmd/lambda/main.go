@@ -2,6 +2,8 @@
 package main
 
 import (
+	"log"
+
 	"github.com/aws/aws-lambda-go/lambda"
 	"github.com/awslabs/aws-lambda-go-api-proxy/httpadapter"
 
@@ -10,7 +12,10 @@ import (
 )
 
 func main() {
-	cfg := config.Load()
+	cfg, err := config.Load()
+	if err != nil {
+		log.Fatal(err)
+	}
 	handler := httpapi.NewFromConfig(cfg)
 	lambda.Start(httpadapter.NewV2(handler).ProxyWithContext)
 }

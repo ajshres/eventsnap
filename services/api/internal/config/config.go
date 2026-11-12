@@ -2,6 +2,7 @@
 package config
 
 import (
+	"fmt"
 	"os"
 	"strings"
 
@@ -11,12 +12,13 @@ import (
 // Config holds every setting read from the environment.
 type Config struct {
 	AppEnv      string
+	Port        string
 	MongoURI    string
 	SMTPAddr    string
 	PublicURL   string
 	AdminEmails []string
 	Uploads     uploads.Config
-	// TrustProxy makes the API use the first X-Forwarded-For hop as the client IP.
+	// TrustProxy makes the API use the last non-empty X-Forwarded-For hop (the one the trusted proxy appends) as the client IP.
 	TrustProxy bool
 }
 
@@ -50,11 +52,18 @@ func adminEmails(appEnv string) []string {
 	return out
 }
 
-// Load reads the configuration from environment variables.
-func Load() Config {
-	appEnv := env("APP_ENV", "local")
+// Load reads the configuration from environment variables. APP_ENV is
+// required and must be local, dev or prod.
+func Load() (Config, error) {
+	appEnv := os.Getenv("APP_ENV")
+	switch appEnv {
+	case "local", "dev", "prod":
+	default:
+		return Config{}, fmt.Errorf("APP_ENV must be one of local, dev, prod (got %q)", appEnv)
+	}
 	return Config{
 		AppEnv:      appEnv,
+		Port:        env("PORT", "8080"),
 		MongoURI:    env("MONGO_URI", "mongodb://mongo:27017/eventsnap"),
 		SMTPAddr:    env("SMTP_ADDR", "mailpit:1025"),
 		PublicURL:   publicURL(appEnv),
@@ -68,5 +77,5 @@ func Load() Config {
 			InternalEndpoint: env("S3_ENDPOINT_INTERNAL", "http://garage:3900"),
 			PublicEndpoint:   env("S3_ENDPOINT_PUBLIC", "http://localhost:3900"),
 		},
-	}
+	}, nil
 }

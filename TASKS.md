@@ -9,7 +9,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 ## In progress
 
 - T-116 [api] (opus › opus) Per-guest allowance rechecked at Complete, and MarkReady + IncrementCounts + AddStorage made one atomic step (memory adapter under one lock; T-094 uses a transaction), so parallel presigns cannot exceed 20 photos / 5 videos and a crash cannot leave an upload counted nowhere · BR-2, BR-4, BR-11, FR-G8 · seams: `uploads.Service`, contract suite · opus: concurrency · from review
-- T-115 [api] (sonnet › opus) Fail closed on APP_ENV: unset or unknown `APP_ENV` refuses to start (no default to `local`), so dev tokens and the dev admin allowlist can never be on by accident; local stack and tests set it explicitly · SEC-11, ADR 0012 · seams: `config.Load` test · opus verifier: security-critical · from review
 
 ## Blocked
 
@@ -110,3 +109,4 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 - T-059 [ds] (sonnet › sonnet) `GalleryGrid` and selectable `Thumbnail` with photo/video filter · C4, FR-C7 · Thumbnail + GalleryGrid; 245 ds tests, build:ds, pnpm typecheck; verifier sonnet: pass (apps supply the Gallery heading)
 - T-120 [guest] (haiku › sonnet) Upload queue error `message` values never shown to users (render by `code` via i18n only; drop or keep English messages as debug-only) · from review · page already renders failed rows by code via i18n (generic fallback); 4 regression tests en+ne added, raw message never shown; verified by orchestrator (opus)
 - T-119 [client] (haiku › sonnet) HealthPage text through i18n · from review · health.* keys for HealthPage + HealthChecks; 43 client tests, typecheck, lint; verified by orchestrator (opus)
+- T-115 [api] (sonnet › opus) Fail closed on APP_ENV: unset or unknown `APP_ENV` refuses to start (no default to `local`), so dev tokens and the dev admin allowlist can never be on by accident; local stack and tests set it explicitly · SEC-11, ADR 0012 · seams: `config.Load` test · opus verifier: security-critical · from review · APP_ENV required (local|dev|prod), Load returns error, cmd/server+lambda exit 1; PORT via config; verifier opus fail (stale TrustProxy comment) → fixed, pass

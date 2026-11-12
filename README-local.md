@@ -42,7 +42,7 @@ You can also open the guest app, pick a photo, and watch the log.
 | web | node:22-alpine | CloudFront and S3 static hosting (two Vite dev servers) |
 | lambda (optional) | AWS provided.al2023 base | The real Lambda build, with the runtime emulator |
 
-Not emulated locally: Cognito sign-in, CloudFront signed cookies, Turnstile. For now the API runs with `APP_ENV=local`. When sign-in is built, `APP_ENV=local` accepts a development login so you can use the client without Google, Facebook or Microsoft. CloudFront behavior, lifecycle timing, versioning, Cognito and the 100-device burst test run on a real AWS dev stack before production (TR-17).
+Not emulated locally: Cognito sign-in, CloudFront signed cookies, Turnstile. `APP_ENV` is required (`local`, `dev` or `prod`); the API refuses to start without it, and docker-compose sets `local`. For now the API runs with `APP_ENV=local`. When sign-in is built, `APP_ENV=local` accepts a development login so you can use the client without Google, Facebook or Microsoft. CloudFront behavior, lifecycle timing, versioning, Cognito and the 100-device burst test run on a real AWS dev stack before production (TR-17).
 
 ## Day to day
 

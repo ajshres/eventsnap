@@ -4,7 +4,6 @@ package main
 import (
 	"log"
 	"net/http"
-	"os"
 	"time"
 
 	"eventsnap/api/internal/config"
@@ -12,11 +11,11 @@ import (
 )
 
 func main() {
-	cfg := config.Load()
-	port := os.Getenv("PORT")
-	if port == "" {
-		port = "8080"
+	cfg, err := config.Load()
+	if err != nil {
+		log.Fatal(err)
 	}
+	port := cfg.Port
 	srv := &http.Server{
 		Addr:              ":" + port,
 		Handler:           httpapi.NewFromConfig(cfg),
