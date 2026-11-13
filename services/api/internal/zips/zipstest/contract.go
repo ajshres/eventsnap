@@ -128,6 +128,21 @@ func RunRepoContract(t *testing.T, newRepo func(*testing.T) zips.Repo) {
 		}
 	})
 
+	t.Run("a failed job does not block a new active one", func(t *testing.T) {
+		r := newRepo(t)
+		r.Insert(ctx, job("j1", "t1", "e1"))
+		if ok, _ := r.Transition(ctx, "e1", "j1", zips.StatusPending, zips.StatusFailed); !ok {
+			t.Fatal("pending -> failed refused")
+		}
+		got, created, err := r.Insert(ctx, job("j2", "t1", "e1"))
+		if err != nil || !created || got.ID != "j2" {
+			t.Fatalf("Insert after failed = %+v, %v, %v; want j2, true", got, created, err)
+		}
+		if j, ok, _ := r.ActiveFor(ctx, "e1"); !ok || j.ID != "j2" {
+			t.Fatalf("ActiveFor = %+v, %v; want j2", j, ok)
+		}
+	})
+
 	t.Run("concurrent inserts leave one active job", func(t *testing.T) {
 		r := newRepo(t)
 		var wg sync.WaitGroup
