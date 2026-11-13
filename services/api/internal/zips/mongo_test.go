@@ -10,6 +10,10 @@ import (
 
 func TestMongoRepoContract(t *testing.T) {
 	zipstest.RunRepoContract(t, func(t *testing.T) zips.Repo {
-		return zips.NewMongoRepo(mongostoretest.DB(t))
+		repo, err := zips.NewMongoRepo(mongostoretest.DB(t))
+		if err != nil {
+			t.Fatalf("NewMongoRepo: %v", err)
+		}
+		return repo
 	})
 }

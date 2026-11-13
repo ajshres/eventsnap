@@ -110,7 +110,9 @@ func tcpCheck(addr string) string {
 func (s *server) healthz(w http.ResponseWriter, r *http.Request) {
 	checks := map[string]string{}
 
-	if u, err := url.Parse(s.cfg.MongoURI); err == nil && u.Host != "" {
+	if s.cfg.MongoURI == "" {
+		checks["mongo"] = "ok" // memory repos: nothing to reach
+	} else if u, err := url.Parse(s.cfg.MongoURI); err == nil && u.Host != "" {
 		checks["mongo"] = tcpCheck(u.Host)
 	} else {
 		checks["mongo"] = "down: bad MONGO_URI"

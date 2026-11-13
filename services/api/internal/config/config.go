@@ -61,10 +61,14 @@ func Load() (Config, error) {
 	default:
 		return Config{}, fmt.Errorf("APP_ENV must be one of local, dev, prod (got %q)", appEnv)
 	}
+	mongoURI := os.Getenv("MONGO_URI")
+	if mongoURI == "" && appEnv != "local" {
+		return Config{}, fmt.Errorf("MONGO_URI is required for APP_ENV=%s", appEnv)
+	}
 	return Config{
 		AppEnv:      appEnv,
 		Port:        env("PORT", "8080"),
-		MongoURI:    env("MONGO_URI", "mongodb://mongo:27017/eventsnap"),
+		MongoURI:    mongoURI,
 		SMTPAddr:    env("SMTP_ADDR", "mailpit:1025"),
 		PublicURL:   publicURL(appEnv),
 		AdminEmails: adminEmails(appEnv),

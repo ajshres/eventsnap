@@ -40,6 +40,7 @@ func TestLoadAppEnv(t *testing.T) {
 	for _, env := range []string{"local", "dev", "prod"} {
 		t.Run(env+" succeeds", func(t *testing.T) {
 			t.Setenv("APP_ENV", env)
+			t.Setenv("MONGO_URI", "mongodb://x/y")
 			cfg, err := config.Load()
 			if err != nil {
 				t.Fatalf("unexpected error: %v", err)
@@ -53,6 +54,7 @@ func TestLoadAppEnv(t *testing.T) {
 
 func TestLoadProdHasNoDevAdminDefault(t *testing.T) {
 	t.Setenv("APP_ENV", "prod")
+	t.Setenv("MONGO_URI", "mongodb://x/y")
 	t.Setenv("ADMIN_EMAILS", "")
 	os.Unsetenv("ADMIN_EMAILS")
 	cfg, err := config.Load()
@@ -61,5 +63,44 @@ func TestLoadProdHasNoDevAdminDefault(t *testing.T) {
 	}
 	if len(cfg.AdminEmails) != 0 {
 		t.Errorf("AdminEmails = %v, want empty", cfg.AdminEmails)
+	}
+}
+
+func TestLoadMongoURI(t *testing.T) {
+	for _, env := range []string{"dev", "prod"} {
+		t.Run(env+" without MONGO_URI is an error naming it", func(t *testing.T) {
+			t.Setenv("APP_ENV", env)
+			t.Setenv("MONGO_URI", "")
+			_, err := config.Load()
+			if err == nil || !strings.Contains(err.Error(), "MONGO_URI") {
+				t.Fatalf("err = %v, want an error naming MONGO_URI", err)
+			}
+		})
+	}
+
+	t.Run("local without MONGO_URI means memory", func(t *testing.T) {
+		t.Setenv("APP_ENV", "local")
+		t.Setenv("MONGO_URI", "")
+		cfg, err := config.Load()
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if cfg.MongoURI != "" {
+			t.Errorf("MongoURI = %q, want empty", cfg.MongoURI)
+		}
+	})
+
+	for _, env := range []string{"local", "dev", "prod"} {
+		t.Run(env+" keeps a set MONGO_URI", func(t *testing.T) {
+			t.Setenv("APP_ENV", env)
+			t.Setenv("MONGO_URI", "mongodb://db.example:27017/x")
+			cfg, err := config.Load()
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if cfg.MongoURI != "mongodb://db.example:27017/x" {
+				t.Errorf("MongoURI = %q", cfg.MongoURI)
+			}
+		})
 	}
 }

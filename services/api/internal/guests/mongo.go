@@ -41,8 +41,8 @@ type mongoRepo struct {
 
 // NewMongoRepo returns a Repo backed by the guest_sessions and pin_attempts
 // collections of db. Every limit check is one atomic document operation.
-func NewMongoRepo(db *mongo.Database) Repo {
-	return &mongoRepo{sessions: db.Collection("guest_sessions"), attempts: db.Collection("pin_attempts")}
+func NewMongoRepo(db *mongo.Database) (Repo, error) {
+	return &mongoRepo{sessions: db.Collection("guest_sessions"), attempts: db.Collection("pin_attempts")}, nil
 }
 
 func sid(eventID, token string) sessionID { return sessionID{EventID: eventID, DeviceToken: token} }

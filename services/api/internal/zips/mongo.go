@@ -28,30 +28,29 @@ func (d jobDoc) job() Job {
 }
 
 type mongoRepo struct {
-	jobs    *mongo.Collection
-	initErr error
+	jobs *mongo.Collection
 }
 
 // NewMongoRepo returns a Repo backed by the zip_jobs collection of db. It creates a
 // partial unique index so an event has at most one pending or running job.
-func NewMongoRepo(db *mongo.Database) Repo {
+func NewMongoRepo(db *mongo.Database) (Repo, error) {
 	m := &mongoRepo{jobs: db.Collection("zip_jobs")}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	_, m.initErr = m.jobs.Indexes().CreateOne(ctx, mongo.IndexModel{
+	_, err := m.jobs.Indexes().CreateOne(ctx, mongo.IndexModel{
 		Keys: bson.D{{Key: "eventId", Value: 1}},
 		Options: options.Index().SetUnique(true).SetPartialFilterExpression(
 			bson.D{{Key: "status", Value: bson.D{{Key: "$in", Value: bson.A{"pending", "running"}}}}}),
 	})
-	return m
+	if err != nil {
+		return nil, err
+	}
+	return m, nil
 }
 
 func notFound() error { return apperr.New(apperr.NotFound, "zip job not found") }
 
 func (m *mongoRepo) Insert(ctx context.Context, j Job) (Job, bool, error) {
-	if m.initErr != nil {
-		return Job{}, false, m.initErr
-	}
 	doc := jobDoc{ID: j.ID, TenantID: j.TenantID, EventID: j.EventID, Status: string(j.Status),
 		FileCount: j.FileCount, TotalBytes: j.TotalBytes, CreatedAt: j.CreatedAt}
 	for attempt := 0; attempt < 2; attempt++ {

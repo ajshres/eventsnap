@@ -49,21 +49,23 @@ func (d uploadDoc) upload() Upload {
 }
 
 type mongoRepo struct {
-	col     *mongo.Collection
-	initErr error
+	col *mongo.Collection
 }
 
 // NewMongoRepo returns a Repo backed by the uploads collection of db. It creates the
 // indexes ListReady and the per-event lookups use.
-func NewMongoRepo(db *mongo.Database) Repo {
+func NewMongoRepo(db *mongo.Database) (Repo, error) {
 	m := &mongoRepo{col: db.Collection("uploads")}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	_, m.initErr = m.col.Indexes().CreateMany(ctx, []mongo.IndexModel{
+	_, err := m.col.Indexes().CreateMany(ctx, []mongo.IndexModel{
 		{Keys: bson.D{{Key: "eventId", Value: 1}, {Key: "status", Value: 1}, {Key: "createdAt", Value: -1}, {Key: "_id", Value: -1}}},
 		{Keys: bson.D{{Key: "tenantId", Value: 1}, {Key: "eventId", Value: 1}}},
 	})
-	return m
+	if err != nil {
+		return nil, err
+	}
+	return m, nil
 }
 
 func notFound() error { return apperr.New(apperr.NotFound, "upload not found") }
@@ -83,9 +85,6 @@ func idFilter(eventID, uploadID string) bson.D {
 }
 
 func (m *mongoRepo) Insert(ctx context.Context, u Upload) error {
-	if m.initErr != nil {
-		return m.initErr
-	}
 	_, err := m.col.InsertOne(ctx, toDoc(u))
 	return err
 }

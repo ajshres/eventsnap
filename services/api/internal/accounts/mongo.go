@@ -74,8 +74,8 @@ type mongoRepo struct {
 }
 
 // NewMongoRepo returns a Repo backed by the tenants and users collections of db.
-func NewMongoRepo(db *mongo.Database) Repo {
-	return &mongoRepo{tenants: db.Collection("tenants"), users: db.Collection("users")}
+func NewMongoRepo(db *mongo.Database) (Repo, error) {
+	return &mongoRepo{tenants: db.Collection("tenants"), users: db.Collection("users")}, nil
 }
 
 func (m *mongoRepo) GetTenant(ctx context.Context, id string) (Tenant, error) {

@@ -10,6 +10,10 @@ import (
 
 func TestMongoRepoContract(t *testing.T) {
 	gueststest.RunRepoContract(t, func(t *testing.T) guests.Repo {
-		return guests.NewMongoRepo(mongostoretest.DB(t))
+		repo, err := guests.NewMongoRepo(mongostoretest.DB(t))
+		if err != nil {
+			t.Fatalf("NewMongoRepo: %v", err)
+		}
+		return repo
 	})
 }

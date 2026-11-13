@@ -69,21 +69,23 @@ func (d eventDoc) event() Event {
 type mongoRepo struct {
 	client         *mongo.Client
 	events, guards *mongo.Collection
-	initErr        error
 }
 
 // NewMongoRepo returns a Repo backed by the events collection of db. It creates
 // the indexes it needs (idempotent): a unique index over every slug an event has
 // held, and (tenantId, status) for listing and counting.
-func NewMongoRepo(db *mongo.Database) Repo {
+func NewMongoRepo(db *mongo.Database) (Repo, error) {
 	m := &mongoRepo{client: db.Client(), events: db.Collection("events"), guards: db.Collection("event_guards")}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	_, m.initErr = m.events.Indexes().CreateMany(ctx, []mongo.IndexModel{
+	_, err := m.events.Indexes().CreateMany(ctx, []mongo.IndexModel{
 		{Keys: bson.D{{Key: "slugs", Value: 1}}, Options: options.Index().SetUnique(true)},
 		{Keys: bson.D{{Key: "tenantId", Value: 1}, {Key: "status", Value: 1}}},
 	})
-	return m
+	if err != nil {
+		return nil, err
+	}
+	return m, nil
 }
 
 func activeFilter(tenantID string) bson.M {
@@ -106,9 +108,6 @@ func (m *mongoRepo) Insert(ctx context.Context, e Event) error {
 // write the guard, so one gets a write conflict and the driver retries it; the
 // retry sees the other's insert in its count.
 func (m *mongoRepo) InsertWithinLimit(ctx context.Context, e Event, maxActive int) error {
-	if m.initErr != nil {
-		return m.initErr
-	}
 	// Create the guard outside the transaction, so concurrent first inserts do
 	// not race on its upsert.
 	_, err := m.guards.UpdateOne(ctx, bson.M{"_id": e.TenantID},
