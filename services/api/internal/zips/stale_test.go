@@ -23,7 +23,7 @@ func TestGetStaleUnfinishedJobReadsAsFailedAtFifteenMinutes(t *testing.T) {
 			started, _ := r.svc.Start(ctx, "t1", "e1")
 			want := zips.StatusPending
 			if running {
-				r.repo.Transition(ctx, "e1", started.ID, zips.StatusPending, zips.StatusRunning)
+				r.repo.Transition(ctx, "e1", started.ID, zips.StatusPending, zips.StatusRunning, time.Time{})
 				want = zips.StatusRunning
 			}
 			r.advance(15*time.Minute - time.Second)
@@ -77,14 +77,14 @@ type flakyReadyRepo struct {
 	readyCalls int
 }
 
-func (f *flakyReadyRepo) Transition(ctx context.Context, eventID, jobID string, from, to zips.Status) (bool, error) {
+func (f *flakyReadyRepo) Transition(ctx context.Context, eventID, jobID string, from, to zips.Status, expireAt time.Time) (bool, error) {
 	if to == zips.StatusReady {
 		f.readyCalls++
 		if f.readyCalls == 1 {
 			return false, errors.New("db hiccup")
 		}
 	}
-	return f.Repo.Transition(ctx, eventID, jobID, from, to)
+	return f.Repo.Transition(ctx, eventID, jobID, from, to, expireAt)
 }
 
 func TestBuildRetriesFinalReadyUpdateOnce(t *testing.T) {

@@ -17,7 +17,7 @@ import (
 //	Insert(ctx, j Job) (Job, bool, error)  // stores a pending job unless the event already has an active one; then returns that one and false
 //	Get(ctx, tenantID, eventID, jobID string) (Job, error)  // NotFound for another tenant, event or unknown id
 //	ActiveFor(ctx, eventID string) (Job, bool, error)  // the pending or running job
-//	Transition(ctx, eventID, jobID string, from, to Status) (bool, error)  // conditional; true only for the call that made the move
+//	Transition(ctx, eventID, jobID string, from, to Status, expireAt time.Time) (bool, error)  // conditional; true only for the call that made the move
 func RunRepoContract(t *testing.T, newRepo func(*testing.T) zips.Repo) {
 	ctx := context.Background()
 	at := time.Date(2026, 12, 10, 9, 0, 0, 0, time.UTC)
@@ -63,14 +63,14 @@ func RunRepoContract(t *testing.T, newRepo func(*testing.T) zips.Repo) {
 		if j, ok, _ := r.ActiveFor(ctx, "e1"); !ok || j.ID != "j1" {
 			t.Fatalf("ActiveFor pending = %+v, %v", j, ok)
 		}
-		r.Transition(ctx, "e1", "j1", zips.StatusPending, zips.StatusRunning)
+		r.Transition(ctx, "e1", "j1", zips.StatusPending, zips.StatusRunning, time.Time{})
 		if j, ok, _ := r.ActiveFor(ctx, "e1"); !ok || j.ID != "j1" || j.Status != zips.StatusRunning {
 			t.Fatalf("ActiveFor running = %+v, %v", j, ok)
 		}
 		if _, ok, _ := r.ActiveFor(ctx, "e2"); ok {
 			t.Fatal("ActiveFor leaked another event's job")
 		}
-		r.Transition(ctx, "e1", "j1", zips.StatusRunning, zips.StatusReady)
+		r.Transition(ctx, "e1", "j1", zips.StatusRunning, zips.StatusReady, time.Time{})
 		if _, ok, _ := r.ActiveFor(ctx, "e1"); ok {
 			t.Fatal("ready job is still active")
 		}
@@ -90,7 +90,7 @@ func RunRepoContract(t *testing.T, newRepo func(*testing.T) zips.Repo) {
 			{zips.StatusRunning, zips.StatusFailed, false}, // already finished
 		}
 		for i, s := range steps {
-			got, err := r.Transition(ctx, "e1", "j1", s.from, s.to)
+			got, err := r.Transition(ctx, "e1", "j1", s.from, s.to, time.Time{})
 			if err != nil || got != s.want {
 				t.Fatalf("step %d: Transition(%s->%s) = %v, %v, want %v", i, s.from, s.to, got, err, s.want)
 			}
@@ -99,12 +99,30 @@ func RunRepoContract(t *testing.T, newRepo func(*testing.T) zips.Repo) {
 			t.Fatalf("status = %s, want ready", g.Status)
 		}
 		r.Insert(ctx, job("j2", "t1", "e1"))
-		r.Transition(ctx, "e1", "j2", zips.StatusPending, zips.StatusRunning)
-		if ok, _ := r.Transition(ctx, "e1", "j2", zips.StatusRunning, zips.StatusFailed); !ok {
+		r.Transition(ctx, "e1", "j2", zips.StatusPending, zips.StatusRunning, time.Time{})
+		if ok, _ := r.Transition(ctx, "e1", "j2", zips.StatusRunning, zips.StatusFailed, time.Time{}); !ok {
 			t.Fatal("running -> failed refused")
 		}
-		if _, err := r.Transition(ctx, "e1", "unknown", zips.StatusPending, zips.StatusRunning); apperr.CodeOf(err) != apperr.NotFound {
+		if _, err := r.Transition(ctx, "e1", "unknown", zips.StatusPending, zips.StatusRunning, time.Time{}); apperr.CodeOf(err) != apperr.NotFound {
 			t.Fatalf("unknown job err = %v, want NotFound", err)
+		}
+	})
+
+	t.Run("transition stores expireAt when given and leaves it alone when zero", func(t *testing.T) {
+		r := newRepo(t)
+		r.Insert(ctx, job("j1", "t1", "e1"))
+		if ok, _ := r.Transition(ctx, "e1", "j1", zips.StatusPending, zips.StatusRunning, time.Time{}); !ok {
+			t.Fatal("pending -> running refused")
+		}
+		if g, _ := r.Get(ctx, "t1", "e1", "j1"); !g.ExpireAt.IsZero() {
+			t.Fatalf("ExpireAt after zero expireAt = %v, want zero", g.ExpireAt)
+		}
+		want := time.Date(2026, 12, 11, 9, 0, 0, 0, time.UTC)
+		if ok, _ := r.Transition(ctx, "e1", "j1", zips.StatusRunning, zips.StatusReady, want); !ok {
+			t.Fatal("running -> ready refused")
+		}
+		if g, _ := r.Get(ctx, "t1", "e1", "j1"); !g.ExpireAt.Equal(want) {
+			t.Fatalf("ExpireAt = %v, want %v", g.ExpireAt, want)
 		}
 	})
 
@@ -121,8 +139,8 @@ func RunRepoContract(t *testing.T, newRepo func(*testing.T) zips.Repo) {
 		if _, err := r.Get(ctx, "t1", "e1", "j2"); apperr.CodeOf(err) != apperr.NotFound {
 			t.Fatal("rejected job was stored")
 		}
-		r.Transition(ctx, "e1", "j1", zips.StatusPending, zips.StatusRunning)
-		r.Transition(ctx, "e1", "j1", zips.StatusRunning, zips.StatusFailed)
+		r.Transition(ctx, "e1", "j1", zips.StatusPending, zips.StatusRunning, time.Time{})
+		r.Transition(ctx, "e1", "j1", zips.StatusRunning, zips.StatusFailed, time.Time{})
 		if _, created, _ := r.Insert(ctx, job("j4", "t1", "e1")); !created {
 			t.Fatal("Insert after the job finished was refused")
 		}
@@ -131,7 +149,7 @@ func RunRepoContract(t *testing.T, newRepo func(*testing.T) zips.Repo) {
 	t.Run("a failed job does not block a new active one", func(t *testing.T) {
 		r := newRepo(t)
 		r.Insert(ctx, job("j1", "t1", "e1"))
-		if ok, _ := r.Transition(ctx, "e1", "j1", zips.StatusPending, zips.StatusFailed); !ok {
+		if ok, _ := r.Transition(ctx, "e1", "j1", zips.StatusPending, zips.StatusFailed, time.Time{}); !ok {
 			t.Fatal("pending -> failed refused")
 		}
 		got, created, err := r.Insert(ctx, job("j2", "t1", "e1"))

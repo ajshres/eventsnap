@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"time"
 
 	"eventsnap/api/internal/uploads"
 )
@@ -19,20 +20,20 @@ func (s *Service) Build(ctx context.Context, jobID string) error {
 	if job.Status != StatusPending {
 		return nil
 	}
-	moved, err := s.repo.Transition(ctx, job.EventID, jobID, StatusPending, StatusRunning)
+	moved, err := s.repo.Transition(ctx, job.EventID, jobID, StatusPending, StatusRunning, time.Time{})
 	if err != nil || !moved {
 		return err
 	}
 	if err := s.store(ctx, job); err != nil {
-		_, ferr := s.repo.Transition(context.WithoutCancel(ctx), job.EventID, jobID, StatusRunning, StatusFailed)
+		_, ferr := s.repo.Transition(context.WithoutCancel(ctx), job.EventID, jobID, StatusRunning, StatusFailed, s.now().Add(jobTTL))
 		return errors.Join(err, ferr)
 	}
-	_, err = s.repo.Transition(ctx, job.EventID, jobID, StatusRunning, StatusReady)
+	_, err = s.repo.Transition(ctx, job.EventID, jobID, StatusRunning, StatusReady, s.now().Add(jobTTL))
 	if err != nil {
-		_, err = s.repo.Transition(ctx, job.EventID, jobID, StatusRunning, StatusReady)
+		_, err = s.repo.Transition(ctx, job.EventID, jobID, StatusRunning, StatusReady, s.now().Add(jobTTL))
 	}
 	if err != nil {
-		_, ferr := s.repo.Transition(context.WithoutCancel(ctx), job.EventID, jobID, StatusRunning, StatusFailed)
+		_, ferr := s.repo.Transition(context.WithoutCancel(ctx), job.EventID, jobID, StatusRunning, StatusFailed, s.now().Add(jobTTL))
 		return errors.Join(err, ferr)
 	}
 	return nil

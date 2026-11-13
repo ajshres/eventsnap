@@ -20,11 +20,12 @@ type jobDoc struct {
 	FileCount  int       `bson:"fileCount"`
 	TotalBytes int64     `bson:"totalBytes"`
 	CreatedAt  time.Time `bson:"createdAt"`
+	ExpireAt   time.Time `bson:"expireAt,omitempty"`
 }
 
 func (d jobDoc) job() Job {
 	return Job{ID: d.ID, TenantID: d.TenantID, EventID: d.EventID, Status: Status(d.Status),
-		FileCount: d.FileCount, TotalBytes: d.TotalBytes, CreatedAt: d.CreatedAt}
+		FileCount: d.FileCount, TotalBytes: d.TotalBytes, CreatedAt: d.CreatedAt, ExpireAt: d.ExpireAt}
 }
 
 type mongoRepo struct {
@@ -41,6 +42,14 @@ func NewMongoRepo(db *mongo.Database) (Repo, error) {
 		Keys: bson.D{{Key: "eventId", Value: 1}},
 		Options: options.Index().SetUnique(true).SetPartialFilterExpression(
 			bson.D{{Key: "status", Value: bson.D{{Key: "$in", Value: bson.A{"pending", "running"}}}}}),
+	})
+	if err != nil {
+		return nil, err
+	}
+	// TTL index: finished and failed jobs carry expireAt; pending and running ones have none and stay.
+	_, err = m.jobs.Indexes().CreateOne(ctx, mongo.IndexModel{
+		Keys:    bson.D{{Key: "expireAt", Value: 1}},
+		Options: options.Index().SetExpireAfterSeconds(0),
 	})
 	if err != nil {
 		return nil, err
@@ -111,10 +120,14 @@ func (m *mongoRepo) ActiveFor(ctx context.Context, eventID string) (Job, bool, e
 		{Key: "status", Value: bson.D{{Key: "$in", Value: bson.A{"pending", "running"}}}}})
 }
 
-func (m *mongoRepo) Transition(ctx context.Context, eventID, jobID string, from, to Status) (bool, error) {
+func (m *mongoRepo) Transition(ctx context.Context, eventID, jobID string, from, to Status, expireAt time.Time) (bool, error) {
+	set := bson.D{{Key: "status", Value: string(to)}}
+	if !expireAt.IsZero() {
+		set = append(set, bson.E{Key: "expireAt", Value: expireAt})
+	}
 	res, err := m.jobs.UpdateOne(ctx,
 		bson.D{{Key: "_id", Value: jobID}, {Key: "eventId", Value: eventID}, {Key: "status", Value: string(from)}},
-		bson.D{{Key: "$set", Value: bson.D{{Key: "status", Value: string(to)}}}})
+		bson.D{{Key: "$set", Value: set}})
 	if err != nil {
 		return false, err
 	}

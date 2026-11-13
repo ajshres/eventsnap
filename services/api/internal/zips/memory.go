@@ -3,6 +3,7 @@ package zips
 import (
 	"context"
 	"sync"
+	"time"
 
 	"eventsnap/api/internal/apperr"
 )
@@ -63,7 +64,7 @@ func (r *memoryRepo) ActiveFor(_ context.Context, eventID string) (Job, bool, er
 	return j, ok, nil
 }
 
-func (r *memoryRepo) Transition(_ context.Context, eventID, jobID string, from, to Status) (bool, error) {
+func (r *memoryRepo) Transition(_ context.Context, eventID, jobID string, from, to Status, expireAt time.Time) (bool, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	j, ok := r.jobs[jobID]
@@ -74,6 +75,9 @@ func (r *memoryRepo) Transition(_ context.Context, eventID, jobID string, from, 
 		return false, nil
 	}
 	j.Status = to
+	if !expireAt.IsZero() {
+		j.ExpireAt = expireAt
+	}
 	r.jobs[jobID] = j
 	return true, nil
 }

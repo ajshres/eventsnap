@@ -107,10 +107,10 @@ func (r *rig) advance(d time.Duration) { *r.clock = r.clock.Add(d) }
 func (r *rig) finish(t *testing.T, id string, to zips.Status) {
 	t.Helper()
 	ctx := context.Background()
-	if ok, err := r.repo.Transition(ctx, "e1", id, zips.StatusPending, zips.StatusRunning); err != nil || !ok {
+	if ok, err := r.repo.Transition(ctx, "e1", id, zips.StatusPending, zips.StatusRunning, time.Time{}); err != nil || !ok {
 		t.Fatalf("pending->running: %v, %v", ok, err)
 	}
-	if ok, err := r.repo.Transition(ctx, "e1", id, zips.StatusRunning, to); err != nil || !ok {
+	if ok, err := r.repo.Transition(ctx, "e1", id, zips.StatusRunning, to, time.Time{}); err != nil || !ok {
 		t.Fatalf("running->%s: %v, %v", to, ok, err)
 	}
 }
@@ -136,7 +136,7 @@ func TestStartWhileJobInProgressReturnsSameJob(t *testing.T) {
 			r := newRig(t, []uploads.Upload{upl(mb)})
 			first, _ := r.svc.Start(ctx, "t1", "e1")
 			if running {
-				r.repo.Transition(ctx, "e1", first.ID, zips.StatusPending, zips.StatusRunning)
+				r.repo.Transition(ctx, "e1", first.ID, zips.StatusPending, zips.StatusRunning, time.Time{})
 			}
 			second, err := r.svc.Start(ctx, "t1", "e1")
 			if err != nil || second.ID != first.ID {
@@ -229,7 +229,7 @@ func TestGetReturnsStatusAndCounts(t *testing.T) {
 	ctx := context.Background()
 	r := newRig(t, []uploads.Upload{upl(mb), upl(2 * mb)})
 	started, _ := r.svc.Start(ctx, "t1", "e1")
-	r.repo.Transition(ctx, "e1", started.ID, zips.StatusPending, zips.StatusRunning)
+	r.repo.Transition(ctx, "e1", started.ID, zips.StatusPending, zips.StatusRunning, time.Time{})
 	got, err := r.svc.Get(ctx, "t1", "e1", started.ID)
 	if err != nil {
 		t.Fatal(err)
@@ -240,7 +240,7 @@ func TestGetReturnsStatusAndCounts(t *testing.T) {
 	if got.URL != "" || !got.ExpiresAt.IsZero() {
 		t.Fatalf("running job has a link: %+v", got)
 	}
-	r.repo.Transition(ctx, "e1", started.ID, zips.StatusRunning, zips.StatusFailed)
+	r.repo.Transition(ctx, "e1", started.ID, zips.StatusRunning, zips.StatusFailed, time.Time{})
 	if failed, _ := r.svc.Get(ctx, "t1", "e1", started.ID); failed.Status != zips.StatusFailed || failed.URL != "" {
 		t.Fatalf("failed job = %+v", failed)
 	}
@@ -259,7 +259,7 @@ func TestGetReadyJobReturnsFreshLink(t *testing.T) {
 	r.advance(5 * time.Minute)
 	second, _ := r.svc.Get(ctx, "t1", "e1", started.ID)
 
-	wantKey := "tenants/t1/events/e1/zips/" + started.ID + ".zip"
+	wantKey := "zips/t1/e1/" + started.ID + ".zip"
 	if len(r.storage.calls) != 2 {
 		t.Fatalf("PresignGet called %d times, want once per Get", len(r.storage.calls))
 	}

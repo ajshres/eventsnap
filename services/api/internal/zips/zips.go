@@ -31,11 +31,14 @@ func (s *Service) isStale(j Job) bool {
 
 // failStale marks a stale job failed (a lost race is fine) and returns its current state.
 func (s *Service) failStale(ctx context.Context, j Job) (Job, error) {
-	if _, err := s.repo.Transition(ctx, j.EventID, j.ID, j.Status, StatusFailed); err != nil {
+	if _, err := s.repo.Transition(ctx, j.EventID, j.ID, j.Status, StatusFailed, s.now().Add(jobTTL)); err != nil {
 		return Job{}, err
 	}
 	return s.repo.Get(ctx, j.TenantID, j.EventID, j.ID)
 }
+
+// jobTTL is how long a finished or failed job record is kept (ADR 0017).
+const jobTTL = 24 * time.Hour
 
 // Job is one ZIP build. PollAfterMs is filled by Start and Get; URL and ExpiresAt by Get.
 type Job struct {
@@ -49,6 +52,7 @@ type Job struct {
 	PollAfterMs int
 	URL         string
 	ExpiresAt   time.Time
+	ExpireAt    time.Time // set when the job finishes or fails; the TTL index removes the record then
 }
 
 // Repo stores jobs.
@@ -62,7 +66,8 @@ type Repo interface {
 	// ActiveFor returns the event's pending or running job.
 	ActiveFor(ctx context.Context, eventID string) (Job, bool, error)
 	// Transition moves a job from one status to another; true only for the call that made the move.
-	Transition(ctx context.Context, eventID, jobID string, from, to Status) (bool, error)
+	// A non-zero expireAt is stored as the job's ExpireAt; zero leaves it unchanged.
+	Transition(ctx context.Context, eventID, jobID string, from, to Status, expireAt time.Time) (bool, error)
 }
 
 // Events is the slice of the events module zips needs.
@@ -160,7 +165,7 @@ func (s *Service) Get(ctx context.Context, tenantID, eventID, jobID string) (Job
 
 // Key is the storage key of a job's ZIP.
 func Key(tenantID, eventID, jobID string) string {
-	return "tenants/" + tenantID + "/events/" + eventID + "/zips/" + jobID + ".zip"
+	return "zips/" + tenantID + "/" + eventID + "/" + jobID + ".zip"
 }
 
 // Poll rule constants (ADR 0017). Heavy jobs are those over heavyBytes or heavyFiles.
