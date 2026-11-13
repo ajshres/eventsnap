@@ -111,3 +111,22 @@ func TestBuildRetriesFinalReadyUpdateOnce(t *testing.T) {
 		t.Fatalf("ready transition tried %d times, want 2", repo.readyCalls)
 	}
 }
+
+// Requirements: ADR 0017 (T-170). A new job already carries expireAt = start +
+// 15 min + 24 h, so a pending job nobody polls is still removed.
+func TestStartGivesNewJobExpireAtStalePlusRetention(t *testing.T) {
+	ctx := context.Background()
+	r := newRig(t, []uploads.Upload{upl(mb)})
+	started, err := r.svc.Start(ctx, "t1", "e1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := r.repo.Get(ctx, "t1", "e1", started.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := time.Date(2026, 12, 10, 9, 0, 0, 0, time.UTC).Add(15*time.Minute + 24*time.Hour)
+	if !got.ExpireAt.Equal(want) {
+		t.Fatalf("ExpireAt = %v, want %v", got.ExpireAt, want)
+	}
+}

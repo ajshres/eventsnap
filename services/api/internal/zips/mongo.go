@@ -37,7 +37,7 @@ type mongoRepo struct {
 // partial unique index so an event has at most one pending or running job.
 func NewMongoRepo(db *mongo.Database) (Repo, error) {
 	m := &mongoRepo{jobs: db.Collection("zip_jobs")}
-	// The second is a TTL index: finished and failed jobs carry expireAt; pending and running ones have none and stay.
+	// The second is a TTL index on expireAt: every job carries one (start + 15 min + 24 h, reset to 24 h after it finishes or fails).
 	err := mongostore.EnsureIndexes(m.jobs,
 		mongo.IndexModel{
 			Keys: bson.D{{Key: "eventId", Value: 1}},
@@ -58,7 +58,7 @@ func notFound() error { return apperr.New(apperr.NotFound, "zip job not found") 
 
 func (m *mongoRepo) Insert(ctx context.Context, j Job) (Job, bool, error) {
 	doc := jobDoc{ID: j.ID, TenantID: j.TenantID, EventID: j.EventID, Status: string(j.Status),
-		FileCount: j.FileCount, TotalBytes: j.TotalBytes, CreatedAt: j.CreatedAt}
+		FileCount: j.FileCount, TotalBytes: j.TotalBytes, CreatedAt: j.CreatedAt, ExpireAt: j.ExpireAt}
 	for attempt := 0; attempt < 2; attempt++ {
 		_, err := m.jobs.InsertOne(ctx, doc)
 		if err == nil {
@@ -122,9 +122,10 @@ func (m *mongoRepo) Transition(ctx context.Context, eventID, jobID string, from,
 	if !expireAt.IsZero() {
 		set = append(set, bson.E{Key: "expireAt", Value: expireAt})
 	}
+	update := bson.D{{Key: "$set", Value: set}}
 	res, err := m.jobs.UpdateOne(ctx,
 		bson.D{{Key: "_id", Value: jobID}, {Key: "eventId", Value: eventID}, {Key: "status", Value: string(from)}},
-		bson.D{{Key: "$set", Value: set}})
+		update)
 	if err != nil {
 		return false, err
 	}

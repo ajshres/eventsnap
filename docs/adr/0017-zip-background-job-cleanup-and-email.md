@@ -19,7 +19,7 @@ FR-C7 asks for a ZIP of everything in an event. An event can hold up to 5 GB of 
 - A job unfinished 15 minutes after it starts counts as failed, so a lost worker never blocks the event.
 - Cleanup needs no scheduled job:
   - a storage lifecycle rule expires objects under `zips/` after 1 day (S3 runs it about daily, so a ZIP lives 24 to 48 hours);
-  - a MongoDB TTL index removes job records 24 hours after they finish or fail.
+  - a MongoDB TTL index removes job records 24 hours after they finish or fail; a job that never finishes is removed 24 hours after it counts as failed (start + 15 minutes + 24 hours).
 - When a ZIP is ready the host may get an email through the `notify` module (ADR 0016). The email links to the event page in the host app, which fetches a fresh signed link; no long-lived download link is ever emailed.
 
 ## Consequences

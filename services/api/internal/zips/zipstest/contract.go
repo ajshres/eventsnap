@@ -126,6 +126,33 @@ func RunRepoContract(t *testing.T, newRepo func(*testing.T) zips.Repo) {
 		}
 	})
 
+	t.Run("transition replaces a stored expireAt with any non-zero value", func(t *testing.T) {
+		r := newRepo(t)
+		stored := time.Date(2026, 12, 10, 9, 15, 0, 0, time.UTC).Add(24 * time.Hour)
+		j := job("j1", "t1", "e1")
+		j.ExpireAt = stored
+		r.Insert(ctx, j)
+		if ok, _ := r.Transition(ctx, "e1", "j1", zips.StatusPending, zips.StatusRunning, time.Time{}); !ok {
+			t.Fatal("pending -> running refused")
+		}
+		earlier := stored.Add(-time.Hour)
+		if ok, _ := r.Transition(ctx, "e1", "j1", zips.StatusRunning, zips.StatusFailed, earlier); !ok {
+			t.Fatal("running -> failed refused")
+		}
+		if g, _ := r.Get(ctx, "t1", "e1", "j1"); !g.ExpireAt.Equal(earlier) {
+			t.Fatalf("ExpireAt after an earlier value = %v, want %v (replaced)", g.ExpireAt, earlier)
+		}
+		r.Insert(ctx, func() zips.Job { x := job("j2", "t1", "e1"); x.ExpireAt = stored; return x }())
+		r.Transition(ctx, "e1", "j2", zips.StatusPending, zips.StatusRunning, time.Time{})
+		later := stored.Add(2 * time.Hour)
+		if ok, _ := r.Transition(ctx, "e1", "j2", zips.StatusRunning, zips.StatusReady, later); !ok {
+			t.Fatal("running -> ready refused")
+		}
+		if g, _ := r.Get(ctx, "t1", "e1", "j2"); !g.ExpireAt.Equal(later) {
+			t.Fatalf("ExpireAt after a later value = %v, want %v", g.ExpireAt, later)
+		}
+	})
+
 	t.Run("one active job per event", func(t *testing.T) {
 		r := newRepo(t)
 		r.Insert(ctx, job("j1", "t1", "e1"))

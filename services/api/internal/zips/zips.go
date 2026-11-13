@@ -52,7 +52,7 @@ type Job struct {
 	PollAfterMs int
 	URL         string
 	ExpiresAt   time.Time
-	ExpireAt    time.Time // set when the job finishes or fails; the TTL index removes the record then
+	ExpireAt    time.Time // start + 15 min + 24 h, reset to finish + 24 h; the TTL index removes the record then
 }
 
 // Repo stores jobs.
@@ -130,7 +130,8 @@ func (s *Service) Start(ctx context.Context, tenantID, eventID string) (Job, err
 		total += u.SizeBytes
 	}
 	job, created, err := s.repo.Insert(ctx, Job{ID: s.newID(), TenantID: tenantID, EventID: eventID,
-		Status: StatusPending, FileCount: len(list), TotalBytes: total, CreatedAt: s.now()})
+		Status: StatusPending, FileCount: len(list), TotalBytes: total, CreatedAt: s.now(),
+		ExpireAt: s.now().Add(staleAfter + jobTTL)})
 	if err != nil {
 		return Job{}, err
 	}
