@@ -8,7 +8,7 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ## In progress
 
-- T-146 [api] (sonnet › sonnet) Mongo foundation `internal/mongostore` (connect, per-test database helper that skips without `MONGO_TEST_URI`) and the `accounts` Mongo adapter passing `accountstest` · TR-6, ADR 0013 · seams: `accountstest.RunRepoContract` · blocked by T-151
+- T-147 [api] (sonnet › sonnet) `events` Mongo adapter with indexes (unique slug, tenant) and atomic counters, passing `eventstest` · TR-6, MT-2, ADR 0013 · seams: `eventstest` contract · blocked by T-146
 
 ## Blocked
 
@@ -21,7 +21,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ### Wave 1: API modules
 - T-094 [api] Replaced by T-146 to T-151 (kept for history; do not start)
-- T-147 [api] (sonnet › sonnet) `events` Mongo adapter with indexes (unique slug, tenant) and atomic counters, passing `eventstest` · TR-6, MT-2, ADR 0013 · seams: `eventstest` contract · blocked by T-146
 - T-148 [api] (sonnet › sonnet) `guests` Mongo adapter (sessions, PIN attempt reserve/refund as atomic updates) passing `gueststest` · SEC-3, ADR 0014 · seams: `gueststest` contract · blocked by T-146
 - T-149 [api] (opus › opus) `uploads` Mongo adapter: claim lease, and MarkReady + counts + storage in one transaction (the T-116 invariant), passing `uploadstest` · BR-2, BR-4, BR-11, MT-6 · opus: concurrency and money-like counters · seams: `uploadstest` contract · blocked by T-146, T-147, T-148
 - T-150 [api] (sonnet › sonnet) `zips` Mongo adapter: at most one active job per event enforced by a partial unique index, conditional transitions, passing `zipstest` · ADR 0015 · seams: `zipstest` contract · blocked by T-146
@@ -139,3 +138,4 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 - T-145 [client] (sonnet › sonnet) Move the ZIP state from `EventGallery` into a `useZipDownload(eventId)` hook in `src/api/` (organisms compose only); a failed poll request retries instead of showing "failed"; a ready job without a link shows the failed notice · FR-C7 (from the T-141 review) · seams: page tests with a fake API · blocked by T-144 · useZipDownload owns ZIP state (EventGallery composes only); transient poll error retries at pollAfterMs (retry 3); ready without url → failed; verifier sonnet: pass
 - T-151 [infra] (haiku › sonnet) MongoDB in `docker-compose.yml` runs as a single-node replica set (`rs0`, initiated on start) so transactions work; `README-local.md` documents `MONGO_TEST_URI` · TR-6 · seams: `docker compose up` then `rs.status()` ok; a Go test with a transaction passes · Mongo runs as single-node replica set rs0 (healthcheck initiates, fails if initiate fails); transaction committed in-container; MONGO_URI has replicaSet=rs0; README-local documents directConnection, MONGO_TEST_URI, UPLOADS_TEST_S3_ENDPOINT; verifier sonnet: pass
 - T-016 [api] (haiku › sonnet) Run the `uploads` storage tests and `make smoke` against the local stack; fix what fails · ADR 0002 · Docker is up (2026-11-12) · S3 tests run against Garage: presigned POST was refused (400) because PresignPost omitted the Content-Type field its policy requires; now returned, all uploads S3 tests pass; guest app already sends every field; smoke rewrite handed to T-047; verifier sonnet: pass
+- T-146 [api] (sonnet › sonnet) Mongo foundation `internal/mongostore` (connect, per-test database helper that skips without `MONGO_TEST_URI`) and the `accounts` Mongo adapter passing `accountstest` · TR-6, ADR 0013 · seams: `accountstest.RunRepoContract` · blocked by T-151 · mongostore.Connect (timeout, ping, no URI logging) + mongostoretest.DB (skips without MONGO_TEST_URI, per-test db); accounts.NewMongoRepo passes accountstest incl. concurrent Ensure; driver mongo-driver/v2 v2.10.0; verifier sonnet: pass
