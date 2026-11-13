@@ -23,6 +23,9 @@ const ticketTTL = 15 * time.Minute
 // Complete may take it over (a crashed holder). Longer than one Complete can take.
 const claimLease = 2 * time.Minute
 
+// finishTimeout bounds the detached store calls that finish a Complete.
+const finishTimeout = 10 * time.Second
+
 // A Complete that loses the claim re-reads the upload, sleeping waitFirst and
 // doubling, for at most waitBudget in total.
 const (
@@ -380,8 +383,26 @@ func (s *Service) Complete(ctx context.Context, slug, deviceToken, uploadID stri
 		release()
 	}
 
-	moved, err := s.repo.MarkReady(ctx, ev.ID, uploadID, obj.Size)
+	// The move runs detached from the request so a cancelled caller still finishes
+	// it, but under a deadline so a hung store cannot hold the claim forever.
+	fctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), finishTimeout)
+	defer cancel()
+	moved, err := s.repo.MarkReady(fctx, ev.ID, uploadID, obj.Size)
 	if err != nil {
+		// An errored write may still have been applied (ambiguous outcome). If the
+		// upload is in fact ready or hidden, the reservations belong to it: keep them.
+		cur, gerr := s.repo.Get(fctx, ev.ID, uploadID)
+		if gerr != nil {
+			// Unknown outcome: keep the reservations. A held slot is the accepted
+			// direction (it only holds extra), never passing a limit.
+			_, _ = unclaim(err)
+			return Upload{}, err
+		}
+		if cur.Status == StatusReady || cur.Status == StatusHidden {
+			// A lease takeover can make two holders both keep reservations for one
+			// ready upload. That double count only holds extra, never passes a limit.
+			return cur, nil
+		}
 		unreserve()
 		return unclaim(err)
 	}
