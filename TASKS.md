@@ -1,7 +1,7 @@
 # Tasks
 
 Rules: permanent IDs (`T-NNN`, never reused), one line per task:
-`T-NNN [area] (size › verifier) what · reqs · seams · blocked by`. Sizes and the TDD, verify and retry loop are in root `CLAUDE.md`. Tasks under "Later" are split and sized before work starts. A task moves to Done only after its tests, type check and build pass and its verifier says `pass`. Keep the last 20 Done; move older ones to `docs/archive/tasks/done-YYYY-MM.md`. Run logs: `docs/runs/T-NNN.md`. Next ID: **T-157**.
+`T-NNN [area] (size › verifier) what · reqs · seams · blocked by`. Sizes and the TDD, verify and retry loop are in root `CLAUDE.md`. Tasks under "Later" are split and sized before work starts. A task moves to Done only after its tests, type check and build pass and its verifier says `pass`. Keep the last 20 Done; move older ones to `docs/archive/tasks/done-YYYY-MM.md`. Run logs: `docs/runs/T-NNN.md`. Next ID: **T-158**.
 
 Areas: `[ds]` design system · `[client]` · `[guest]` · `[api]` · `[api-client]` · `[infra]` · `[docs]`
 Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
@@ -31,13 +31,13 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 ### Wave 2: guest app
 
 ### Frontend rules (ADR 0005)
-- T-002 [ds] Remove `className`/`style` from design-system component props (breaking: update both apps and CHANGELOG) · ADR 0005
-- T-004 [ds] Component-level tokens (`--es-button-*`, `--es-input-*`, …) defaulting to semantic tokens · ADR 0004
-- T-005 [ds] Layout tokens: `--es-layout-max-width`, page gutters, header height · ADR 0005
-- T-006 [ds][client][guest] Named breakpoints with `@custom-media` and a Stylelint rule against raw px media queries · ADR 0005
-- T-007 [ds] Named themes (`[data-theme]`), a `venue` theme for the live wall · ADR 0004
-- T-012 [ds] Design-system text as props (UsageMeter) so apps pass translated strings · ADR 0007
-- T-013 [ds] `CHANGELOG.md` for the design system · ADR 0005
+- T-002 [ds] (sonnet › sonnet) Atoms take no `className`/`style`: Button, ButtonLink, Input, Textarea, Select, Switch, Label, Text, Heading, Eyebrow, Badge, Card and Link drop them from their public props (Stack and Inline already do); design-system parts that styled an atom (NoticePanel, EventHero, EmptySlotCard, TextLink) wrap it or use an unexported base; stories wrap instead of styling; CHANGELOG entry under Breaking. The apps pass none today (lint already forbids it), so no app task · ADR 0005 · seams: a type test (`@ts-expect-error` on `className` and `style` per atom) and the existing render tests; `make ds && pnpm typecheck` · blocked by T-013
+- T-004 [ds] (sonnet › sonnet) Component tokens for the form controls: `--es-button-*`, `--es-input-*` (Input, Textarea, Select) default to semantic tokens in a `component-tokens.css` layer; those components read only their own tokens for colour, border and radius · ADR 0004 · seams: `tokens.test.ts` (each component token is defined and defaults to a semantic `var(--es-color-*)`; the component CSS references no semantic colour token directly) · blocked by T-002
+- T-005 [ds] (haiku › sonnet) Layout tokens `--es-layout-max-width`, `--es-layout-gutter`, `--es-header-height`; DesktopLayout and AppHeader use them instead of raw values · ADR 0005 · seams: `tokens.test.ts`; templates render unchanged
+- T-006 [ds] (haiku › sonnet) Named breakpoints: `src/styles/breakpoints.css` defines `@custom-media --es-narrow (max-width: 600px)` and `--es-phone-small (max-width: 360px)`, exported in `dist/`; DesktopLayout, PhoneLayout and AppHeader use them; the design-system build resolves them · ADR 0005 · seams: build output has no `--es-narrow` left unresolved; `tokens.test.ts` lists the names
+- T-157 [infra] (haiku › sonnet) Apps resolve the named breakpoints (`postcss-custom-media` in the client and guest Vite config, reading the design system's `breakpoints.css`) and Stylelint refuses raw `px` media queries in client, guest and design-system CSS (`media-query-no-invalid` plus a disallowed-list for `width` features with px values) · ADR 0005 · seams: `pnpm lint` fails on a fixture with `@media (max-width: 600px)` and passes with `@media (--es-narrow)` · blocked by T-006
+- T-007 [ds] (sonnet › sonnet) Named themes: `[data-theme="venue"]` (dark wall for G9, colours from `live-display.html`) redefines every semantic colour token; a Storybook theme switcher · ADR 0004 · seams: `tokens.test.ts` (venue sets every semantic colour token light sets; text/background pairs meet 4.5:1) · blocked by T-004
+- T-013 [ds] (haiku › sonnet) `apps/design-system/CHANGELOG.md` with an Unreleased section (Added, Changed, Breaking) and a line in the design-system README saying every change adds an entry · ADR 0005 · check: file exists and README links it
 
 ### Later: phase 1 (split before starting)
 - T-142 [api] ZIP cleanup: delete ZIP objects and jobs 24 hours after they are ready; email the host when a ZIP is ready (needs `notify`) · FR-C7, ADR 0015
@@ -69,6 +69,7 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ## Done
 
+- T-012 [ds] (haiku › sonnet) Design-system text as props: already true (UsageMeter takes a translated `label`; no design-system component renders built-in text) · ADR 0007 · check: grep finds no hard-coded visible text or aria-label default in `apps/design-system/src` outside stories, tests and foundations (2026-11-12)
 - T-156 [docs] (haiku › sonnet) Stale lines corrected: architecture.md (api-client built, Router/Query/i18next installed, full design-system parts list), README-local.md (dev tokens per ADR 0012; removed the "no Go dependencies yet" section) · from the graph refresh · check: `ls apps/design-system/src/*/` matches the table; grep finds no "planned, not yet installed"
 - T-099 [ds] (sonnet › sonnet) `LinkProvider`: apps register their router link once; every design-system part with an `href` (EventCard, EmptySlotCard, AppHeader nav) renders through it, so clicks navigate without a reload; default is a plain `<a>` · FR-C3 · seams: `<LinkProvider component={...}>`, what the user sees (link role, href) and that the provided component receives href and children · blocked by none · LinkProvider; verifier sonnet: pass (AppHeader has no links yet)
 - T-101 [api] (haiku › sonnet) Spec: `GET /api/public/events/{slug}/session` returns the device's existing GuestSession (allowance) without re-checking the PIN, 403 `forbidden` when the device has none; regenerate `@eventsnap/api-client` · G3, FR-G4 · check: `openapi_test.go`, `pnpm --filter @eventsnap/api-client generate`, `pnpm typecheck` · blocked by none (served by T-046) · go test, generate, typecheck pass; reviewed by opus
