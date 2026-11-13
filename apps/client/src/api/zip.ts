@@ -20,7 +20,7 @@ const DEFAULT_RETRY_DELAY_MS = 1000;
 export function useZipJob(
   eventId: string,
   jobId?: string,
-  startedPollAfterMs?: number,
+  initialPollAfterMs?: number,
 ) {
   const api = useApi();
   const queryClient = useQueryClient();
@@ -31,7 +31,7 @@ export function useZipJob(
     retry: 3,
     retryDelay: () =>
       queryClient.getQueryData<Schemas["ZipJob"]>(queryKey)?.pollAfterMs ??
-      startedPollAfterMs ??
+      initialPollAfterMs ??
       DEFAULT_RETRY_DELAY_MS,
     queryFn: async () =>
       unwrap(

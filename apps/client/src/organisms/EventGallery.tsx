@@ -16,7 +16,6 @@ export function EventGallery({ eventId }: { eventId: string }) {
   const download = useUploadDownload(eventId);
 
   const zip = useZipDownload(eventId);
-  const startDownload = zip.start;
 
   const all = uploads.data?.pages.flatMap((p) => p.items) ?? [];
   const items: GalleryItem[] = all.map((u) => ({
@@ -69,7 +68,7 @@ export function EventGallery({ eventId }: { eventId: string }) {
         selectedIds={selected}
         onSelectedChange={toggle}
         actions={
-          <Button variant="primary" disabled={items.length === 0} loading={zip.state.kind === "preparing"} onClick={startDownload}>
+          <Button variant="primary" disabled={items.length === 0} loading={zip.state.kind === "preparing"} onClick={zip.start}>
             {t("gallery.downloadAll")}
           </Button>
         }
@@ -84,7 +83,7 @@ export function EventGallery({ eventId }: { eventId: string }) {
           tone="warning"
           title={t("gallery.zip.failedTitle")}
           action={
-            <Button variant="secondary" onClick={startDownload}>
+            <Button variant="secondary" onClick={zip.start}>
               {t("gallery.zip.retry")}
             </Button>
           }
