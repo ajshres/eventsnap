@@ -1,7 +1,7 @@
 # Tasks
 
 Rules: permanent IDs (`T-NNN`, never reused), one line per task:
-`T-NNN [area] (size › verifier) what · reqs · seams · blocked by`. Sizes and the TDD, verify and retry loop are in root `CLAUDE.md`. Tasks under "Later" are split and sized before work starts. A task moves to Done only after its tests, type check and build pass and its verifier says `pass`. Keep the last 20 Done; move older ones to `docs/archive/tasks/done-YYYY-MM.md`. Run logs: `docs/runs/T-NNN.md`. Next ID: **T-156**.
+`T-NNN [area] (size › verifier) what · reqs · seams · blocked by`. Sizes and the TDD, verify and retry loop are in root `CLAUDE.md`. Tasks under "Later" are split and sized before work starts. A task moves to Done only after its tests, type check and build pass and its verifier says `pass`. Keep the last 20 Done; move older ones to `docs/archive/tasks/done-YYYY-MM.md`. Run logs: `docs/runs/T-NNN.md`. Next ID: **T-157**.
 
 Areas: `[ds]` design system · `[client]` · `[guest]` · `[api]` · `[api-client]` · `[infra]` · `[docs]`
 Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
@@ -69,6 +69,7 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ## Done
 
+- T-156 [docs] (haiku › sonnet) Stale lines corrected: architecture.md (api-client built, Router/Query/i18next installed, full design-system parts list), README-local.md (dev tokens per ADR 0012; removed the "no Go dependencies yet" section) · from the graph refresh · check: `ls apps/design-system/src/*/` matches the table; grep finds no "planned, not yet installed"
 - T-099 [ds] (sonnet › sonnet) `LinkProvider`: apps register their router link once; every design-system part with an `href` (EventCard, EmptySlotCard, AppHeader nav) renders through it, so clicks navigate without a reload; default is a plain `<a>` · FR-C3 · seams: `<LinkProvider component={...}>`, what the user sees (link role, href) and that the provided component receives href and children · blocked by none · LinkProvider; verifier sonnet: pass (AppHeader has no links yet)
 - T-101 [api] (haiku › sonnet) Spec: `GET /api/public/events/{slug}/session` returns the device's existing GuestSession (allowance) without re-checking the PIN, 403 `forbidden` when the device has none; regenerate `@eventsnap/api-client` · G3, FR-G4 · check: `openapi_test.go`, `pnpm --filter @eventsnap/api-client generate`, `pnpm typecheck` · blocked by none (served by T-046) · go test, generate, typecheck pass; reviewed by opus
 - T-100 [client] (haiku › sonnet) Wire T-098 and T-099 into the client: UsageMeter `label` from `dashboard.eventsUsed`, `LinkProvider` with React Router's `Link` in `AppProviders`; dashboard grid fixed at 2 columns as in the mockup; `formatBytes` switches to GB at 1000 MB so it never shows "1,024.0 MB" (T-061 verifier notes) · C2, FR-C3 · seams: Dashboard tests · blocked by T-098, T-099, T-061 · 18 client tests, typecheck, lint pass; verified by opus: pass

@@ -42,7 +42,7 @@ You can also open the guest app, pick a photo, and watch the log.
 | web | node:22-alpine | CloudFront and S3 static hosting (two Vite dev servers) |
 | lambda (optional) | AWS provided.al2023 base | The real Lambda build, with the runtime emulator |
 
-Not emulated locally: Cognito sign-in, CloudFront signed cookies, Turnstile. `APP_ENV` is required (`local`, `dev` or `prod`); the API refuses to start without it, and docker-compose sets `local`. For now the API runs with `APP_ENV=local`. When sign-in is built, `APP_ENV=local` accepts a development login so you can use the client without Google, Facebook or Microsoft. CloudFront behavior, lifecycle timing, versioning, Cognito and the 100-device burst test run on a real AWS dev stack before production (TR-17).
+Not emulated locally: Cognito sign-in, CloudFront signed cookies, Turnstile. `APP_ENV` is required (`local`, `dev` or `prod`); the API refuses to start without it, and docker-compose sets `local`. docker-compose runs the API with `APP_ENV=local`, which accepts the development tokens `dev-client` and `dev-admin` (ADR 0012), so you can use the client without Google, Facebook or Microsoft. CloudFront behavior, lifecycle timing, versioning, Cognito and the 100-device burst test run on a real AWS dev stack before production (TR-17).
 
 ## Day to day
 
@@ -103,7 +103,3 @@ The image is linux/arm64, as in production. On an Intel machine Docker runs it u
 - **Uploads fail in the browser with a CORS error:** the page origin must be listed in `infra/local/cors.json`; re-run `docker compose up s3-init`.
 - **pnpm install fails or is stale:** `docker compose down -v` removes the cached modules, then start again.
 - **Every guest shares one IP (PIN lockouts hit everyone):** `TRUST_PROXY` must be `true` when the API runs behind CloudFront or another proxy, otherwise all guests share the proxy's IP.
-
-## Go modules
-
-`services/api/go.mod` lists no dependencies yet. The first start runs `go mod tidy`, which downloads them and writes `go.mod` and `go.sum`; commit both. If the first build fails, send me `docker compose logs api` and I will fix it.
