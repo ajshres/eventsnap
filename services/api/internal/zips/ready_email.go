@@ -26,6 +26,37 @@ func WithNotifier(m notify.Mailer, hostEmail func(ctx context.Context, tenantID 
 	return func(s *Service) { s.notify = &notifier{mailer: m, hostEmail: hostEmail, baseURL: clientBaseURL} }
 }
 
+// notifyIfReady re-reads the job and, when it is ready, claims and sends the email.
+func (s *Service) notifyIfReady(ctx context.Context, jobID string) {
+	if s.notify == nil {
+		return
+	}
+	job, err := s.repo.GetByID(ctx, jobID)
+	if err != nil {
+		slog.Error("zip ready email: reread failed", "job_id", jobID, "err", err.Error())
+		return
+	}
+	if job.Status == StatusReady {
+		s.notifyOnce(ctx, job)
+	}
+}
+
+// notifyOnce claims the email and sends it only for the winning claim; errors are logged.
+// The claim is taken before sending, so a failed send is logged and never retried: at-most-once by design.
+func (s *Service) notifyOnce(ctx context.Context, job Job) {
+	if s.notify == nil || !job.NotifiedAt.IsZero() {
+		return
+	}
+	claimed, err := s.repo.ClaimNotify(ctx, job.EventID, job.ID)
+	if err != nil {
+		slog.Error("zip ready email: claim failed", "job_id", job.ID, "err", err.Error())
+		return
+	}
+	if claimed {
+		s.notifyReady(ctx, job)
+	}
+}
+
 // notifyReady emails the host; a failure is logged and never fails the job.
 func (s *Service) notifyReady(ctx context.Context, job Job) {
 	if s.notify == nil {

@@ -150,3 +150,123 @@ func TestSecondBuildOfTheSameJobSendsNoSecondEmail(t *testing.T) {
 		t.Fatalf("emails sent after two Builds = %d, want 1", n)
 	}
 }
+
+// writeThenErrRepo performs the ready move and then reports an error: an ambiguous outcome.
+type writeThenErrRepo struct{ zips.Repo }
+
+func (r writeThenErrRepo) Transition(ctx context.Context, eventID, jobID string, from, to zips.Status, expireAt time.Time) (bool, error) {
+	moved, err := r.Repo.Transition(ctx, eventID, jobID, from, to, expireAt)
+	if to == zips.StatusReady {
+		return moved, errors.New("connection reset after write")
+	}
+	return moved, err
+}
+
+// Interface this test defines (zips.Repo): ClaimNotify(ctx, eventID, jobID string) (bool, error),
+// a conditional set of notifiedAt that is true only for the first caller.
+func TestReadyEmailIsSentOnceEvenWhenTheReadyMoveReturnsAnErrorAfterWriting(t *testing.T) {
+	ctx := context.Background()
+	mail := notify.NewFake()
+	rig := newEmailRig(t, listUploads{list: oneUpload()}, mail)
+	storage := uploads.NewFakeStorage()
+	lister := listUploads{list: oneUpload()}
+	for _, u := range lister.list {
+		storage.Put(u.Key, []byte("jpg-bytes"), u.ContentType)
+	}
+	ev := fakeEvents{byID: map[string]events.Event{"e1": {ID: "e1", TenantID: "t1", Slug: "anita-ram-wedding"}}}
+	n := 0
+	svc := zips.New(storage, writeThenErrRepo{rig.repo}, ev, lister, &recordRunner{},
+		func() time.Time { return time.Date(2026, 12, 10, 9, 0, 0, 0, time.UTC) },
+		func() string { n++; return fmt.Sprintf("job%d", n) },
+		zips.WithNotifier(mail, func(context.Context, string) (string, error) { return "host@example.com", nil }, "https://app.eventsnap.test"))
+
+	job, err := svc.Start(ctx, "t1", "e1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = svc.Build(ctx, job.ID) // may report the ambiguous error
+	got, err := svc.Get(ctx, "t1", "e1", job.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Status != zips.StatusReady {
+		t.Fatalf("status = %s, want ready", got.Status)
+	}
+	if c := len(mail.Sent()); c != 1 {
+		t.Fatalf("emails after Build and Get = %d, want 1", c)
+	}
+	_ = svc.Build(ctx, job.ID)
+	if _, err := svc.Get(ctx, "t1", "e1", job.ID); err != nil {
+		t.Fatal(err)
+	}
+	if c := len(mail.Sent()); c != 1 {
+		t.Fatalf("emails after a second Build and Get = %d, want still 1", c)
+	}
+}
+
+func TestGetAfterTheReadyEmailWasSentSendsNothingMore(t *testing.T) {
+	ctx := context.Background()
+	mail := notify.NewFake()
+	rig := newEmailRig(t, listUploads{list: oneUpload()}, mail)
+	job, err := rig.svc.Start(ctx, "t1", "e1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := rig.svc.Build(ctx, job.ID); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 2; i++ {
+		if _, err := rig.svc.Get(ctx, "t1", "e1", job.ID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if c := len(mail.Sent()); c != 1 {
+		t.Fatalf("emails after Build and two Gets = %d, want 1", c)
+	}
+}
+
+type countingClaimRepo struct {
+	zips.Repo
+	claims int
+}
+
+func (r *countingClaimRepo) ClaimNotify(ctx context.Context, eventID, jobID string) (bool, error) {
+	r.claims++
+	return r.Repo.ClaimNotify(ctx, eventID, jobID)
+}
+
+func TestGetOfAnAlreadyNotifiedReadyJobDoesNotTryToClaimAgain(t *testing.T) {
+	ctx := context.Background()
+	mail := notify.NewFake()
+	lister := listUploads{list: oneUpload()}
+	storage := uploads.NewFakeStorage()
+	for _, u := range lister.list {
+		storage.Put(u.Key, []byte("jpg-bytes"), u.ContentType)
+	}
+	repo := &countingClaimRepo{Repo: zips.NewMemoryRepo()}
+	ev := fakeEvents{byID: map[string]events.Event{"e1": {ID: "e1", TenantID: "t1", Slug: "anita-ram-wedding"}}}
+	n := 0
+	svc := zips.New(storage, repo, ev, lister, &recordRunner{},
+		func() time.Time { return time.Date(2026, 12, 10, 9, 0, 0, 0, time.UTC) },
+		func() string { n++; return fmt.Sprintf("job%d", n) },
+		zips.WithNotifier(mail, func(context.Context, string) (string, error) { return "host@example.com", nil }, "https://app.eventsnap.test"))
+	job, err := svc.Start(ctx, "t1", "e1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.Build(ctx, job.ID); err != nil {
+		t.Fatal(err)
+	}
+	if len(mail.Sent()) != 1 {
+		t.Fatalf("emails = %d, want 1", len(mail.Sent()))
+	}
+	before := repo.claims
+	for i := 0; i < 3; i++ {
+		if _, err := svc.Get(ctx, "t1", "e1", job.ID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if repo.claims != before {
+		t.Fatalf("Gets of a notified ready job made %d ClaimNotify calls, want 0", repo.claims-before)
+	}
+}

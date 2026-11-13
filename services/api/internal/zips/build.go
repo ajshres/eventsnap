@@ -34,11 +34,11 @@ func (s *Service) Build(ctx context.Context, jobID string) error {
 	}
 	if err != nil {
 		_, ferr := s.repo.Transition(context.WithoutCancel(ctx), job.EventID, jobID, StatusRunning, StatusFailed, s.now().Add(jobTTL))
+		s.notifyIfReady(ctx, jobID)
 		return errors.Join(err, ferr)
 	}
-	if ready {
-		s.notifyReady(ctx, job)
-	}
+	_ = ready
+	s.notifyIfReady(ctx, jobID)
 	return nil
 }
 

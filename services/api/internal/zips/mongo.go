@@ -22,11 +22,12 @@ type jobDoc struct {
 	TotalBytes int64     `bson:"totalBytes"`
 	CreatedAt  time.Time `bson:"createdAt"`
 	ExpireAt   time.Time `bson:"expireAt,omitempty"`
+	NotifiedAt time.Time `bson:"notifiedAt,omitempty"`
 }
 
 func (d jobDoc) job() Job {
 	return Job{ID: d.ID, TenantID: d.TenantID, EventID: d.EventID, Status: Status(d.Status),
-		FileCount: d.FileCount, TotalBytes: d.TotalBytes, CreatedAt: d.CreatedAt, ExpireAt: d.ExpireAt}
+		FileCount: d.FileCount, TotalBytes: d.TotalBytes, CreatedAt: d.CreatedAt, ExpireAt: d.ExpireAt, NotifiedAt: d.NotifiedAt}
 }
 
 type mongoRepo struct {
@@ -126,6 +127,25 @@ func (m *mongoRepo) Transition(ctx context.Context, eventID, jobID string, from,
 	res, err := m.jobs.UpdateOne(ctx,
 		bson.D{{Key: "_id", Value: jobID}, {Key: "eventId", Value: eventID}, {Key: "status", Value: string(from)}},
 		update)
+	if err != nil {
+		return false, err
+	}
+	if res.MatchedCount > 0 {
+		return true, nil
+	}
+	if _, ok, err := m.one(ctx, bson.D{{Key: "_id", Value: jobID}, {Key: "eventId", Value: eventID}}); err != nil {
+		return false, err
+	} else if !ok {
+		return false, notFound()
+	}
+	return false, nil
+}
+
+func (m *mongoRepo) ClaimNotify(ctx context.Context, eventID, jobID string) (bool, error) {
+	res, err := m.jobs.UpdateOne(ctx,
+		bson.D{{Key: "_id", Value: jobID}, {Key: "eventId", Value: eventID},
+			{Key: "notifiedAt", Value: bson.D{{Key: "$exists", Value: false}}}},
+		bson.D{{Key: "$set", Value: bson.D{{Key: "notifiedAt", Value: time.Now()}}}})
 	if err != nil {
 		return false, err
 	}

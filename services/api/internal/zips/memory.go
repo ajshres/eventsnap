@@ -64,6 +64,21 @@ func (r *memoryRepo) ActiveFor(_ context.Context, eventID string) (Job, bool, er
 	return j, ok, nil
 }
 
+func (r *memoryRepo) ClaimNotify(_ context.Context, eventID, jobID string) (bool, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	j, ok := r.jobs[jobID]
+	if !ok || j.EventID != eventID {
+		return false, apperr.New(apperr.NotFound, "zip job not found")
+	}
+	if !j.NotifiedAt.IsZero() {
+		return false, nil
+	}
+	j.NotifiedAt = time.Now()
+	r.jobs[jobID] = j
+	return true, nil
+}
+
 func (r *memoryRepo) Transition(_ context.Context, eventID, jobID string, from, to Status, expireAt time.Time) (bool, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()

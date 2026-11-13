@@ -18,6 +18,7 @@ import (
 //	Get(ctx, tenantID, eventID, jobID string) (Job, error)  // NotFound for another tenant, event or unknown id
 //	ActiveFor(ctx, eventID string) (Job, bool, error)  // the pending or running job
 //	Transition(ctx, eventID, jobID string, from, to Status, expireAt time.Time) (bool, error)  // conditional; true only for the call that made the move
+//	ClaimNotify(ctx, eventID, jobID string) (bool, error)  // sets notifiedAt once; true only for the first caller; NotFound for an unknown job
 func RunRepoContract(t *testing.T, newRepo func(*testing.T) zips.Repo) {
 	ctx := context.Background()
 	at := time.Date(2026, 12, 10, 9, 0, 0, 0, time.UTC)
@@ -205,6 +206,24 @@ func RunRepoContract(t *testing.T, newRepo func(*testing.T) zips.Repo) {
 		wg.Wait()
 		if created.Load() != 1 {
 			t.Fatalf("%d inserts created a job, want 1", created.Load())
+		}
+	})
+
+	t.Run("claim notify is true only for the first caller", func(t *testing.T) {
+		r := newRepo(t)
+		r.Insert(ctx, job("j1", "t1", "e1"))
+		if ok, err := r.ClaimNotify(ctx, "e1", "j1"); err != nil || !ok {
+			t.Fatalf("first ClaimNotify = %v, %v, want true", ok, err)
+		}
+		if ok, err := r.ClaimNotify(ctx, "e1", "j1"); err != nil || ok {
+			t.Fatalf("second ClaimNotify = %v, %v, want false", ok, err)
+		}
+	})
+
+	t.Run("claim notify on an unknown job is NotFound", func(t *testing.T) {
+		r := newRepo(t)
+		if _, err := r.ClaimNotify(ctx, "e1", "nope"); apperr.CodeOf(err) != apperr.NotFound {
+			t.Fatalf("ClaimNotify unknown err = %v, want NotFound", err)
 		}
 	})
 }

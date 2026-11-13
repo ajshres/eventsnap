@@ -52,6 +52,7 @@ type Job struct {
 	PollAfterMs int
 	URL         string
 	ExpiresAt   time.Time
+	NotifiedAt  time.Time
 	ExpireAt    time.Time // start + 15 min + 24 h, reset to finish + 24 h; the TTL index removes the record then
 }
 
@@ -68,6 +69,8 @@ type Repo interface {
 	// Transition moves a job from one status to another; true only for the call that made the move.
 	// A non-zero expireAt is stored as the job's ExpireAt; zero leaves it unchanged.
 	Transition(ctx context.Context, eventID, jobID string, from, to Status, expireAt time.Time) (bool, error)
+	// ClaimNotify sets notifiedAt once; true only for the first caller. NotFound for an unknown job.
+	ClaimNotify(ctx context.Context, eventID, jobID string) (bool, error)
 }
 
 // Events is the slice of the events module zips needs.
@@ -165,6 +168,7 @@ func (s *Service) Get(ctx context.Context, tenantID, eventID, jobID string) (Job
 			return Job{}, err
 		}
 		job.URL, job.ExpiresAt = url, now.Add(linkTTL)
+		s.notifyOnce(ctx, job)
 	}
 	return job, nil
 }
