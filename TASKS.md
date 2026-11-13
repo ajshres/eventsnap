@@ -1,7 +1,7 @@
 # Tasks
 
 Rules: permanent IDs (`T-NNN`, never reused), one line per task:
-`T-NNN [area] (size › verifier) what · reqs · seams · blocked by`. Sizes and the TDD, verify and retry loop are in root `CLAUDE.md`. Tasks under "Later" are split and sized before work starts. A task moves to Done only after its tests, type check and build pass and its verifier says `pass`. Keep the last 20 Done; move older ones to `docs/archive/tasks/done-YYYY-MM.md`. Run logs: `docs/runs/T-NNN.md`. Next ID: **T-169**.
+`T-NNN [area] (size › verifier) what · reqs · seams · blocked by`. Sizes and the TDD, verify and retry loop are in root `CLAUDE.md`. Tasks under "Later" are split and sized before work starts. A task moves to Done only after its tests, type check and build pass and its verifier says `pass`. Keep the last 20 Done; move older ones to `docs/archive/tasks/done-YYYY-MM.md`. Run logs: `docs/runs/T-NNN.md`. Next ID: **T-172**.
 
 Areas: `[ds]` design system · `[client]` · `[guest]` · `[api]` · `[api-client]` · `[infra]` · `[docs]`
 Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
@@ -15,6 +15,10 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ## Todo
 
+### From the end-of-batch review (since cbdc8a7)
+- T-169 [api] (sonnet › sonnet) ZIP-ready email is never lost: if the ready `Transition` errors after writing, the email still goes out exactly once (e.g. a `notifiedAt` set with a conditional update, sent when the job is ready and not yet notified) · FR-C7, ADR 0017 · seams: `zips` Service test with a repo wrapper whose ready move writes then errors → one email; a second Build → still one
+- T-170 [api] (haiku › sonnet) Abandoned ZIP jobs still expire: a job gets `expireAt` = start + 15 min + 24 h when created, and ready/failed only push it later, so a pending job nobody polls is removed · ADR 0017 · seams: zips repo contract (new job has expireAt; ready moves it later, never earlier)
+- T-171 [api] (sonnet › sonnet) Tidy-ups from the review, no behaviour change: `zips/build.go` one fail path and one expiry value; `events` `edit` → `updateWithRetry`, and Delete's callback no longer writes inside it; `config.Config` holds a `notify.SMTPConfig`-shaped SMTP group instead of five fields; `accounts` exposes `OwnerEmail(ctx, tenantID)` and `app.go` uses it · seams: existing tests stay green
 
 ### Wave 0: foundations (no dependencies)
 
