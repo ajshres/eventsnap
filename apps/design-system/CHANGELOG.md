@@ -12,8 +12,12 @@ Changes to `@eventsnap/design-system`, following [Keep a Changelog](https://keep
 
 - CHANGELOG.md (T-013)
 
+- Layout tokens `--es-layout-max-width`, `--es-layout-gutter` and `--es-header-height` (T-005)
+
 ### Changed
 
 ### Breaking
+
+- `--es-size-header` removed; use `--es-header-height` (T-005)
 
 - Button, Input, Textarea, Label, Text, Heading, Eyebrow, Badge and Card no longer accept `className` or `style` (T-002). Heading gains `tone="onBrand"`; FormField drops `className` too.

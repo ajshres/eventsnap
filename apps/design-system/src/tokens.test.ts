@@ -119,3 +119,31 @@ describe("component tokens", () => {
     },
   );
 });
+
+describe("layout tokens", () => {
+  const base = readStyle("base-tokens.css");
+  const desktop = readFileSync(join(root, "templates", "DesktopLayout", "DesktopLayout.module.css"), "utf8");
+  const header = readFileSync(join(root, "organisms", "AppHeader", "AppHeader.module.css"), "utf8");
+
+  it.each([
+    ["--es-layout-max-width", "1100px"],
+    ["--es-layout-gutter", "40px"],
+    ["--es-header-height", "68px"],
+  ])("base-tokens.css defines %s as %s, today's raw value", (token, value) => {
+    expect(base).toMatch(new RegExp(`${token}:\\s*${value};`));
+  });
+
+  it("DesktopLayout reads the max width and gutter tokens, not raw values", () => {
+    expect(desktop).toContain("var(--es-layout-max-width)");
+    expect(desktop).toContain("var(--es-layout-gutter)");
+    expect(desktop).not.toContain("1100px");
+    expect(desktop).not.toContain("var(--es-space-10)");
+  });
+
+  it("AppHeader reads the header height and gutter tokens, not raw values", () => {
+    expect(header).toContain("var(--es-header-height)");
+    expect(header).toContain("var(--es-layout-gutter)");
+    expect(header).not.toContain("var(--es-size-header)");
+    expect(header).not.toContain("var(--es-space-10)");
+  });
+});

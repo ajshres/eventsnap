@@ -3,8 +3,8 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--es-space-4);
-  height: var(--es-size-header);
-  padding: 0 var(--es-space-10);
+  height: var(--es-header-height);
+  padding: 0 var(--es-layout-gutter);
   border-bottom: var(--es-border-width-thin) solid var(--es-color-border-subtle);
   background: var(--es-color-bg-surface);
 }
