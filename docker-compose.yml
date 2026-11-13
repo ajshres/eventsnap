@@ -86,8 +86,11 @@ services:
       S3_ACCESS_KEY: ${S3_ACCESS_KEY}
       S3_SECRET_KEY: ${S3_SECRET_KEY}
       MAX_UPLOAD_BYTES: ${MAX_UPLOAD_BYTES}
-      SMTP_ADDR: mailpit:1025
-      MAIL_FROM: no-reply@eventsnap.local
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-EventSnap <no-reply@eventsnap.local>}
     volumes:
       - ./services/api:/app
       - go-mod-cache:/go/pkg/mod
@@ -140,7 +143,11 @@ services:
       S3_ACCESS_KEY: ${S3_ACCESS_KEY}
       S3_SECRET_KEY: ${S3_SECRET_KEY}
       MAX_UPLOAD_BYTES: ${MAX_UPLOAD_BYTES}
-      SMTP_ADDR: mailpit:1025
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-EventSnap <no-reply@eventsnap.local>}
     ports:
       - "9000:8080" # POST /2015-03-31/functions/function/invocations
 

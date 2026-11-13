@@ -27,7 +27,7 @@ func healthz(t *testing.T, mongoURI string, ping func(context.Context) error) (i
 
 	upl := uploads.New(uploads.NewFakeStorage(), nil, nil, nil, nil, nil, nil, nil, nil)
 	h := httpapi.New(httpapi.Deps{
-		Config:    config.Config{AppEnv: "local", MongoURI: mongoURI, SMTPAddr: ln.Addr().String()},
+		Config:    config.Config{AppEnv: "local", MongoURI: mongoURI, SMTPHost: "127.0.0.1", SMTPPort: ln.Addr().(*net.TCPAddr).Port},
 		Uploads:   upl,
 		MongoPing: ping,
 	})

@@ -54,7 +54,7 @@ make reset     # stop and delete the database and uploaded files
 
 The Go API reloads when you save a `.go` file. The React apps reload through Vite. Edit files on your machine as usual.
 
-Run the Go API without Docker (needs Go 1.26 and the other services running): `cd services/api && S3_ENDPOINT_INTERNAL=http://localhost:3900 MONGO_URI="mongodb://localhost:27017/eventsnap?directConnection=true" SMTP_ADDR=localhost:1025 S3_ACCESS_KEY=... S3_SECRET_KEY=... go run ./cmd/server` (use the values in `.env`).
+Run the Go API without Docker (needs Go 1.26 and the other services running): `cd services/api && S3_ENDPOINT_INTERNAL=http://localhost:3900 MONGO_URI="mongodb://localhost:27017/eventsnap?directConnection=true" SMTP_HOST=localhost SMTP_PORT=1025 S3_ACCESS_KEY=... S3_SECRET_KEY=... go run ./cmd/server` (use the values in `.env`).
 
 **MongoDB is a single-node replica set** (`rs0`), so transactions work as on Atlas. Inside Docker the address is `mongodb://mongo:27017/eventsnap?replicaSet=rs0`; from your machine add `?directConnection=true`, because the set advertises the in-Docker name `mongo`.
 
@@ -103,3 +103,13 @@ The image is linux/arm64, as in production. On an Intel machine Docker runs it u
 - **Uploads fail in the browser with a CORS error:** the page origin must be listed in `infra/local/cors.json`; re-run `docker compose up s3-init`.
 - **pnpm install fails or is stale:** `docker compose down -v` removes the cached modules, then start again.
 - **Every guest shares one IP (PIN lockouts hit everyone):** `TRUST_PROXY` must be `true` when the API runs behind CloudFront or another proxy, otherwise all guests share the proxy's IP.
+
+## Sending real email
+
+By default the API sends mail to Mailpit (inbox at http://localhost:8025), and nothing leaves your machine. To send through Gmail instead:
+
+1. Turn on 2-step verification for the Google account, then create an app password at https://myaccount.google.com/apppasswords.
+2. In `.env`, uncomment and fill `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_USER`, `SMTP_PASSWORD` (the app password) and `SMTP_FROM`.
+3. Restart the API: `docker compose up -d api`.
+
+The API uses STARTTLS when the server offers it and logs in only when `SMTP_USER` is set. To go back to Mailpit, comment the lines out again.

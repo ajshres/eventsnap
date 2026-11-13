@@ -104,3 +104,56 @@ func TestLoadMongoURI(t *testing.T) {
 		})
 	}
 }
+
+func TestLoadSMTP(t *testing.T) {
+	t.Run("local defaults point at mailpit", func(t *testing.T) {
+		t.Setenv("APP_ENV", "local")
+		for _, k := range []string{"SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASSWORD", "SMTP_FROM"} {
+			t.Setenv(k, "")
+		}
+		cfg, err := config.Load()
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if cfg.SMTPHost != "mailpit" {
+			t.Errorf("SMTPHost = %q, want mailpit", cfg.SMTPHost)
+		}
+		if cfg.SMTPPort != 1025 {
+			t.Errorf("SMTPPort = %d, want 1025", cfg.SMTPPort)
+		}
+		if cfg.SMTPFrom != "EventSnap <no-reply@eventsnap.local>" {
+			t.Errorf("SMTPFrom = %q", cfg.SMTPFrom)
+		}
+		if cfg.SMTPUser != "" || cfg.SMTPPassword != "" {
+			t.Errorf("user/password = %q/%q, want empty", cfg.SMTPUser, cfg.SMTPPassword)
+		}
+	})
+
+	t.Run("reads every SMTP variable", func(t *testing.T) {
+		t.Setenv("APP_ENV", "prod")
+		t.Setenv("MONGO_URI", "mongodb://x/y")
+		t.Setenv("SMTP_HOST", "smtp.gmail.com")
+		t.Setenv("SMTP_PORT", "587")
+		t.Setenv("SMTP_USER", "me@gmail.com")
+		t.Setenv("SMTP_PASSWORD", "app-pass")
+		t.Setenv("SMTP_FROM", "EventSnap <me@gmail.com>")
+		cfg, err := config.Load()
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if cfg.SMTPHost != "smtp.gmail.com" || cfg.SMTPPort != 587 ||
+			cfg.SMTPUser != "me@gmail.com" || cfg.SMTPPassword != "app-pass" ||
+			cfg.SMTPFrom != "EventSnap <me@gmail.com>" {
+			t.Errorf("got %q %d %q %q %q", cfg.SMTPHost, cfg.SMTPPort, cfg.SMTPUser, cfg.SMTPPassword, cfg.SMTPFrom)
+		}
+	})
+}
+
+func TestLoadSMTPPortMustBeANumber(t *testing.T) {
+	t.Setenv("APP_ENV", "local")
+	t.Setenv("SMTP_PORT", "abc")
+	_, err := config.Load()
+	if err == nil || !strings.Contains(err.Error(), "SMTP_PORT") {
+		t.Fatalf("err = %v, want an error naming SMTP_PORT", err)
+	}
+}

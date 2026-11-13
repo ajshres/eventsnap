@@ -4,6 +4,7 @@ package config
 import (
 	"fmt"
 	"os"
+	"strconv"
 	"strings"
 
 	"eventsnap/api/internal/uploads"
@@ -11,13 +12,17 @@ import (
 
 // Config holds every setting read from the environment.
 type Config struct {
-	AppEnv      string
-	Port        string
-	MongoURI    string
-	SMTPAddr    string
-	PublicURL   string
-	AdminEmails []string
-	Uploads     uploads.Config
+	AppEnv       string
+	Port         string
+	MongoURI     string
+	SMTPHost     string
+	SMTPPort     int
+	SMTPUser     string
+	SMTPPassword string
+	SMTPFrom     string
+	PublicURL    string
+	AdminEmails  []string
+	Uploads      uploads.Config
 	// TrustProxy makes the API use the last non-empty X-Forwarded-For hop (the one the trusted proxy appends) as the client IP.
 	TrustProxy bool
 }
@@ -65,14 +70,22 @@ func Load() (Config, error) {
 	if mongoURI == "" && appEnv != "local" {
 		return Config{}, fmt.Errorf("MONGO_URI is required for APP_ENV=%s", appEnv)
 	}
+	smtpPort, err := strconv.Atoi(env("SMTP_PORT", "1025"))
+	if err != nil {
+		return Config{}, fmt.Errorf("SMTP_PORT must be a number: %w", err)
+	}
 	return Config{
-		AppEnv:      appEnv,
-		Port:        env("PORT", "8080"),
-		MongoURI:    mongoURI,
-		SMTPAddr:    env("SMTP_ADDR", "mailpit:1025"),
-		PublicURL:   publicURL(appEnv),
-		AdminEmails: adminEmails(appEnv),
-		TrustProxy:  env("TRUST_PROXY", "false") == "true",
+		AppEnv:       appEnv,
+		Port:         env("PORT", "8080"),
+		MongoURI:     mongoURI,
+		SMTPHost:     env("SMTP_HOST", "mailpit"),
+		SMTPPort:     smtpPort,
+		SMTPUser:     os.Getenv("SMTP_USER"),
+		SMTPPassword: os.Getenv("SMTP_PASSWORD"),
+		SMTPFrom:     env("SMTP_FROM", "EventSnap <no-reply@eventsnap.local>"),
+		PublicURL:    publicURL(appEnv),
+		AdminEmails:  adminEmails(appEnv),
+		TrustProxy:   env("TRUST_PROXY", "false") == "true",
 		Uploads: uploads.Config{
 			Bucket:           env("S3_BUCKET", "eventsnap-media"),
 			Region:           env("S3_REGION", "garage"),

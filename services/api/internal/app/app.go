@@ -17,6 +17,7 @@ import (
 	"eventsnap/api/internal/guests"
 	"eventsnap/api/internal/httpapi"
 	"eventsnap/api/internal/mongostore"
+	"eventsnap/api/internal/notify"
 	"eventsnap/api/internal/uploads"
 	"eventsnap/api/internal/zips"
 )
@@ -90,6 +91,8 @@ func Build(cfg config.Config) (http.Handler, error) {
 			return nil, err
 		}
 	}
+	// Ready for the callers that email hosts (T-167); nothing sends yet.
+	_ = notify.NewSMTP(notify.SMTPConfig{Host: cfg.SMTPHost, Port: cfg.SMTPPort, From: cfg.SMTPFrom, User: cfg.SMTPUser, Password: cfg.SMTPPassword})
 	var evs *events.Service
 	acc := accounts.New(r.accounts, lateCounter{&evs}, now)
 	evs = events.New(r.events, acc, now, nil)

@@ -8,6 +8,7 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -126,7 +127,7 @@ func (s *server) healthz(w http.ResponseWriter, r *http.Request) {
 			checks["mongo"] = "ok"
 		}
 	}
-	checks["smtp"] = tcpCheck(s.cfg.SMTPAddr)
+	checks["smtp"] = tcpCheck(net.JoinHostPort(s.cfg.SMTPHost, strconv.Itoa(s.cfg.SMTPPort)))
 
 	if err := s.uploads.Ping(ctx); err != nil {
 		checks["s3"] = "down: " + err.Error()
