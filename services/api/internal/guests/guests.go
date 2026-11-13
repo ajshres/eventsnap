@@ -52,6 +52,8 @@ type Entitlements interface {
 // apperr when no session exists.
 type Repo interface {
 	Get(ctx context.Context, eventID, deviceToken string) (Session, error)
+	// Put stores the session. Put never changes the photo or video counts of an
+	// existing session; only Reserve, Release and IncrementCounts do.
 	Put(ctx context.Context, s Session) error
 	IncrementCounts(ctx context.Context, eventID, deviceToken string, photos, videos int) error
 	// Reserve atomically adds one to the guest's photo (or video) count unless it

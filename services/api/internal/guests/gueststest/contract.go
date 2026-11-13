@@ -311,4 +311,104 @@ func RunRepoContract(t *testing.T, newRepo func(t *testing.T) guests.Repo) {
 			t.Errorf("reserved %d, want 20", ok)
 		}
 	})
+
+	t.Run("ReserveAttempt counts from 1 again once the window has passed", func(t *testing.T) {
+		_, a := attempts(t)
+		for i := 0; i < 3; i++ {
+			_, _ = a.ReserveAttempt(ctx, "k", base, window, 3)
+		}
+		n, err := a.ReserveAttempt(ctx, "k", base.Add(window+time.Minute), window, 3)
+		if err != nil || n != 1 {
+			t.Errorf("after window: used = %d, err = %v, want 1, nil", n, err)
+		}
+	})
+
+	t.Run("ReserveAttempt counts from 1 again once the lock has expired", func(t *testing.T) {
+		r, a := attempts(t)
+		for i := 0; i < 3; i++ {
+			_, _ = a.ReserveAttempt(ctx, "k", base, window, 3)
+		}
+		_ = r.LockUntil(ctx, "k", base.Add(time.Minute))
+		n, err := a.ReserveAttempt(ctx, "k", base.Add(window+2*time.Minute), window, 3)
+		if err != nil || n != 1 {
+			t.Errorf("after lock expiry: used = %d, err = %v, want 1, nil", n, err)
+		}
+	})
+
+	t.Run("a lock that outlives the window stays in force until it expires", func(t *testing.T) {
+		r, a := attempts(t)
+		_, _ = a.ReserveAttempt(ctx, "k", base, window, 5)
+		late := base.Add(14 * time.Minute)
+		for i := 0; i < 4; i++ {
+			_, _ = a.ReserveAttempt(ctx, "k", late, window, 5)
+		}
+		_ = r.LockUntil(ctx, "k", base.Add(29*time.Minute))
+		before, _, _ := r.Failures(ctx, "k")
+		if _, err := a.ReserveAttempt(ctx, "k", base.Add(16*time.Minute), window, 5); apperr.CodeOf(err) != apperr.PinLocked {
+			t.Errorf("at t0+16m err = %v, want PinLocked", err)
+		}
+		if after, _, _ := r.Failures(ctx, "k"); after > before {
+			t.Errorf("refused try was counted: %d -> %d", before, after)
+		}
+		n, err := a.ReserveAttempt(ctx, "k", base.Add(29*time.Minute+time.Second), window, 5)
+		if err != nil || n != 1 {
+			t.Errorf("after lock expiry: used = %d, err = %v, want 1, nil", n, err)
+		}
+	})
+
+	t.Run("the window slides: never more than limit tries inside any 15 minutes", func(t *testing.T) {
+		_, a := attempts(t)
+		_, _ = a.ReserveAttempt(ctx, "k", base, window, 5)
+		recent := base.Add(14*time.Minute + 59*time.Second)
+		for i := 0; i < 4; i++ {
+			if _, err := a.ReserveAttempt(ctx, "k", recent, window, 5); err != nil {
+				t.Fatalf("recent try %d: %v", i+1, err)
+			}
+		}
+		// The t0 try has aged out, so one more fits: 5 tries now sit in the last 15 minutes.
+		n, err := a.ReserveAttempt(ctx, "k", base.Add(15*time.Minute+time.Second), window, 5)
+		if err != nil || n != 5 {
+			t.Errorf("at t0+15m01s: used = %d, err = %v, want 5, nil", n, err)
+		}
+		if _, err := a.ReserveAttempt(ctx, "k", base.Add(15*time.Minute+2*time.Second), window, 5); apperr.CodeOf(err) != apperr.PinLocked {
+			t.Errorf("at t0+15m02s err = %v, want PinLocked (5 tries already in the last 15 minutes)", err)
+		}
+	})
+
+	t.Run("Put keeps the counts of an existing session", func(t *testing.T) {
+		r, rv := fresh(t)
+		s := sess("e1", "d1")
+		_ = r.Put(ctx, s)
+		if err := rv.Reserve(ctx, "e1", "d1", false, 10); err != nil {
+			t.Fatal(err)
+		}
+		s.PhotoCount = 0 // stale copy read before the reserve
+		s.DisplayName = "Asha"
+		if err := r.Put(ctx, s); err != nil {
+			t.Fatal(err)
+		}
+		got, _ := r.Get(ctx, "e1", "d1")
+		if got.PhotoCount != 1 || got.DisplayName != "Asha" {
+			t.Errorf("PhotoCount = %d, name = %q; want 1, Asha", got.PhotoCount, got.DisplayName)
+		}
+	})
+
+	t.Run("20 concurrent RefundAttempt calls on 5 tries stop at zero", func(t *testing.T) {
+		r, a := attempts(t)
+		for i := 0; i < 5; i++ {
+			_, _ = a.ReserveAttempt(ctx, "k", base, window, 10)
+		}
+		var wg sync.WaitGroup
+		for i := 0; i < 20; i++ {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				_ = a.RefundAttempt(ctx, "k")
+			}()
+		}
+		wg.Wait()
+		if n, _, _ := r.Failures(ctx, "k"); n != 0 {
+			t.Errorf("Failures = %d, want 0", n)
+		}
+	})
 }

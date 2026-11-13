@@ -8,7 +8,7 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ## In progress
 
-- T-148 [api] (sonnet › sonnet) `guests` Mongo adapter (sessions, PIN attempt reserve/refund as atomic updates) passing `gueststest` · SEC-3, ADR 0014 · seams: `gueststest` contract · blocked by T-146
+- T-150 [api] (sonnet › sonnet) `zips` Mongo adapter: at most one active job per event enforced by a partial unique index, conditional transitions, passing `zipstest` · ADR 0015 · seams: `zipstest` contract · blocked by T-146
 
 ## Blocked
 
@@ -22,7 +22,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 ### Wave 1: API modules
 - T-094 [api] Replaced by T-146 to T-151 (kept for history; do not start)
 - T-149 [api] (opus › opus) `uploads` Mongo adapter: claim lease, and MarkReady + counts + storage in one transaction (the T-116 invariant), passing `uploadstest` · BR-2, BR-4, BR-11, MT-6 · opus: concurrency and money-like counters · seams: `uploadstest` contract · blocked by T-146, T-147, T-148
-- T-150 [api] (sonnet › sonnet) `zips` Mongo adapter: at most one active job per event enforced by a partial unique index, conditional transitions, passing `zipstest` · ADR 0015 · seams: `zipstest` contract · blocked by T-146
 - T-047 [api] (sonnet › sonnet) Composition: `cmd/server` and `cmd/lambda` wire MongoDB, S3 and dev auth by `APP_ENV`; remove `/api/dev/*`; `scripts/smoke.mjs` runs the full flow (dev client creates an event, a guest uploads) · seams: `config.Load` test; smoke · blocked by T-146 to T-151, T-046
 
 ### Wave 1: API client
@@ -140,3 +139,4 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 - T-146 [api] (sonnet › sonnet) Mongo foundation `internal/mongostore` (connect, per-test database helper that skips without `MONGO_TEST_URI`) and the `accounts` Mongo adapter passing `accountstest` · TR-6, ADR 0013 · seams: `accountstest.RunRepoContract` · blocked by T-151 · mongostore.Connect (timeout, ping, no URI logging) + mongostoretest.DB (skips without MONGO_TEST_URI, per-test db); accounts.NewMongoRepo passes accountstest incl. concurrent Ensure; driver mongo-driver/v2 v2.10.0; verifier sonnet: pass
 - T-147 [api] (opus › opus) `events` Mongo adapter with indexes (unique slug, tenant) and atomic counters, passing `eventstest`; `InsertWithinLimit` and `AddStorageWithinCap` must hold under concurrency (transaction that writes a per-tenant guard document, so concurrent inserts conflict and retry) · opus: concurrency on the event limit and storage cap · TR-6, MT-2, ADR 0013 · seams: `eventstest` contract · blocked by T-146 · events.NewMongoRepo: limit safe via per-tenant guard $inc first in WithTransaction (write conflict + retry), cap via one conditional UpdateOne, unique index on slugs array (current + previous); parity with memory; verifier opus: pass (Update-resurrects-deleted gap → T-152)
 - T-152 [api] (sonnet › sonnet) `Repo.Update` (memory and Mongo) changes only an event that is not deleted, else NotFound, so a patch, close, reopen or new link racing a delete cannot bring the event back and push the tenant over its limit; `List` breaks `createdAt` ties by id in both repos · BR-1, ADR 0013 (from the T-147 verifier) · seams: `eventstest` contract · Repo.Update refuses deleted events (Mongo filter on ReplaceOne, memory under lock) so racing edits cannot resurrect a delete or beat the limit; List ties by id asc; verifier sonnet: pass
+- T-148 [api] (sonnet › opus) `guests` Mongo adapter (sessions, PIN attempt reserve/refund as atomic updates) passing `gueststest` · SEC-3, ADR 0014 · seams: `gueststest` contract · blocked by T-146 · guests.NewMongoRepo: atomic single-doc Reserve/ReserveAttempt (sliding window of try times, active lock never cleared, bounded array, dup-key retry); memory Put keeps counts (rejoin could lose a reservation); attempt 2; verifier opus: pass

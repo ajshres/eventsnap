@@ -39,7 +39,11 @@ func (m *memoryRepo) Get(_ context.Context, eventID, token string) (Session, err
 func (m *memoryRepo) Put(_ context.Context, s Session) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	m.sessions[sessionKey(s.EventID, s.DeviceToken)] = s
+	k := sessionKey(s.EventID, s.DeviceToken)
+	if old, ok := m.sessions[k]; ok {
+		s.PhotoCount, s.VideoCount = old.PhotoCount, old.VideoCount
+	}
+	m.sessions[k] = s
 	return nil
 }
 
