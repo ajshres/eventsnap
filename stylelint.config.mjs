@@ -3,7 +3,7 @@ const DS = "Apps may only write layout CSS. Visual styling comes from @eventsnap
 
 export const mediaRule = {
   "media-feature-name-value-allowed-list": [
-    { "/(width|height)$/": ["/^(?!.*px)/"] },
+    { "/(width|height)$/": ["/^(?!.*\\d)/"] },
     { message: "Use a named breakpoint such as @media (--es-narrow), not a raw px width or height (ADR 0005)." },
   ],
 };

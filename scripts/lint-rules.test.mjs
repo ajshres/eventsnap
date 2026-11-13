@@ -10,6 +10,11 @@ const require = createRequire(path.join(root, "package.json"));
 const stylelint = require("stylelint");
 const config = (await import(path.join(root, "stylelint.config.mjs"))).default;
 
+const dsConfig = (await import(path.join(root, "stylelint.ds.config.mjs"))).default;
+
+const lintDs = (code, file = "apps/design-system/src/x.module.css") =>
+  stylelint.lint({ code, codeFilename: path.join(root, file), config: dsConfig });
+
 const lint = (code, file = "apps/client/src/pages/Fixture.module.css") =>
   stylelint.lint({ code, codeFilename: path.join(root, file), config });
 
@@ -17,6 +22,27 @@ for (const file of ["apps/client/src/pages/Fixture.module.css", "apps/guest/src/
   test(`Stylelint refuses a raw width media query in ${file}`, async () => {
     const r = await lint("@media (max-width: 600px) { .a { display: none } }\n", file);
     assert.equal(r.errored, true);
+  });
+}
+
+for (const query of ["(min-width: 50em)", "(max-width: 40rem)", "(min-height: 30em)"]) {
+  test(`Stylelint refuses an em/rem size media query ${query}`, async () => {
+    const r = await lint(`@media ${query} { .a { display: none } }\n`);
+    assert.equal(r.errored, true);
+  });
+}
+
+for (const query of ["(max-width: 600px)", "(min-width: 50em)"]) {
+  test(`Design-system Stylelint refuses ${query}`, async () => {
+    const r = await lintDs(`@media ${query} { .a { display: none } }\n`);
+    assert.equal(r.errored, true);
+  });
+}
+
+for (const query of ["(--es-narrow)", "(prefers-reduced-motion: reduce)"]) {
+  test(`Design-system Stylelint accepts ${query}`, async () => {
+    const r = await lintDs(`@media ${query} { .a { display: none } }\n`);
+    assert.equal(r.errored, false, JSON.stringify(r.results[0].warnings));
   });
 }
 
