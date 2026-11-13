@@ -1164,6 +1164,15 @@ export interface operations {
                     "application/json": components["schemas"]["ZipJob"];
                 };
             };
+            /** @description The event has nothing to download. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
         };

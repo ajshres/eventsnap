@@ -8,7 +8,7 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ## In progress
 
-- T-144 [api] (haiku › sonnet) `Start` on an event with no ready or hidden uploads returns InvalidRequest ("nothing to download") instead of making an empty ZIP; poll rule numbers become named constants · ADR 0015, FR-C7 (from the T-141 review) · seams: `zips.Service`, route 400
+- T-145 [client] (sonnet › sonnet) Move the ZIP state from `EventGallery` into a `useZipDownload(eventId)` hook in `src/api/` (organisms compose only); a failed poll request retries instead of showing "failed"; a ready job without a link shows the failed notice · FR-C7 (from the T-141 review) · seams: page tests with a fake API · blocked by T-144
 
 ## Blocked
 
@@ -17,7 +17,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ## Todo
 
-- T-145 [client] (sonnet › sonnet) Move the ZIP state from `EventGallery` into a `useZipDownload(eventId)` hook in `src/api/` (organisms compose only); a failed poll request retries instead of showing "failed"; a ready job without a link shows the failed notice · FR-C7 (from the T-141 review) · seams: page tests with a fake API · blocked by T-144
 
 ### Wave 0: foundations (no dependencies)
 
@@ -133,3 +132,4 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 - T-140 [client] (haiku › sonnet) Hooks in `src/api/`: `useStartZip(eventId)` and `useZipJob(eventId, jobId)` polling with `refetchInterval` = the job's `pollAfterMs` until ready or failed · FR-C7, ADR 0015 · seams: hooks with a fake fetch and fake timers · blocked by T-139 · useStartZip + useZipJob (refetchInterval = pollAfterMs, stops on ready/failed, disabled without jobId); verifier sonnet: pass
 - T-141 [client] (sonnet › sonnet) Wire "Download all (ZIP)" in `EventGallery`: start, show "Preparing your ZIP" with file count while it builds, download the link when ready (`location.assign`), show an error with retry when failed; English text keys; a missing design-system part becomes a `[ds]` task · FR-C7, BR-12, C4 · seams: page tests with a fake API · blocked by T-138, T-140 · Download all (ZIP) wired: start, preparing with file count, location.assign once when ready, NoticePanel + Try again on failed job or failed start; old T-132 placeholder test replaced; verifier sonnet: pass
 - T-143 [api] (sonnet › sonnet) A ZIP job stuck in pending or running (worker lost, or the ready/failed update errored) stops blocking the event: a job older than 15 minutes that is not finished counts as failed in `Get` and lets `Start` create a new one; `Build` retries the final status update once · ADR 0015 (from the T-141 review) · seams: `zips.Service` with a fake clock · stale ZIP job (unfinished >= 15m) reads as failed in Get and lets Start make a new one (CAS, one new job under concurrency); late Build no-ops; ready transition retried once, errors joined; ADR 0015 line; verifier sonnet: pass
+- T-144 [api] (haiku › sonnet) `Start` on an event with no ready or hidden uploads returns InvalidRequest ("nothing to download") instead of making an empty ZIP; poll rule numbers become named constants · ADR 0015, FR-C7 (from the T-141 review) · seams: `zips.Service`, route 400 · Start with no ready/hidden uploads → 400 invalid_request 'nothing to download' (spec + route + client regenerated); poll rule constants named; verifier sonnet: pass

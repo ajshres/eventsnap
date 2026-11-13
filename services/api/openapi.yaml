@@ -592,6 +592,11 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ZipJob' }
+        '400':
+          description: The event has nothing to download.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '404': { $ref: '#/components/responses/NotFound' }
   /api/events/{eventId}/zip/{jobId}:

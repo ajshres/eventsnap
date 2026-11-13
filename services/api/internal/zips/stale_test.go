@@ -90,9 +90,12 @@ func (f *flakyReadyRepo) Transition(ctx context.Context, eventID, jobID string, 
 func TestBuildRetriesFinalReadyUpdateOnce(t *testing.T) {
 	ctx := context.Background()
 	repo := &flakyReadyRepo{Repo: zips.NewMemoryRepo()}
+	up, data := finished("up1", "image/jpeg", uploads.KindPhoto, time.Date(2026, 12, 9, 18, 5, 7, 0, time.UTC), "jpeg-bytes")
+	storage := uploads.NewFakeStorage()
+	storage.Put(up.Key, data, up.ContentType)
 	ev := fakeEvents{byID: map[string]events.Event{"e1": {ID: "e1", TenantID: "t1", Slug: "anita-ram-wedding"}}}
 	clock := time.Date(2026, 12, 10, 9, 0, 0, 0, time.UTC)
-	svc := zips.New(uploads.NewFakeStorage(), repo, ev, fakeUploads{}, &recordRunner{},
+	svc := zips.New(storage, repo, ev, fakeUploads{list: []uploads.Upload{up}}, &recordRunner{},
 		func() time.Time { return clock }, func() string { return "job1" })
 	started, err := svc.Start(ctx, "t1", "e1")
 	if err != nil {

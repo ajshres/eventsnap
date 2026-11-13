@@ -33,6 +33,12 @@ func TestStartZipReturnsPendingJobAndSecondStartReturnsSameJob(t *testing.T) {
 	release()
 }
 
+func TestStartZipOnEventWithNoUploadsIsInvalidRequest(t *testing.T) {
+	a := newAPI(t)
+	_, id := a.newEvent("")
+	a.wantError(a.do(owner, "POST", zipPath(id, ""), ""), 400, "invalid_request")
+}
+
 func TestPollingZipJobReachesReadyWithLink(t *testing.T) {
 	a := newAPI(t)
 	slug, id := a.newEvent("")

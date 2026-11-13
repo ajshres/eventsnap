@@ -2,6 +2,7 @@ package zips_test
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sync"
 	"testing"
@@ -175,6 +176,25 @@ func TestStartUnknownOrForeignEventIsNotFound(t *testing.T) {
 	}
 	if len(r.runner.runs()) != 0 {
 		t.Fatal("runner ran for a missing event")
+	}
+}
+
+func TestStartWithNoReadyOrHiddenUploadsIsInvalidRequestAndMakesNoJob(t *testing.T) {
+	ctx := context.Background()
+	r := newRig(t, nil)
+	_, err := r.svc.Start(ctx, "t1", "e1")
+	if apperr.CodeOf(err) != apperr.InvalidRequest {
+		t.Fatalf("err = %v, want InvalidRequest", err)
+	}
+	var ae *apperr.Error
+	if !errors.As(err, &ae) || ae.Message != "nothing to download" {
+		t.Fatalf("err = %v, want message %q", err, "nothing to download")
+	}
+	if got := r.runner.runs(); len(got) != 0 {
+		t.Fatalf("runner ran %v, want none", got)
+	}
+	if r.ids != 0 {
+		t.Fatalf("a job id was issued (%d), want no job created", r.ids)
 	}
 }
 

@@ -5,6 +5,7 @@ import (
 	"context"
 	"time"
 
+	"eventsnap/api/internal/apperr"
 	"eventsnap/api/internal/events"
 	"eventsnap/api/internal/uploads"
 )
@@ -104,6 +105,9 @@ func (s *Service) Start(ctx context.Context, tenantID, eventID string) (Job, err
 	if err != nil {
 		return Job{}, err
 	}
+	if len(list) == 0 {
+		return Job{}, apperr.New(apperr.InvalidRequest, "nothing to download")
+	}
 	if active, ok, err := s.repo.ActiveFor(ctx, eventID); err != nil {
 		return Job{}, err
 	} else if ok && s.isStale(active) {
@@ -159,17 +163,29 @@ func Key(tenantID, eventID, jobID string) string {
 	return "tenants/" + tenantID + "/events/" + eventID + "/zips/" + jobID + ".zip"
 }
 
-// pollAfterMs: heavy jobs (over 500 MB or 500 files) are polled every 5 s for
-// their first minute, then 15 s; light ones every 1 s for 10 s, then 3 s.
+// Poll rule constants (ADR 0015). Heavy jobs are those over heavyBytes or heavyFiles.
+const (
+	heavyBytes     = 500_000_000
+	heavyFiles     = 500
+	heavyWindow    = 60 * time.Second
+	heavyPollEarly = 5000
+	heavyPollLate  = 15000
+	lightWindow    = 10 * time.Second
+	lightPollEarly = 1000
+	lightPollLate  = 3000
+)
+
+// pollAfterMs: heavy jobs (over heavyBytes or heavyFiles) are polled every heavyPollEarly ms for
+// their first heavyWindow, then heavyPollLate; light ones every lightPollEarly ms for lightWindow, then lightPollLate.
 func pollAfterMs(j Job, age time.Duration) int {
-	if j.TotalBytes > 500*1000*1000 || j.FileCount > 500 {
-		if age < 60*time.Second {
-			return 5000
+	if j.TotalBytes > heavyBytes || j.FileCount > heavyFiles {
+		if age < heavyWindow {
+			return heavyPollEarly
 		}
-		return 15000
+		return heavyPollLate
 	}
-	if age < 10*time.Second {
-		return 1000
+	if age < lightWindow {
+		return lightPollEarly
 	}
-	return 3000
+	return lightPollLate
 }

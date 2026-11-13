@@ -26,6 +26,15 @@ func TestZipStartReturnsAcceptedZipJob(t *testing.T) {
 	requireResponse(t, op, 404)
 }
 
+func TestZipStartDeclaresBadRequestForAnEventWithNothingToDownload(t *testing.T) {
+	doc := loadSpec(t)
+	op := operation(t, doc, "POST", zipStart)
+	bad := requireResponse(t, op, 400).Content.Get("application/json")
+	if bad == nil || bad.Schema == nil || bad.Schema.Ref != "#/components/schemas/Error" {
+		t.Error("400 should return the shared Error schema")
+	}
+}
+
 func TestZipPollReturnsZipJobForAJobId(t *testing.T) {
 	doc := loadSpec(t)
 	op := operation(t, doc, "GET", zipPoll)
