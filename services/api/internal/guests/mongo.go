@@ -42,7 +42,18 @@ type mongoRepo struct {
 // NewMongoRepo returns a Repo backed by the guest_sessions and pin_attempts
 // collections of db. Every limit check is one atomic document operation.
 func NewMongoRepo(db *mongo.Database) (Repo, error) {
-	return &mongoRepo{sessions: db.Collection("guest_sessions"), attempts: db.Collection("pin_attempts")}, nil
+	m := &mongoRepo{sessions: db.Collection("guest_sessions"), attempts: db.Collection("pin_attempts")}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	// TTL index: expiresAt is past the window and any lock, so old counters are removed.
+	_, err := m.attempts.Indexes().CreateOne(ctx, mongo.IndexModel{
+		Keys:    bson.D{{Key: "expiresAt", Value: 1}},
+		Options: options.Index().SetExpireAfterSeconds(0),
+	})
+	if err != nil {
+		return nil, err
+	}
+	return m, nil
 }
 
 func sid(eventID, token string) sessionID { return sessionID{EventID: eventID, DeviceToken: token} }
@@ -211,6 +222,8 @@ func (m *mongoRepo) ReserveAttempt(ctx context.Context, key string, now time.Tim
 			"$tries",
 			bson.M{"$slice": bson.A{bson.M{"$concatArrays": bson.A{"$tries", bson.A{now}}}, -limit}},
 		}}}}},
+		// expiresAt keeps the later of its old value and now + window; a refund leaves it alone.
+		{{Key: "$set", Value: bson.M{"expiresAt": bson.M{"$max": bson.A{"$expiresAt", now.Add(window)}}}}},
 	}
 	d, err := m.upsertAttempt(ctx, key, pipeline)
 	if err != nil {
@@ -234,15 +247,20 @@ func (m *mongoRepo) RecordFailure(ctx context.Context, key string, now time.Time
 	pipeline := mongo.Pipeline{
 		slideWindow(now, window),
 		{{Key: "$set", Value: bson.M{"tries": bson.M{"$concatArrays": bson.A{"$tries", bson.A{now}}}}}},
+		// expiresAt keeps the later of its old value and try + window.
+		{{Key: "$set", Value: bson.M{"expiresAt": bson.M{"$max": bson.A{"$expiresAt", now.Add(window)}}}}},
 	}
 	d, err := m.upsertAttempt(ctx, key, pipeline)
 	return len(d.Tries), err
 }
 
 func (m *mongoRepo) LockUntil(ctx context.Context, key string, until time.Time) error {
+	until = until.UTC()
 	return retryDup(func() error {
+		// $max keeps the later of expiresAt and the lock end, in the same update.
 		_, err := m.attempts.UpdateOne(ctx, bson.M{"_id": key},
-			bson.M{"$set": bson.M{"lockedUntil": until.UTC()}}, options.UpdateOne().SetUpsert(true))
+			bson.M{"$set": bson.M{"lockedUntil": until}, "$max": bson.M{"expiresAt": until}},
+			options.UpdateOne().SetUpsert(true))
 		return err
 	})
 }
