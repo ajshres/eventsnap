@@ -181,6 +181,67 @@ func RunRepoContract(t *testing.T, newRepo func(t *testing.T) events.Repo) {
 		}
 	})
 
+	deleteEvent := func(t *testing.T, r events.Repo, id, tenant, slug string) {
+		t.Helper()
+		gone := ev(id, tenant, slug)
+		gone.Status = events.StatusDeleted
+		if err := r.Update(ctx, gone); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	t.Run("Update on a deleted event is NotFound and the event stays deleted", func(t *testing.T) {
+		r, l := fresh(t)
+		_ = l.InsertWithinLimit(ctx, ev("e1", "t1", "a"), 0)
+		deleteEvent(t, r, "e1", "t1", "a")
+		before, _ := r.CountActive(ctx, "t1")
+		revive := ev("e1", "t1", "a")
+		revive.Name = "revived"
+		if err := r.Update(ctx, revive); apperr.CodeOf(err) != apperr.NotFound {
+			t.Errorf("Update deleted err = %v, want NotFound", err)
+		}
+		if _, err := r.Get(ctx, "t1", "e1"); apperr.CodeOf(err) != apperr.NotFound {
+			t.Errorf("Get after Update err = %v, want NotFound", err)
+		}
+		if n, _ := r.CountActive(ctx, "t1"); n != before {
+			t.Errorf("CountActive = %d, want %d", n, before)
+		}
+	})
+
+	t.Run("a stale Update after a delete is NotFound and the limit still holds", func(t *testing.T) {
+		r, l := fresh(t)
+		_ = l.InsertWithinLimit(ctx, ev("e1", "t1", "a"), 1)
+		stale, err := r.Get(ctx, "t1", "e1")
+		if err != nil {
+			t.Fatal(err)
+		}
+		deleteEvent(t, r, "e1", "t1", "a")
+		stale.ManuallyClosed = true
+		if err := r.Update(ctx, stale); apperr.CodeOf(err) != apperr.NotFound {
+			t.Errorf("stale Update err = %v, want NotFound", err)
+		}
+		if err := l.InsertWithinLimit(ctx, ev("e2", "t1", "b"), 1); err != nil {
+			t.Errorf("insert up to the limit: %v", err)
+		}
+		if err := l.InsertWithinLimit(ctx, ev("e3", "t1", "c"), 1); apperr.CodeOf(err) != apperr.EventLimitReached {
+			t.Errorf("insert past the limit err = %v, want EventLimitReached", err)
+		}
+		if n, _ := r.CountActive(ctx, "t1"); n != 1 {
+			t.Errorf("CountActive = %d, want 1", n)
+		}
+	})
+
+	t.Run("List breaks createdAt ties by id ascending", func(t *testing.T) {
+		r, l := fresh(t)
+		for _, id := range []string{"b", "c", "a"} {
+			_ = l.InsertWithinLimit(ctx, ev(id, "t1", "s"+id), 0)
+		}
+		got, err := r.List(ctx, "t1")
+		if err != nil || len(got) != 3 || got[0].ID != "a" || got[1].ID != "b" || got[2].ID != "c" {
+			t.Errorf("List = %+v, %v; want ids a, b, c", got, err)
+		}
+	})
+
 	t.Run("BySlug finds the current slug and reports a previous slug as replaced", func(t *testing.T) {
 		r, l := fresh(t)
 		_ = l.InsertWithinLimit(ctx, ev("e1", "t1", "old"), 0)

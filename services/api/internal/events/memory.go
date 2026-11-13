@@ -71,7 +71,12 @@ func (r *memoryRepo) List(_ context.Context, tenantID string) ([]Event, error) {
 			out = append(out, clone(x))
 		}
 	}
-	sort.SliceStable(out, func(i, j int) bool { return out[i].CreatedAt.After(out[j].CreatedAt) })
+	sort.SliceStable(out, func(i, j int) bool {
+		if !out[i].CreatedAt.Equal(out[j].CreatedAt) {
+			return out[i].CreatedAt.After(out[j].CreatedAt)
+		}
+		return out[i].ID < out[j].ID
+	})
 	return out, nil
 }
 
@@ -79,7 +84,7 @@ func (r *memoryRepo) Update(_ context.Context, e Event) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	for i, x := range r.events {
-		if x.ID == e.ID && x.TenantID == e.TenantID {
+		if x.ID == e.ID && x.TenantID == e.TenantID && x.Status != StatusDeleted {
 			r.events[i] = clone(e)
 			return nil
 		}

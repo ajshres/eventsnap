@@ -158,7 +158,7 @@ func (m *mongoRepo) findOne(ctx context.Context, f bson.M) (Event, error) {
 }
 
 func (m *mongoRepo) List(ctx context.Context, tenantID string) ([]Event, error) {
-	cur, err := m.events.Find(ctx, activeFilter(tenantID), options.Find().SetSort(bson.D{{Key: "createdAt", Value: -1}}))
+	cur, err := m.events.Find(ctx, activeFilter(tenantID), options.Find().SetSort(bson.D{{Key: "createdAt", Value: -1}, {Key: "_id", Value: 1}}))
 	if err != nil {
 		return nil, err
 	}
@@ -174,7 +174,7 @@ func (m *mongoRepo) List(ctx context.Context, tenantID string) ([]Event, error) 
 }
 
 func (m *mongoRepo) Update(ctx context.Context, e Event) error {
-	res, err := m.events.ReplaceOne(ctx, bson.M{"_id": e.ID, "tenantId": e.TenantID}, toEventDoc(e))
+	res, err := m.events.ReplaceOne(ctx, bson.M{"_id": e.ID, "tenantId": e.TenantID, "status": bson.M{"$ne": string(StatusDeleted)}}, toEventDoc(e))
 	if err != nil {
 		return slugErr(err)
 	}
