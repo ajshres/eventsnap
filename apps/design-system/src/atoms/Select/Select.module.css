@@ -8,15 +8,15 @@
   width: 100%;
   height: var(--es-size-control-md);
   padding: 0 var(--es-space-3);
-  border: var(--es-border-width-thin) solid var(--es-color-border-default);
-  border-radius: var(--es-radius-2);
-  background: var(--es-color-bg-surface);
-  color: var(--es-color-text-primary);
+  border: var(--es-border-width-thin) solid var(--es-input-border);
+  border-radius: var(--es-input-radius-compact);
+  background: var(--es-input-bg);
+  color: var(--es-input-text);
   font-size: var(--es-type-control-size);
 }
 .select:disabled {
-  background: var(--es-color-bg-canvas);
+  background: var(--es-input-bg-disabled);
 }
 .invalid {
-  border-color: var(--es-color-border-danger);
+  border-color: var(--es-input-border-invalid);
 }

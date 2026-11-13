@@ -1,0 +1,28 @@
+/* Component tokens (ADR 0004): each defaults to a semantic or radius token. Components read only these. */
+:root {
+  --es-button-primary-bg: var(--es-color-bg-brand);
+  --es-button-primary-bg-hover: var(--es-color-bg-brand-hover);
+  --es-button-primary-text: var(--es-color-text-on-brand);
+  --es-button-secondary-bg: var(--es-color-bg-surface);
+  --es-button-secondary-border: var(--es-color-border-default);
+  --es-button-secondary-border-hover: var(--es-color-border-strong);
+  --es-button-secondary-text: var(--es-color-text-primary);
+  --es-button-outline-bg: var(--es-color-bg-surface);
+  --es-button-outline-bg-hover: var(--es-color-bg-brand-subtle);
+  --es-button-outline-border: var(--es-color-border-brand);
+  --es-button-outline-text: var(--es-color-text-brand-strong);
+  --es-button-danger-bg: var(--es-color-bg-danger);
+  --es-button-danger-text: var(--es-color-text-on-brand);
+  --es-button-radius: var(--es-radius-3);
+  --es-button-radius-touch: var(--es-radius-4);
+  --es-input-bg: var(--es-color-bg-surface);
+  --es-input-bg-disabled: var(--es-color-bg-canvas);
+  --es-input-text: var(--es-color-text-primary);
+  --es-input-placeholder: var(--es-color-text-muted);
+  --es-input-border: var(--es-color-border-default);
+  --es-input-border-focus: var(--es-color-border-brand);
+  --es-input-border-invalid: var(--es-color-border-danger);
+  --es-input-radius: var(--es-radius-3);
+  --es-input-radius-touch: var(--es-radius-4);
+  --es-input-radius-compact: var(--es-radius-2);
+}

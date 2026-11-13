@@ -8,20 +8,20 @@
   width: 100%;
   min-height: calc(var(--es-size-control-md) * 2);
   padding: var(--es-space-2-5) var(--es-space-3);
-  border: var(--es-border-width-thin) solid var(--es-color-border-default);
-  border-radius: var(--es-radius-3);
-  background: var(--es-color-bg-surface);
-  color: var(--es-color-text-primary);
+  border: var(--es-border-width-thin) solid var(--es-input-border);
+  border-radius: var(--es-input-radius);
+  background: var(--es-input-bg);
+  color: var(--es-input-text);
   font-family: inherit;
   font-size: var(--es-type-control-size);
   line-height: var(--es-type-body-line-height);
   resize: none;
 }
 .textarea::placeholder {
-  color: var(--es-color-text-muted);
+  color: var(--es-input-placeholder);
 }
 .invalid {
-  border-color: var(--es-color-border-danger);
+  border-color: var(--es-input-border-invalid);
 }
 .footer {
   display: flex;

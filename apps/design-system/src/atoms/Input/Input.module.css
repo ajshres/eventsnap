@@ -1,16 +1,16 @@
 .input {
   width: 100%;
   padding: 0 var(--es-space-4);
-  border: var(--es-border-width-thin) solid var(--es-color-border-default);
-  border-radius: var(--es-radius-3);
-  background: var(--es-color-bg-surface);
-  color: var(--es-color-text-primary);
+  border: var(--es-border-width-thin) solid var(--es-input-border);
+  border-radius: var(--es-input-radius);
+  background: var(--es-input-bg);
+  color: var(--es-input-text);
 }
 .input::placeholder {
-  color: var(--es-color-text-muted);
+  color: var(--es-input-placeholder);
 }
 .input:disabled {
-  background: var(--es-color-bg-canvas);
+  background: var(--es-input-bg-disabled);
 }
 .md {
   height: var(--es-size-control-md);
@@ -19,9 +19,9 @@
 .touch {
   height: var(--es-size-control-touch);
   border-width: var(--es-border-width-thick);
-  border-radius: var(--es-radius-4);
+  border-radius: var(--es-input-radius-touch);
   font-size: var(--es-type-control-touch-size);
 }
 .invalid {
-  border-color: var(--es-color-border-danger);
+  border-color: var(--es-input-border-invalid);
 }

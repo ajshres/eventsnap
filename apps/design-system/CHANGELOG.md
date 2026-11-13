@@ -8,6 +8,8 @@ Changes to `@eventsnap/design-system`, following [Keep a Changelog](https://keep
 
 - Heading `tone` prop ("default" | "onBrand") (T-002)
 
+- Component tokens `--es-button-*` and `--es-input-*` (T-004)
+
 - CHANGELOG.md (T-013)
 
 ### Changed

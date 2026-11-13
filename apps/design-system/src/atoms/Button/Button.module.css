@@ -4,7 +4,7 @@
   justify-content: center;
   gap: var(--es-space-2);
   border: var(--es-border-width-thin) solid transparent;
-  border-radius: var(--es-radius-3);
+  border-radius: var(--es-button-radius);
   font-weight: var(--es-font-weight-semibold);
   cursor: pointer;
   white-space: nowrap;
@@ -20,32 +20,32 @@
 }
 
 .primary {
-  background: var(--es-color-bg-brand);
-  color: var(--es-color-text-on-brand);
+  background: var(--es-button-primary-bg);
+  color: var(--es-button-primary-text);
 }
 .primary:not(:disabled):hover {
-  background: var(--es-color-bg-brand-hover);
+  background: var(--es-button-primary-bg-hover);
 }
 .secondary {
-  background: var(--es-color-bg-surface);
-  border-color: var(--es-color-border-default);
-  color: var(--es-color-text-primary);
+  background: var(--es-button-secondary-bg);
+  border-color: var(--es-button-secondary-border);
+  color: var(--es-button-secondary-text);
   font-weight: var(--es-font-weight-medium);
 }
 .secondary:not(:disabled):hover {
-  border-color: var(--es-color-border-strong);
+  border-color: var(--es-button-secondary-border-hover);
 }
 .outline {
-  background: var(--es-color-bg-surface);
-  border-color: var(--es-color-border-brand);
-  color: var(--es-color-text-brand-strong);
+  background: var(--es-button-outline-bg);
+  border-color: var(--es-button-outline-border);
+  color: var(--es-button-outline-text);
 }
 .outline:not(:disabled):hover {
-  background: var(--es-color-bg-brand-subtle);
+  background: var(--es-button-outline-bg-hover);
 }
 .danger {
-  background: var(--es-color-bg-danger);
-  color: var(--es-color-text-on-brand);
+  background: var(--es-button-danger-bg);
+  color: var(--es-button-danger-text);
 }
 .danger:not(:disabled):hover {
   opacity: 0.9;
@@ -64,7 +64,7 @@
 .touch {
   height: var(--es-size-control-touch);
   padding: 0 var(--es-space-6);
-  border-radius: var(--es-radius-4);
+  border-radius: var(--es-button-radius-touch);
   font-size: var(--es-type-control-touch-size);
 }
 .block {
