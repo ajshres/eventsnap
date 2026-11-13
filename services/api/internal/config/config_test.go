@@ -157,3 +157,23 @@ func TestLoadSMTPPortMustBeANumber(t *testing.T) {
 		t.Fatalf("err = %v, want an error naming SMTP_PORT", err)
 	}
 }
+
+func TestLoadClientURL(t *testing.T) {
+	t.Setenv("APP_ENV", "local")
+	cases := map[string]struct{ set, want string }{
+		"default":        {"", "http://localhost:5173"},
+		"trailing slash": {"https://app.eventsnap.test/", "https://app.eventsnap.test"},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			t.Setenv("CLIENT_URL", c.set)
+			cfg, err := config.Load()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if cfg.ClientURL != c.want {
+				t.Fatalf("ClientURL = %q, want %q", cfg.ClientURL, c.want)
+			}
+		})
+	}
+}

@@ -28,13 +28,16 @@ func (s *Service) Build(ctx context.Context, jobID string) error {
 		_, ferr := s.repo.Transition(context.WithoutCancel(ctx), job.EventID, jobID, StatusRunning, StatusFailed, s.now().Add(jobTTL))
 		return errors.Join(err, ferr)
 	}
-	_, err = s.repo.Transition(ctx, job.EventID, jobID, StatusRunning, StatusReady, s.now().Add(jobTTL))
+	ready, err := s.repo.Transition(ctx, job.EventID, jobID, StatusRunning, StatusReady, s.now().Add(jobTTL))
 	if err != nil {
-		_, err = s.repo.Transition(ctx, job.EventID, jobID, StatusRunning, StatusReady, s.now().Add(jobTTL))
+		ready, err = s.repo.Transition(ctx, job.EventID, jobID, StatusRunning, StatusReady, s.now().Add(jobTTL))
 	}
 	if err != nil {
 		_, ferr := s.repo.Transition(context.WithoutCancel(ctx), job.EventID, jobID, StatusRunning, StatusFailed, s.now().Add(jobTTL))
 		return errors.Join(err, ferr)
+	}
+	if ready {
+		s.notifyReady(ctx, job)
 	}
 	return nil
 }

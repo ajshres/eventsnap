@@ -91,6 +91,7 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_FROM: ${SMTP_FROM:-EventSnap <no-reply@eventsnap.local>}
+      CLIENT_URL: ${CLIENT_URL:-http://localhost:5173}
     volumes:
       - ./services/api:/app
       - go-mod-cache:/go/pkg/mod

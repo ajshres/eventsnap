@@ -94,11 +94,16 @@ type Service struct {
 	runner  Runner
 	now     func() time.Time
 	newID   func() string
+	notify  *notifier
 }
 
 // New builds a Service.
-func New(storage uploads.Storage, repo Repo, ev Events, up Uploads, runner Runner, now func() time.Time, newID func() string) *Service {
-	return &Service{storage: storage, repo: repo, events: ev, uploads: up, runner: runner, now: now, newID: newID}
+func New(storage uploads.Storage, repo Repo, ev Events, up Uploads, runner Runner, now func() time.Time, newID func() string, opts ...Option) *Service {
+	s := &Service{storage: storage, repo: repo, events: ev, uploads: up, runner: runner, now: now, newID: newID}
+	for _, o := range opts {
+		o(s)
+	}
+	return s
 }
 
 // Start returns the event's active job, or creates one and runs it.

@@ -21,6 +21,7 @@ type Config struct {
 	SMTPPassword string
 	SMTPFrom     string
 	PublicURL    string
+	ClientURL    string // host app base URL, for links in emails
 	AdminEmails  []string
 	Uploads      uploads.Config
 	// TrustProxy makes the API use the last non-empty X-Forwarded-For hop (the one the trusted proxy appends) as the client IP.
@@ -84,6 +85,7 @@ func Load() (Config, error) {
 		SMTPPassword: os.Getenv("SMTP_PASSWORD"),
 		SMTPFrom:     env("SMTP_FROM", "EventSnap <no-reply@eventsnap.local>"),
 		PublicURL:    publicURL(appEnv),
+		ClientURL:    strings.TrimRight(env("CLIENT_URL", "http://localhost:5173"), "/"),
 		AdminEmails:  adminEmails(appEnv),
 		TrustProxy:   env("TRUST_PROXY", "false") == "true",
 		Uploads: uploads.Config{

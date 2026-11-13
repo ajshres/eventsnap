@@ -46,7 +46,7 @@ services/api/
     events/    events: create, edit, close, new link, public lookup; edits are versioned (stale write is ErrConflict, Service retries once, then 409 edit_conflict; ADR 0013)
     guests/    guest sessions, PIN check and lockout (IP counter keyed by IPv4 or IPv6 /64), allowance
     uploads/   Begin and Complete behind a Storage port (S3 / fake); Complete claims the upload (2-min lease), reserves the guest slot and event bytes atomically, then marks it ready; host gallery (tenant-scoped): List (cursor paged, newest first), SetHidden (hidden is finished, frees nothing), Delete (gives event bytes back, never the guest slot), DownloadURL; 15-min signed GET URLs
-    zips/      ZIP of an event as a background job (ADR 0017): Start, Get with poll hint and 15-min link, Build streams ready and hidden uploads
+    zips/      ZIP of an event as a background job (ADR 0017): Start, Get with poll hint and 15-min link, Build streams ready and hidden uploads; when a job is ready it emails the tenant owner a link to the event page (`CLIENT_URL/events/{id}`, never a download link)
     notify/    Mailer port over SMTP: Mailpit locally, Gmail for trials, SES SMTP in prod (ADR 0016, T-168)
 ```
 

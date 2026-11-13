@@ -108,7 +108,7 @@ The image is linux/arm64, as in production. On an Intel machine Docker runs it u
 
 ## Sending real email
 
-By default the API sends mail to Mailpit (inbox at http://localhost:8025), and nothing leaves your machine. To send through Gmail instead:
+By default the API sends mail to Mailpit (inbox at http://localhost:8025), and nothing leaves your machine. For example, "Your ZIP is ready" goes to the event owner (`client@eventsnap.local` for the `dev-client` token) and links to the event page at `CLIENT_URL`. To send through Gmail instead:
 
 1. Turn on 2-step verification for the Google account, then create an app password at https://myaccount.google.com/apppasswords.
 2. In `.env`, uncomment and fill `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_USER`, `SMTP_PASSWORD` (the app password) and `SMTP_FROM`.
