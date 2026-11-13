@@ -25,7 +25,16 @@
   --es-ink-700: #3a4150;
   --es-ink-900: #1e2430;
 
+  /* Night: the dark venue wall (live-display mockup). 900, mint-200 and mint-400 are mockup values; 800-600 are steps between. */
+  --es-night-900: #0b1b18;
+  --es-night-800: #132a26;
+  --es-night-700: #1d3b35;
+  --es-night-600: #2c524a;
+  --es-mint-200: #bfd9d3;
+  --es-mint-400: #7fa8a0;
+
   --es-rust-50: #fdf1e8;
+  --es-rust-200: #f5b895;
   --es-rust-700: #9a3412;
 
   /* Accents used for placeholders and event themes */

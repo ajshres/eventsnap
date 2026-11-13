@@ -16,6 +16,8 @@ Changes to `@eventsnap/design-system`, following [Keep a Changelog](https://keep
 
 - Named breakpoints `--es-narrow` and `--es-phone-small` as `@custom-media`, exported as `breakpoints.css`; built CSS has real widths (T-006)
 
+- Named theme `[data-theme="venue"]` (dark wall for G9) redefining every semantic colour token, base tokens `--es-night-*`, `--es-mint-*`, `--es-rust-200`, and a Storybook `theme` toolbar switcher (light | venue) (T-007)
+
 ### Changed
 
 ### Breaking

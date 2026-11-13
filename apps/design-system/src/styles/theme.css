@@ -50,3 +50,47 @@
   --es-font-display: var(--es-font-family-serif);
   --es-font-code: var(--es-font-family-mono);
 }
+
+/* Venue: the dark wall shown on the venue screen (G9). Redefines every colour token above. */
+[data-theme="venue"] {
+  /* Backgrounds */
+  --es-color-bg-canvas: var(--es-night-900);
+  --es-color-bg-surface: var(--es-night-800);
+  --es-color-bg-subtle: var(--es-night-700);
+  --es-color-bg-brand: var(--es-teal-600);
+  --es-color-bg-brand-hover: var(--es-teal-800);
+  --es-color-bg-brand-subtle: var(--es-teal-800);
+  --es-color-bg-danger: var(--es-rust-700);
+  --es-color-bg-danger-subtle: color-mix(in srgb, var(--es-rust-700) 30%, transparent);
+  --es-color-bg-warning-subtle: color-mix(in srgb, var(--es-gold-500) 20%, transparent);
+  --es-color-bg-neutral-subtle: var(--es-night-600);
+  --es-color-bg-overlay: color-mix(in srgb, var(--es-black) 60%, transparent);
+  --es-color-bg-scrim: color-mix(in srgb, var(--es-black) 45%, transparent);
+
+  /* Text */
+  --es-color-text-primary: var(--es-white);
+  --es-color-text-body: var(--es-mint-200);
+  --es-color-text-muted: var(--es-mint-400);
+  --es-color-text-brand: var(--es-mint-200);
+  --es-color-text-brand-strong: var(--es-white);
+  --es-color-text-danger: var(--es-rust-200);
+  --es-color-text-success: var(--es-mint-200);
+  --es-color-text-on-brand: var(--es-white);
+
+  /* Borders */
+  --es-color-border-subtle: var(--es-night-700);
+  --es-color-border-default: var(--es-night-600);
+  --es-color-border-strong: var(--es-mint-400);
+  --es-color-border-brand: var(--es-mint-400);
+  --es-color-border-danger: var(--es-rust-200);
+
+  /* Feedback and focus */
+  --es-color-track: var(--es-night-700);
+  --es-color-fill: var(--es-mint-200);
+  --es-color-focus-ring: var(--es-gold-500);
+
+  /* Placeholder tints */
+  --es-color-tint-1: var(--es-night-700);
+  --es-color-tint-2: var(--es-night-600);
+  --es-color-tint-3: var(--es-indigo-600);
+}

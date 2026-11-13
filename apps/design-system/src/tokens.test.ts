@@ -147,3 +147,79 @@ describe("layout tokens", () => {
     expect(header).not.toContain("var(--es-space-10)");
   });
 });
+
+// T-007: named themes (ADR 0004). The venue theme is the dark wall of G9 (live-display mockup).
+describe("venue theme", () => {
+  const theme = readStyle("theme.css");
+  const base = readStyle("base-tokens.css");
+
+  const ruleBody = (selector: string): string => {
+    const start = theme.indexOf(selector);
+    if (start < 0) return "";
+    const open = theme.indexOf("{", start);
+    const close = theme.indexOf("}", open);
+    return theme.slice(open + 1, close);
+  };
+  const colourTokens = (body: string): Record<string, string> =>
+    Object.fromEntries([...body.matchAll(/(--es-color-[\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
+
+  const light = colourTokens(ruleBody('[data-theme="light"]'));
+  const venue = colourTokens(ruleBody('[data-theme="venue"]'));
+
+  // Resolve var(--es-x) through base-tokens.css to a #rrggbb hex.
+  const baseHex: Record<string, string> = Object.fromEntries(
+    [...base.matchAll(/(--es-[\w-]+)\s*:\s*(#[0-9a-f]{6})\s*;/gi)].map((m) => [m[1], m[2]]),
+  );
+  const toHex = (value: string): string => {
+    const name = value.match(/^var\((--es-[\w-]+)\)$/)?.[1];
+    if (!name || !baseHex[name]) throw new Error(`cannot resolve "${value}" to a base colour`);
+    return baseHex[name];
+  };
+
+  // WCAG 2.x relative luminance and contrast ratio.
+  const luminance = (hex: string): number => {
+    const [r, g, b] = [1, 3, 5].map((i) => {
+      const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const contrast = (a: string, b: string): number => {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+  };
+
+  const pairs: [string, string][] = [
+    ["--es-color-text-primary", "--es-color-bg-canvas"],
+    ["--es-color-text-body", "--es-color-bg-canvas"],
+    ["--es-color-text-primary", "--es-color-bg-surface"],
+    ["--es-color-text-on-brand", "--es-color-bg-brand"],
+  ];
+
+  it("has a [data-theme=\"venue\"] rule in theme.css", () => {
+    expect(ruleBody('[data-theme="venue"]')).not.toBe("");
+  });
+
+  it("sets every semantic colour token the light theme sets", () => {
+    expect(Object.keys(light).length).toBeGreaterThan(0);
+    expect(Object.keys(venue).sort()).toEqual(Object.keys(light).sort());
+  });
+
+  it("sets every venue colour as a var(--es-…) reference, never a raw colour", () => {
+    const bad = Object.entries(venue).filter(
+      ([, v]) => rawColour.test(v.replace(/color-mix\(in srgb,\s*var\(--es-[\w-]+\)\s*[\d.]+%,\s*transparent\)/g, "")) || !/var\(--es-[\w-]+\)/.test(v),
+    );
+    expect(Object.keys(venue).length).toBeGreaterThan(0);
+    expect(bad).toEqual([]);
+  });
+
+  it.each(pairs)("light theme: %s on %s is at least 4.5:1 (proves the helper)", (fg, bg) => {
+    expect(contrast(toHex(light[fg]), toHex(light[bg]))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(pairs)("venue theme: %s on %s is at least 4.5:1", (fg, bg) => {
+    expect(venue[fg]).toBeDefined();
+    expect(venue[bg]).toBeDefined();
+    expect(contrast(toHex(venue[fg]), toHex(venue[bg]))).toBeGreaterThanOrEqual(4.5);
+  });
+});
