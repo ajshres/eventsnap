@@ -8,6 +8,7 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ## In progress
 
+- T-155 [api] (haiku › sonnet) `/api/healthz` pings MongoDB with the client (not a TCP dial) and reports `memory` instead of `ok` when `MONGO_URI` is empty; `scripts/smoke.mjs` accepts `memory` · TR-6 (from the T-047 verifier) · seams: httpapi healthz test
 
 ## Blocked
 
@@ -16,7 +17,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 ## Todo
 
 
-- T-155 [api] (haiku › sonnet) `/api/healthz` pings MongoDB with the client (not a TCP dial) and reports `memory` instead of `ok` when `MONGO_URI` is empty; `scripts/smoke.mjs` accepts `memory` · TR-6 (from the T-047 verifier) · seams: httpapi healthz test
 ### Wave 0: foundations (no dependencies)
 
 ### Wave 1: API modules
@@ -37,7 +37,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 - T-006 [ds] (haiku › sonnet) Named breakpoints: `src/styles/breakpoints.css` defines `@custom-media --es-narrow (max-width: 600px)` and `--es-phone-small (max-width: 360px)`, exported in `dist/`; DesktopLayout, PhoneLayout and AppHeader use them; the design-system build resolves them · ADR 0005 · seams: build output has no `--es-narrow` left unresolved; `tokens.test.ts` lists the names
 - T-157 [infra] (haiku › sonnet) Apps resolve the named breakpoints (`postcss-custom-media` in the client and guest Vite config, reading the design system's `breakpoints.css`) and Stylelint refuses raw `px` media queries in client, guest and design-system CSS (`media-query-no-invalid` plus a disallowed-list for `width` features with px values) · ADR 0005 · seams: `pnpm lint` fails on a fixture with `@media (max-width: 600px)` and passes with `@media (--es-narrow)` · blocked by T-006
 - T-007 [ds] (sonnet › sonnet) Named themes: `[data-theme="venue"]` (dark wall for G9, colours from `live-display.html`) redefines every semantic colour token; a Storybook theme switcher · ADR 0004 · seams: `tokens.test.ts` (venue sets every semantic colour token light sets; text/background pairs meet 4.5:1) · blocked by T-004
-- T-013 [ds] (haiku › sonnet) `apps/design-system/CHANGELOG.md` with an Unreleased section (Added, Changed, Breaking) and a line in the design-system README saying every change adds an entry · ADR 0005 · check: file exists and README links it
 
 ### Later: phase 1 (split before starting)
 - T-142 [api] ZIP cleanup: delete ZIP objects and jobs 24 hours after they are ready; email the host when a ZIP is ready (needs `notify`) · FR-C7, ADR 0015
@@ -145,3 +144,4 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 - T-153 [api] (sonnet › opus) `Complete` survives an ambiguous `MarkReady` result: the final move runs detached from the request (`context.WithoutCancel`), and on any MarkReady error it re-reads the upload; when it is ready or hidden it keeps the guest slot and event bytes and returns it, instead of releasing them (a guest closing the tab could otherwise go past 20 photos or the event past its cap) · BR-2, BR-4, BR-11 (from the T-149 verifier) · opus verifier: limits · seams: `uploads.Service.Complete` with a repo that applies MarkReady and then errors · Complete: MarkReady + re-read run detached with a 10s deadline; applied-then-error or failed re-read keeps the slot and bytes (never under-counts); attempt 2; verifier opus: pass
 - T-154 [infra] (sonnet › sonnet) `scripts/smoke.mjs` runs the full flow against the local stack: dev client signs in and creates an event, a guest joins and gets a presigned POST, uploads to Garage, completes, the host gallery lists it, Download all builds a ZIP and its link downloads; oversized file refused · TR-14 (from T-016) · seams: `make smoke` against the stack · make smoke runs the full flow (dev client event, guest presign + Garage upload + complete, gallery, ZIP download, oversize refused) and cleans up its events; re-runnable; attempt 2; verifier sonnet: pass
 - T-047 [api] (sonnet › sonnet) Composition: `app.Build` uses the MongoDB adapters when `MONGO_URI` is set (required for `dev`/`prod`, optional for `local`, where unset means memory); the Mongo client sets an operation timeout so the server enforces deadlines (`maxTimeMS`) and a timed-out MarkReady cannot land after Complete released its reservations (T-153 verifier note); adapter constructors that create indexes return an error, so startup fails instead of later calls (T-147/T-150 verifier note); `/api/dev/*` is already gone · TR-6, ADR 0002, ADR 0013 · seams: `config.Load` test; `app.Build` test against `MONGO_TEST_URI` · blocked by T-146 to T-151 · app.Build uses the five Mongo adapters when MONGO_URI is set (required for dev/prod; empty local = memory); client SetTimeout(10s); constructors create indexes and fail startup; make smoke passes on Mongo; verifier sonnet: pass
+- T-013 [ds] (haiku › sonnet) `apps/design-system/CHANGELOG.md` with an Unreleased section (Added, Changed, Breaking) and a line in the design-system README saying every change adds an entry · ADR 0005 · check: file exists and README links it · apps/design-system/CHANGELOG.md (Unreleased: Added, Changed, Breaking) and a README line linking it; check passed (file exists, README links it)

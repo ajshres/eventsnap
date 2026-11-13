@@ -2,6 +2,8 @@
 
 The EventSnap design system, used by `apps/client` and `apps/guest`. Tokens and components come from the prototype in `eventsnap-mockups/`.
 
+Every design-system change adds an entry to [CHANGELOG.md](CHANGELOG.md); breaking changes go under its Breaking heading.
+
 ## Browse it
 
 ```
