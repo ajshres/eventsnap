@@ -1,14 +1,14 @@
 # Tasks
 
 Rules: permanent IDs (`T-NNN`, never reused), one line per task:
-`T-NNN [area] (size › verifier) what · reqs · seams · blocked by`. Sizes and the TDD, verify and retry loop are in root `CLAUDE.md`. Tasks under "Later" are split and sized before work starts. A task moves to Done only after its tests, type check and build pass and its verifier says `pass`. Keep the last 20 Done; move older ones to `docs/archive/tasks/done-YYYY-MM.md`. Run logs: `docs/runs/T-NNN.md`. Next ID: **T-152**.
+`T-NNN [area] (size › verifier) what · reqs · seams · blocked by`. Sizes and the TDD, verify and retry loop are in root `CLAUDE.md`. Tasks under "Later" are split and sized before work starts. A task moves to Done only after its tests, type check and build pass and its verifier says `pass`. Keep the last 20 Done; move older ones to `docs/archive/tasks/done-YYYY-MM.md`. Run logs: `docs/runs/T-NNN.md`. Next ID: **T-153**.
 
 Areas: `[ds]` design system · `[client]` · `[guest]` · `[api]` · `[api-client]` · `[infra]` · `[docs]`
 Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ## In progress
 
-- T-147 [api] (sonnet › sonnet) `events` Mongo adapter with indexes (unique slug, tenant) and atomic counters, passing `eventstest` · TR-6, MT-2, ADR 0013 · seams: `eventstest` contract · blocked by T-146
+- T-152 [api] (sonnet › sonnet) `Repo.Update` (memory and Mongo) changes only an event that is not deleted, else NotFound, so a patch, close, reopen or new link racing a delete cannot bring the event back and push the tenant over its limit; `List` breaks `createdAt` ties by id in both repos · BR-1, ADR 0013 (from the T-147 verifier) · seams: `eventstest` contract
 
 ## Blocked
 
@@ -139,3 +139,4 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 - T-151 [infra] (haiku › sonnet) MongoDB in `docker-compose.yml` runs as a single-node replica set (`rs0`, initiated on start) so transactions work; `README-local.md` documents `MONGO_TEST_URI` · TR-6 · seams: `docker compose up` then `rs.status()` ok; a Go test with a transaction passes · Mongo runs as single-node replica set rs0 (healthcheck initiates, fails if initiate fails); transaction committed in-container; MONGO_URI has replicaSet=rs0; README-local documents directConnection, MONGO_TEST_URI, UPLOADS_TEST_S3_ENDPOINT; verifier sonnet: pass
 - T-016 [api] (haiku › sonnet) Run the `uploads` storage tests and `make smoke` against the local stack; fix what fails · ADR 0002 · Docker is up (2026-11-12) · S3 tests run against Garage: presigned POST was refused (400) because PresignPost omitted the Content-Type field its policy requires; now returned, all uploads S3 tests pass; guest app already sends every field; smoke rewrite handed to T-047; verifier sonnet: pass
 - T-146 [api] (sonnet › sonnet) Mongo foundation `internal/mongostore` (connect, per-test database helper that skips without `MONGO_TEST_URI`) and the `accounts` Mongo adapter passing `accountstest` · TR-6, ADR 0013 · seams: `accountstest.RunRepoContract` · blocked by T-151 · mongostore.Connect (timeout, ping, no URI logging) + mongostoretest.DB (skips without MONGO_TEST_URI, per-test db); accounts.NewMongoRepo passes accountstest incl. concurrent Ensure; driver mongo-driver/v2 v2.10.0; verifier sonnet: pass
+- T-147 [api] (opus › opus) `events` Mongo adapter with indexes (unique slug, tenant) and atomic counters, passing `eventstest`; `InsertWithinLimit` and `AddStorageWithinCap` must hold under concurrency (transaction that writes a per-tenant guard document, so concurrent inserts conflict and retry) · opus: concurrency on the event limit and storage cap · TR-6, MT-2, ADR 0013 · seams: `eventstest` contract · blocked by T-146 · events.NewMongoRepo: limit safe via per-tenant guard $inc first in WithTransaction (write conflict + retry), cap via one conditional UpdateOne, unique index on slugs array (current + previous); parity with memory; verifier opus: pass (Update-resurrects-deleted gap → T-152)
