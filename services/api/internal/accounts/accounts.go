@@ -10,6 +10,7 @@ package accounts
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"eventsnap/api/internal/apperr"
@@ -138,4 +139,20 @@ func (s *Service) Compression(ctx context.Context, tenantID string) (string, err
 		return "bypass", nil
 	}
 	return "standard", nil
+}
+
+// OwnerEmail returns the email of the tenant's owner.
+func (s *Service) OwnerEmail(ctx context.Context, tenantID string) (string, error) {
+	t, err := s.repo.GetTenant(ctx, tenantID)
+	if err != nil {
+		return "", err
+	}
+	u, err := s.repo.GetUser(ctx, t.OwnerUserID)
+	if err != nil {
+		return "", err
+	}
+	if u.Email == "" {
+		return "", errors.New("accounts: owner has no email")
+	}
+	return u.Email, nil
 }

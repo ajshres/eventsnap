@@ -7,7 +7,6 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
-	"errors"
 	"net/http"
 	"time"
 
@@ -104,31 +103,13 @@ func Build(cfg config.Config) (http.Handler, error) {
 	zp = zips.New(store, r.zips, evs, upl,
 		zips.NewInProcessRunner(func(ctx context.Context, id string) error { return zp.Build(ctx, id) }),
 		now, randomID,
-		zips.WithNotifier(mailer, hostEmail(r.accounts), cfg.ClientURL))
+		zips.WithNotifier(mailer, acc.OwnerEmail, cfg.ClientURL))
 	return httpapi.New(httpapi.Deps{
 		Config:   cfg,
 		Auth:     auth.New(cfg.AppEnv, cfg.AdminEmails),
 		Accounts: acc, Events: evs, Guests: gst, Uploads: upl, Zips: zp,
 		MongoPing: mongoPing,
 	}), nil
-}
-
-// hostEmail finds the email of the tenant's owner.
-func hostEmail(repo accounts.Repo) func(ctx context.Context, tenantID string) (string, error) {
-	return func(ctx context.Context, tenantID string) (string, error) {
-		t, err := repo.GetTenant(ctx, tenantID)
-		if err != nil {
-			return "", err
-		}
-		u, err := repo.GetUser(ctx, t.OwnerUserID)
-		if err != nil {
-			return "", err
-		}
-		if u.Email == "" {
-			return "", errors.New("host has no email")
-		}
-		return u.Email, nil
-	}
 }
 
 func randomID() string {

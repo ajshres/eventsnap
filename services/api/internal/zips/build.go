@@ -24,22 +24,27 @@ func (s *Service) Build(ctx context.Context, jobID string) error {
 	if err != nil || !moved {
 		return err
 	}
+	expires := s.now().Add(jobTTL)
 	if err := s.store(ctx, job); err != nil {
-		_, ferr := s.repo.Transition(context.WithoutCancel(ctx), job.EventID, jobID, StatusRunning, StatusFailed, s.now().Add(jobTTL))
-		return errors.Join(err, ferr)
+		return errors.Join(err, s.fail(ctx, job, expires))
 	}
-	ready, err := s.repo.Transition(ctx, job.EventID, jobID, StatusRunning, StatusReady, s.now().Add(jobTTL))
+	_, err = s.repo.Transition(ctx, job.EventID, jobID, StatusRunning, StatusReady, expires)
 	if err != nil {
-		ready, err = s.repo.Transition(ctx, job.EventID, jobID, StatusRunning, StatusReady, s.now().Add(jobTTL))
+		_, err = s.repo.Transition(ctx, job.EventID, jobID, StatusRunning, StatusReady, expires)
 	}
 	if err != nil {
-		_, ferr := s.repo.Transition(context.WithoutCancel(ctx), job.EventID, jobID, StatusRunning, StatusFailed, s.now().Add(jobTTL))
+		ferr := s.fail(ctx, job, expires)
 		s.notifyIfReady(ctx, jobID)
 		return errors.Join(err, ferr)
 	}
-	_ = ready
 	s.notifyIfReady(ctx, jobID)
 	return nil
+}
+
+// fail moves the running job to failed, even when ctx is already cancelled.
+func (s *Service) fail(ctx context.Context, job Job, expires time.Time) error {
+	_, err := s.repo.Transition(context.WithoutCancel(ctx), job.EventID, job.ID, StatusRunning, StatusFailed, expires)
+	return err
 }
 
 func (s *Service) store(ctx context.Context, job Job) error {

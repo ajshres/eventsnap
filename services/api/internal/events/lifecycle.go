@@ -33,27 +33,33 @@ func pick[T any](dst *T, src *T) {
 
 // Update applies p to the tenant's event after validating the merged result.
 func (s *Service) Update(ctx context.Context, pr auth.Principal, id string, p Patch) (Event, error) {
-	return s.edit(ctx, pr, id, func(ev Event) (Event, error) { return s.applyPatch(ctx, pr, ev, p) })
+	return s.updateWithRetry(ctx, pr, id, func(ev Event) (Event, error) { return s.applyPatch(ctx, pr, ev, p) })
 }
 
-// edit reads the event, applies fn and stores the result. When the event
-// changed in between (ErrConflict) it retries once from a fresh read.
-func (s *Service) edit(ctx context.Context, pr auth.Principal, id string, fn func(Event) (Event, error)) (Event, error) {
-	var err error
-	for attempt := 0; attempt < 2; attempt++ {
-		var ev Event
-		if ev, err = s.repo.Get(ctx, pr.TenantID, id); err != nil {
-			return Event{}, err
+// updateWithRetry reads the event, applies fn and stores the result. When the
+// event changed in between (ErrConflict) it retries once from a fresh read.
+func (s *Service) updateWithRetry(ctx context.Context, pr auth.Principal, id string, fn func(Event) (Event, error)) (Event, error) {
+	var out Event
+	err := retryOnConflict(func() error {
+		ev, err := s.repo.Get(ctx, pr.TenantID, id)
+		if err != nil {
+			return err
 		}
-		if ev, err = fn(ev); err != nil {
-			if errors.Is(err, ErrConflict) {
-				continue
-			}
-			return Event{}, err
-		}
-		return ev, nil
+		out, err = fn(ev)
+		return err
+	})
+	if err != nil {
+		return Event{}, err
 	}
-	return Event{}, err
+	return out, nil
+}
+
+// retryOnConflict runs attempt, and once more when it fails with ErrConflict.
+func retryOnConflict(attempt func() error) error {
+	if err := attempt(); !errors.Is(err, ErrConflict) {
+		return err
+	}
+	return attempt()
 }
 
 func (s *Service) applyPatch(ctx context.Context, pr auth.Principal, ev Event, p Patch) (Event, error) {
@@ -106,11 +112,14 @@ func (s *Service) applyPatch(ctx context.Context, pr auth.Principal, ev Event, p
 
 // Delete soft-deletes the tenant's event (BR-9).
 func (s *Service) Delete(ctx context.Context, pr auth.Principal, id string) error {
-	_, err := s.edit(ctx, pr, id, func(ev Event) (Event, error) {
+	return retryOnConflict(func() error {
+		ev, err := s.repo.Get(ctx, pr.TenantID, id)
+		if err != nil {
+			return err
+		}
 		ev.Status = StatusDeleted
-		return ev, s.repo.Update(ctx, ev)
+		return s.repo.Update(ctx, ev)
 	})
-	return err
 }
 
 // Close manually closes the event (FR-C8).
@@ -124,7 +133,7 @@ func (s *Service) Reopen(ctx context.Context, pr auth.Principal, id string) (Eve
 }
 
 func (s *Service) setClosed(ctx context.Context, pr auth.Principal, id string, closed bool) (Event, error) {
-	return s.edit(ctx, pr, id, func(ev Event) (Event, error) { return s.applyClosed(ctx, ev, closed) })
+	return s.updateWithRetry(ctx, pr, id, func(ev Event) (Event, error) { return s.applyClosed(ctx, ev, closed) })
 }
 
 func (s *Service) applyClosed(ctx context.Context, ev Event, closed bool) (Event, error) {
@@ -147,7 +156,7 @@ func (s *Service) applyClosed(ctx context.Context, ev Event, closed bool) (Event
 
 // RegenerateLink gives the event a new slug; the old one stays resolvable (QR-7).
 func (s *Service) RegenerateLink(ctx context.Context, pr auth.Principal, id string) (Event, error) {
-	return s.edit(ctx, pr, id, func(ev Event) (Event, error) { return s.regenerate(ctx, ev) })
+	return s.updateWithRetry(ctx, pr, id, func(ev Event) (Event, error) { return s.regenerate(ctx, ev) })
 }
 
 func (s *Service) regenerate(ctx context.Context, ev Event) (Event, error) {

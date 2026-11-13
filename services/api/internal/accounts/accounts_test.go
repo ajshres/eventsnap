@@ -166,3 +166,56 @@ func TestEntitlementsForTenant(t *testing.T) {
 		t.Fatalf("code = %q, err = %v", apperr.CodeOf(err), err)
 	}
 }
+
+func TestOwnerEmail(t *testing.T) {
+	ctx := context.Background()
+	seed := func(t *testing.T, repo accounts.Repo, tenantID, ownerID, email string, withUser bool) {
+		t.Helper()
+		if err := repo.PutTenant(ctx, accounts.Tenant{ID: tenantID, OwnerUserID: ownerID}); err != nil {
+			t.Fatal(err)
+		}
+		if withUser {
+			if err := repo.PutUser(ctx, accounts.User{ID: ownerID, TenantID: tenantID, Email: email}); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+
+	t.Run("returns the owner's email", func(t *testing.T) {
+		svc, repo := newSvc(t)
+		seed(t, repo, "t-1", "u-1", "owner@example.com", true)
+		got, err := svc.OwnerEmail(ctx, "t-1")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got != "owner@example.com" {
+			t.Fatalf("email = %q", got)
+		}
+	})
+
+	t.Run("owner with no email is an error", func(t *testing.T) {
+		svc, repo := newSvc(t)
+		seed(t, repo, "t-1", "u-1", "", true)
+		got, err := svc.OwnerEmail(ctx, "t-1")
+		if err == nil {
+			t.Fatalf("want error, got email %q", got)
+		}
+	})
+
+	t.Run("missing tenant is not found", func(t *testing.T) {
+		svc, _ := newSvc(t)
+		_, err := svc.OwnerEmail(ctx, "t-none")
+		if apperr.CodeOf(err) != apperr.NotFound {
+			t.Fatalf("code = %q, err = %v", apperr.CodeOf(err), err)
+		}
+	})
+
+	t.Run("missing owner user is not found", func(t *testing.T) {
+		svc, repo := newSvc(t)
+		seed(t, repo, "t-1", "u-gone", "", false)
+		_, err := svc.OwnerEmail(ctx, "t-1")
+		if apperr.CodeOf(err) != apperr.NotFound {
+			t.Fatalf("code = %q, err = %v", apperr.CodeOf(err), err)
+		}
+	})
+}
