@@ -1,7 +1,7 @@
 # Tasks
 
 Rules: permanent IDs (`T-NNN`, never reused), one line per task:
-`T-NNN [area] (size › verifier) what · reqs · seams · blocked by`. Sizes and the TDD, verify and retry loop are in root `CLAUDE.md`. Tasks under "Later" are split and sized before work starts. A task moves to Done only after its tests, type check and build pass and its verifier says `pass`. Keep the last 20 Done; move older ones to `docs/archive/tasks/done-YYYY-MM.md`. Run logs: `docs/runs/T-NNN.md`. Next ID: **T-159**.
+`T-NNN [area] (size › verifier) what · reqs · seams · blocked by`. Sizes and the TDD, verify and retry loop are in root `CLAUDE.md`. Tasks under "Later" are split and sized before work starts. A task moves to Done only after its tests, type check and build pass and its verifier says `pass`. Keep the last 20 Done; move older ones to `docs/archive/tasks/done-YYYY-MM.md`. Run logs: `docs/runs/T-NNN.md`. Next ID: **T-165**.
 
 Areas: `[ds]` design system · `[client]` · `[guest]` · `[api]` · `[api-client]` · `[infra]` · `[docs]`
 Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
@@ -16,6 +16,12 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 ## Todo
 
 
+- T-159 [api] (sonnet › opus) Event edits never overwrite counters: `events` repo `Update` writes only the editable fields (`$set` in Mongo, field copy in memory), so an `AddStorageWithinCap`/`RemoveStorage` landing between `Get` and `Update` is kept; `AddStorageWithinCap` refuses a deleted event in both adapters · BR-4, ADR 0013 (from the end-of-batch spec review) · opus verifier: cap under concurrency · seams: `eventstest` contract (an Update built from a stale Get keeps storage added in between; deleted event refuses storage)
+- T-160 [api] (haiku › sonnet) PIN attempt documents expire: TTL index on `pin_attempts` (an `expiresAt` set past the window and any lock), so the collection stops growing · ADR 0014 (from the spec review) · seams: `guests` Mongo test (index exists with expireAfterSeconds 0; expiresAt >= lockedUntil and >= last try + window)
+- T-161 [ds] (haiku › sonnet) Export the breakpoint PostCSS setup as `@eventsnap/design-system/postcss` (one plugin list that prepends `breakpoints.css` and runs `postcss-custom-media`); the design system's own Vite config uses it · ADR 0005 (from the standards review: three copies) · seams: `breakpoints.test.ts` resolves `--es-narrow` through the exported plugin
+- T-162 [infra] (haiku › sonnet) Client and guest Vite configs use `@eventsnap/design-system/postcss` instead of their own copies · from the standards review · seams: `scripts/lint-rules.test.mjs` Vite cases · blocked by T-161
+- T-163 [api] (haiku › sonnet) `mongostore` helpers for the repeated adapter code (no-documents → NotFound, matched-or-NotFound, index creation with timeout); the five adapters use them; `mongostoretest` calls `os.Getenv` directly · from the standards review · seams: the five repo contracts stay green
+- T-164 [client] (haiku › sonnet) Naming: `startedPollAfterMs` → `initialPollAfterMs` in `useZipJob`; drop the `startDownload` alias in `EventGallery` · from the standards review · seams: existing ZIP tests
 - T-158 [infra] (haiku › sonnet) Media-query rule also refuses `em`/`rem` width and height values (only `--es-*` names and non-size features pass), and the lint-rule test covers a design-system fixture through `stylelint.ds.config.mjs` · ADR 0005 (from the T-157 verifier) · seams: `scripts/lint-rules.test.mjs`
 ### Wave 0: foundations (no dependencies)
 
