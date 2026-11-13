@@ -14,7 +14,7 @@
 .top {
   justify-content: flex-start;
 }
-@media (max-width: 360px) {
+@media (--es-phone-small) {
   .phone {
     padding: var(--es-space-6) var(--es-space-4);
   }

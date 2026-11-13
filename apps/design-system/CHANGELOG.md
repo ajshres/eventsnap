@@ -14,6 +14,8 @@ Changes to `@eventsnap/design-system`, following [Keep a Changelog](https://keep
 
 - Layout tokens `--es-layout-max-width`, `--es-layout-gutter` and `--es-header-height` (T-005)
 
+- Named breakpoints `--es-narrow` and `--es-phone-small` as `@custom-media`, exported as `breakpoints.css`; built CSS has real widths (T-006)
+
 ### Changed
 
 ### Breaking

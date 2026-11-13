@@ -21,7 +21,7 @@
   font-size: var(--es-type-body-sm-size);
   color: var(--es-color-text-muted);
 }
-@media (max-width: 600px) {
+@media (--es-narrow) {
   .header {
     padding: 0 var(--es-space-4);
   }

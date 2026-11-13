@@ -12,7 +12,7 @@
   margin: 0 auto;
   padding: var(--es-layout-gutter);
 }
-@media (max-width: 600px) {
+@media (--es-narrow) {
   .main {
     padding: var(--es-space-6) var(--es-space-4);
   }

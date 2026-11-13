@@ -1,0 +1,3 @@
+/* Named breakpoints (ADR 0005). Resolved to px at build time by postcss-custom-media. */
+@custom-media --es-narrow (max-width: 600px);
+@custom-media --es-phone-small (max-width: 360px);
