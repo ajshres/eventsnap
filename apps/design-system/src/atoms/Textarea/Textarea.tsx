@@ -5,7 +5,7 @@ import { cx } from "../../internal/cx";
 import { useFieldIds } from "../../internal/useFieldIds";
 import s from "./Textarea.module.css";
 
-export type TextareaProps = TextareaHTMLAttributes<HTMLTextAreaElement> & {
+export type TextareaProps = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "className" | "style"> & {
   /** Visible label, wired to the field for screen readers. */
   label: ReactNode;
   /** Help text under the field. Hidden while an error is shown. */
@@ -18,7 +18,7 @@ export type TextareaProps = TextareaHTMLAttributes<HTMLTextAreaElement> & {
 
 /** A labelled multi-line field. With maxLength it shows a live "n / max" counter. */
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function Textarea(
-  { label, hint, error, counterLabel, id, className, maxLength, value, defaultValue, onChange, ...rest },
+  { label, hint, error, counterLabel, id, maxLength, value, defaultValue, onChange, ...rest },
   ref,
 ) {
   const ids = useFieldIds(id);
@@ -32,7 +32,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
   }
 
   return (
-    <div className={cx(s.field, className)}>
+    <div className={s.field}>
       <Label htmlFor={ids.input}>{label}</Label>
       <textarea
         ref={ref}
@@ -59,9 +59,11 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
           <span />
         )}
         {maxLength !== undefined ? (
-          <Text as="span" size="xs" tone="muted" className={s.counter} aria-live="polite">
+          <span className={s.counter}>
+            <Text as="span" size="xs" tone="muted" aria-live="polite">
             {counterLabel ? counterLabel(length, maxLength) : `${length} / ${maxLength}`}
           </Text>
+          </span>
         ) : null}
       </div>
     </div>

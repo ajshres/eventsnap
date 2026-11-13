@@ -83,3 +83,15 @@ describe("Heading", () => {
     for (const l of [1, 2, 3, 4, 5, 6]) expect(screen.getByRole("heading", { level: l })).toHaveTextContent(`H${l}`);
   });
 });
+
+describe("Heading tone", () => {
+  it('defaults to data-tone="default"', () => {
+    render(<Heading level={2}>Plain</Heading>);
+    expect(screen.getByText("Plain")).toHaveAttribute("data-tone", "default");
+  });
+
+  it('applies tone="onBrand"', () => {
+    render(<Heading level={2} tone="onBrand">Brand</Heading>);
+    expect(screen.getByText("Brand")).toHaveAttribute("data-tone", "onBrand");
+  });
+});

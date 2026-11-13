@@ -6,8 +6,12 @@ Changes to `@eventsnap/design-system`, following [Keep a Changelog](https://keep
 
 ### Added
 
+- Heading `tone` prop ("default" | "onBrand") (T-002)
+
 - CHANGELOG.md (T-013)
 
 ### Changed
 
 ### Breaking
+
+- Button, Input, Textarea, Label, Text, Heading, Eyebrow, Badge and Card no longer accept `className` or `style` (T-002). Heading gains `tone="onBrand"`; FormField drops `className` too.

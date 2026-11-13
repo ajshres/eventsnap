@@ -16,13 +16,13 @@ export type FormFieldProps = Omit<InputProps, "invalid"> & {
 
 /** A labelled input. Ids, aria-describedby and aria-invalid are wired for you. */
 export const FormField = forwardRef<HTMLInputElement, FormFieldProps>(function FormField(
-  { label, hint, error, id, className, ...inputProps },
+  { label, hint, error, id, ...inputProps },
   ref,
 ) {
   const ids = useFieldIds(id);
   const describedBy = error ? ids.error : hint ? ids.hint : undefined;
   return (
-    <div className={cx(s.field, className)}>
+    <div className={s.field}>
       <Label htmlFor={ids.input}>{label}</Label>
       <Input ref={ref} id={ids.input} invalid={Boolean(error)} aria-describedby={describedBy} {...inputProps} />
       {error ? (

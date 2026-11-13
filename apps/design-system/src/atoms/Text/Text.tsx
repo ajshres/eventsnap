@@ -2,7 +2,7 @@ import type { HTMLAttributes } from "react";
 import { cx } from "../../internal/cx";
 import s from "./Text.module.css";
 
-export type TextProps = HTMLAttributes<HTMLElement> & {
+export type TextProps = Omit<HTMLAttributes<HTMLElement>, "className" | "style"> & {
   /** Default p. */
   as?: "p" | "span" | "div" | "small";
   /** Typography role. display: display type for brand panels. lg: body-lg, base: body, sm: body-sm, xs: caption. Default base. */
@@ -15,6 +15,6 @@ export type TextProps = HTMLAttributes<HTMLElement> & {
   family?: "sans" | "display";
 };
 
-export function Text({ as: Tag = "p", size = "base", tone = "default", weight = "regular", family, className, ...rest }: TextProps) {
-  return <Tag className={cx(s.text, className)} data-size={size} data-tone={tone} data-family={family} data-weight={weight} {...rest} />;
+export function Text({ as: Tag = "p", size = "base", tone = "default", weight = "regular", family, ...rest }: TextProps) {
+  return <Tag className={s.text} data-size={size} data-tone={tone} data-family={family} data-weight={weight} {...rest} />;
 }

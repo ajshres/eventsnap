@@ -44,3 +44,4 @@
   font-weight: var(--es-type-h6-weight);
   line-height: var(--es-type-h6-line-height);
 }
+.heading[data-tone="onBrand"] { color: var(--es-color-text-on-brand); }

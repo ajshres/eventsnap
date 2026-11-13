@@ -1,9 +1,8 @@
 import type { LabelHTMLAttributes } from "react";
-import { cx } from "../../internal/cx";
 import s from "./Label.module.css";
 
-export type LabelProps = LabelHTMLAttributes<HTMLLabelElement>;
+export type LabelProps = Omit<LabelHTMLAttributes<HTMLLabelElement>, "className" | "style">;
 
-export function Label({ className, ...rest }: LabelProps) {
-  return <label className={cx(s.label, className)} {...rest} />;
+export function Label({ ...rest }: LabelProps) {
+  return <label className={s.label} {...rest} />;
 }

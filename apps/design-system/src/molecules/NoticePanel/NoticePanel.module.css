@@ -7,9 +7,6 @@
   border-radius: var(--es-radius-4);
   background: var(--es-color-bg-surface);
 }
-.title {
-  margin: 0;
-}
 .action {
   display: flex;
   margin-top: var(--es-space-1);

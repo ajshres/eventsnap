@@ -26,9 +26,11 @@ export const PinScreen: Story = {
         </div>
         <FormField label="PIN" size="touch" inputMode="numeric" error="That PIN is not right. 2 tries left." />
         <Button size="touch" block>Continue</Button>
-        <Text as="span" size="xs" tone="muted" style={{ textAlign: "center" }}>
-          After 5 wrong tries this device waits 15 minutes.
-        </Text>
+        <div style={{ textAlign: "center" }}>
+          <Text as="span" size="xs" tone="muted">
+            After 5 wrong tries this device waits 15 minutes.
+          </Text>
+        </div>
       </>
     ),
   },

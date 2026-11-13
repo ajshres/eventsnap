@@ -18,7 +18,7 @@ export type NoticePanelProps = {
 export function NoticePanel({ tone, title, children, action }: NoticePanelProps) {
   return (
     <section role="status" data-tone={tone} className={s.panel}>
-      <Heading level={2} size="h3" className={s.title}>
+      <Heading level={2} size="h3">
         {title}
       </Heading>
       <Text tone="body">{children}</Text>

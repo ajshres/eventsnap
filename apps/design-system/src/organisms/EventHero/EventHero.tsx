@@ -31,14 +31,14 @@ export function EventHero({ name, dateLabel, welcome, coverUrl, coverAlt, accent
       {coverUrl ? <img className={s.cover} src={coverUrl} alt={coverAlt} /> : null}
       <div className={s.scrim} aria-hidden="true" />
       <div className={s.content}>
-        <Text className={s.date} size="sm" weight="medium">
+        <Text tone="onBrand" size="sm" weight="medium">
           {dateLabel}
         </Text>
-        <Heading level={1} className={s.title}>
+        <Heading level={1} tone="onBrand">
           {name}
         </Heading>
         {welcome ? (
-          <Text className={s.welcome} size="base">
+          <Text tone="onBrand" size="base">
             {welcome}
           </Text>
         ) : null}
