@@ -84,6 +84,8 @@ type Opts = {
   zip?: { start: ZipJobBody; polls: ZipJobBody[] };
   // make POST /zip itself fail with this status
   zipStartFails?: number;
+  // make the first GET /zip/j1 poll fail with a 500
+  zipPollFailsOnce?: boolean;
 };
 
 const upload = (n: number) => ({
@@ -103,6 +105,7 @@ function setup(opts: Opts = {}) {
   let status = opts.status ?? "open";
   let guestUrl = OLD_URL;
   let pollIndex = 0;
+  let pollFailed = false;
   const fakeFetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const req = new Request(input, init);
     const path = new URL(req.url, "http://localhost").pathname;
@@ -118,6 +121,10 @@ function setup(opts: Opts = {}) {
     }
     if (opts.zip && path === "/api/events/e1/zip/j1" && req.method === "GET") {
       const polls = opts.zip.polls;
+      if (opts.zipPollFailsOnce && !pollFailed) {
+        pollFailed = true;
+        return json({ code: "internal", message: "boom" }, 500);
+      }
       return json(polls[Math.min(pollIndex++, polls.length - 1)]);
     }
     if (path.startsWith("/api/events/e1")) {
@@ -341,6 +348,20 @@ describe("EventPage (C4)", () => {
       expect(assign).toHaveBeenCalledWith("http://localhost/zip/e1.zip");
       await new Promise((r) => setTimeout(r, 60));
       expect(assign).toHaveBeenCalledTimes(1);
+    });
+
+    it("keeps going after one failed poll request: still downloads, no Try again", async () => {
+      const assign = vi.fn();
+      vi.stubGlobal("location", { ...window.location, assign });
+      setup({
+        uploads: 3,
+        zip: { start: job({}), polls: [job({ status: "running" }), job({ status: "ready", url: "http://localhost/zip/e1.zip" })] },
+        zipPollFailsOnce: true,
+      });
+      await heading();
+      await userEvent.click(await enabledZipButton());
+      await waitFor(() => expect(assign).toHaveBeenCalledWith("http://localhost/zip/e1.zip"));
+      expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
     });
 
     it("shows an error with Try again when the job fails, and Try again starts another ZIP", async () => {

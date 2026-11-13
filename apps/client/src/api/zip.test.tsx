@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ApiProvider, makeApiClient } from "./client";
-import { useStartZip, useZipJob } from "./zip";
+import { useStartZip, useZipDownload, useZipJob } from "./zip";
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -99,5 +99,77 @@ describe("useZipJob", () => {
       await vi.advanceTimersByTimeAsync(10_000);
     });
     expect(gets()).toBe(1);
+  });
+});
+
+describe("useZipDownload", () => {
+  const assign = vi.fn();
+  beforeEach(() => {
+    assign.mockReset();
+    vi.stubGlobal("location", { ...window.location, assign });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+  const err = () => json({ code: "internal", message: "boom" }, 500);
+  const startIt = async (result: { current: { start: () => void } }) => {
+    await act(async () => {
+      result.current.start();
+    });
+  };
+
+  it("starts idle, and start() moves to preparing with the job's file count", async () => {
+    const { wrapper } = setup([json(job("pending", 1000), 202), json(job("running", 1000))]);
+    const { result } = renderHook(() => useZipDownload("e1"), { wrapper });
+    expect(result.current.state).toEqual({ kind: "idle" });
+    await startIt(result);
+    await waitFor(() => expect(result.current.state).toEqual({ kind: "preparing", fileCount: 12 }));
+  });
+
+  it("downloads the link once when ready, then goes back to idle", async () => {
+    const ready = job("ready", 1000, { url: "https://files.test/all.zip" });
+    const { wrapper } = setup([json(job("pending", 10), 202), json(job("running", 10)), json(ready)]);
+    const { result } = renderHook(() => useZipDownload("e1"), { wrapper });
+    await startIt(result);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000);
+    });
+    expect(assign).toHaveBeenCalledTimes(1);
+    expect(assign).toHaveBeenCalledWith("https://files.test/all.zip");
+    expect(result.current.state).toEqual({ kind: "idle" });
+  });
+
+  it("is failed when the job failed", async () => {
+    const { wrapper } = setup([json(job("pending", 10), 202), json(job("failed", 10))]);
+    const { result } = renderHook(() => useZipDownload("e1"), { wrapper });
+    await startIt(result);
+    await waitFor(() => expect(result.current.state).toEqual({ kind: "failed" }));
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it("is failed when the POST fails", async () => {
+    const { wrapper } = setup([err()]);
+    const { result } = renderHook(() => useZipDownload("e1"), { wrapper });
+    await startIt(result);
+    await waitFor(() => expect(result.current.state).toEqual({ kind: "failed" }));
+  });
+
+  it("is failed when a ready job has no url", async () => {
+    const { wrapper } = setup([json(job("pending", 10), 202), json(job("ready", 10))]);
+    const { result } = renderHook(() => useZipDownload("e1"), { wrapper });
+    await startIt(result);
+    await waitFor(() => expect(result.current.state).toEqual({ kind: "failed" }));
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it("keeps polling after a single failed poll and ends ready", async () => {
+    const ready = job("ready", 10, { url: "https://files.test/all.zip" });
+    const { wrapper } = setup([json(job("pending", 10), 202), err(), json(job("running", 10)), json(ready)]);
+    const { result } = renderHook(() => useZipDownload("e1"), { wrapper });
+    await startIt(result);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5000);
+    });
+    expect(assign).toHaveBeenCalledTimes(1);
+    expect(assign).toHaveBeenCalledWith("https://files.test/all.zip");
+    expect(result.current.state).toEqual({ kind: "idle" });
   });
 });
