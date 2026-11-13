@@ -53,4 +53,21 @@ describe("breakpoints", () => {
     const pkg = JSON.parse(readFileSync(join(pkgRoot, "package.json"), "utf8"));
     expect(Object.keys(pkg.exports)).toContain("./breakpoints.css");
   });
+
+  it("the exported breakpointPlugins() resolves --es-narrow without needing definitions in the source", async () => {
+    const postcss = (await import(/* @vite-ignore */ ["postcss"][0])).default;
+    const { breakpointPlugins } = await import("./postcss");
+    const source = "@media (--es-narrow) { a { color: red } }";
+    const out = (await postcss(breakpointPlugins()).process(source, { from: undefined })).css;
+    expect(out).toContain("max-width: 600px");
+    expect(out).not.toContain("@custom-media");
+    expect(out).not.toContain("--es-narrow");
+  });
+
+  it("package.json exports ./postcss from a built file in dist/", () => {
+    const pkg = JSON.parse(readFileSync(join(pkgRoot, "package.json"), "utf8"));
+    const target = pkg.exports["./postcss"];
+    const file = typeof target === "string" ? target : target?.import ?? target?.default;
+    expect(file).toMatch(/^\.\/dist\/.+\.js$/);
+  });
 });
