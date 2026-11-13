@@ -1,17 +1,17 @@
 # Tasks
 
 Rules: permanent IDs (`T-NNN`, never reused), one line per task:
-`T-NNN [area] (size › verifier) what · reqs · seams · blocked by`. Sizes and the TDD, verify and retry loop are in root `CLAUDE.md`. Tasks under "Later" are split and sized before work starts. A task moves to Done only after its tests, type check and build pass and its verifier says `pass`. Keep the last 20 Done; move older ones to `docs/archive/tasks/done-YYYY-MM.md`. Run logs: `docs/runs/T-NNN.md`. Next ID: **T-146**.
+`T-NNN [area] (size › verifier) what · reqs · seams · blocked by`. Sizes and the TDD, verify and retry loop are in root `CLAUDE.md`. Tasks under "Later" are split and sized before work starts. A task moves to Done only after its tests, type check and build pass and its verifier says `pass`. Keep the last 20 Done; move older ones to `docs/archive/tasks/done-YYYY-MM.md`. Run logs: `docs/runs/T-NNN.md`. Next ID: **T-152**.
 
 Areas: `[ds]` design system · `[client]` · `[guest]` · `[api]` · `[api-client]` · `[infra]` · `[docs]`
 Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ## In progress
 
+- T-016 [api] (haiku › sonnet) Run the `uploads` storage tests and `make smoke` against the local stack; fix what fails · ADR 0002 · Docker is up (2026-11-12)
 
 ## Blocked
 
-- T-016 [api] (haiku › sonnet) Run the `uploads` storage tests and `make smoke` against the local stack; fix what fails · ADR 0002 · blocked by: Docker is not running on this machine
 - T-017 [api] Replaced by T-038 to T-043 (kept for history; do not start)
 
 ## Todo
@@ -20,8 +20,13 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 ### Wave 0: foundations (no dependencies)
 
 ### Wave 1: API modules
-- T-094 [api] (sonnet › sonnet) MongoDB adapters for the four repo ports with the data-model indexes, passing the T-044 contract suites when `MONGO_TEST_URI` is set; `uploads.Complete` marks ready and adds counts and storage in one transaction so a failure can't leave a ready upload uncounted (T-044 verifier note) · TR-6, MT-2, MT-6 · ADR 0013 · seams: the contract suites · blocked by T-044, T-016 (Docker) to run live · also implements `uploads.Repo.CountReady` (T-109) as one aggregation, not per-event queries on the list
-- T-047 [api] (sonnet › sonnet) Composition: `cmd/server` and `cmd/lambda` wire MongoDB, S3 and dev auth by `APP_ENV`; remove `/api/dev/*`; `scripts/smoke.mjs` runs the full flow (dev client creates an event, a guest uploads) · seams: `config.Load` test; smoke · blocked by T-094, T-046
+- T-094 [api] Replaced by T-146 to T-151 (kept for history; do not start)
+- T-146 [api] (sonnet › sonnet) Mongo foundation `internal/mongostore` (connect, per-test database helper that skips without `MONGO_TEST_URI`) and the `accounts` Mongo adapter passing `accountstest` · TR-6, ADR 0013 · seams: `accountstest.RunRepoContract` · blocked by T-151
+- T-147 [api] (sonnet › sonnet) `events` Mongo adapter with indexes (unique slug, tenant) and atomic counters, passing `eventstest` · TR-6, MT-2, ADR 0013 · seams: `eventstest` contract · blocked by T-146
+- T-148 [api] (sonnet › sonnet) `guests` Mongo adapter (sessions, PIN attempt reserve/refund as atomic updates) passing `gueststest` · SEC-3, ADR 0014 · seams: `gueststest` contract · blocked by T-146
+- T-149 [api] (opus › opus) `uploads` Mongo adapter: claim lease, and MarkReady + counts + storage in one transaction (the T-116 invariant), passing `uploadstest` · BR-2, BR-4, BR-11, MT-6 · opus: concurrency and money-like counters · seams: `uploadstest` contract · blocked by T-146, T-147, T-148
+- T-150 [api] (sonnet › sonnet) `zips` Mongo adapter: at most one active job per event enforced by a partial unique index, conditional transitions, passing `zipstest` · ADR 0015 · seams: `zipstest` contract · blocked by T-146
+- T-047 [api] (sonnet › sonnet) Composition: `cmd/server` and `cmd/lambda` wire MongoDB, S3 and dev auth by `APP_ENV`; remove `/api/dev/*`; `scripts/smoke.mjs` runs the full flow (dev client creates an event, a guest uploads) · seams: `config.Load` test; smoke · blocked by T-146 to T-151, T-046
 
 ### Wave 1: API client
 
@@ -133,3 +138,4 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 - T-143 [api] (sonnet › sonnet) A ZIP job stuck in pending or running (worker lost, or the ready/failed update errored) stops blocking the event: a job older than 15 minutes that is not finished counts as failed in `Get` and lets `Start` create a new one; `Build` retries the final status update once · ADR 0015 (from the T-141 review) · seams: `zips.Service` with a fake clock · stale ZIP job (unfinished >= 15m) reads as failed in Get and lets Start make a new one (CAS, one new job under concurrency); late Build no-ops; ready transition retried once, errors joined; ADR 0015 line; verifier sonnet: pass
 - T-144 [api] (haiku › sonnet) `Start` on an event with no ready or hidden uploads returns InvalidRequest ("nothing to download") instead of making an empty ZIP; poll rule numbers become named constants · ADR 0015, FR-C7 (from the T-141 review) · seams: `zips.Service`, route 400 · Start with no ready/hidden uploads → 400 invalid_request 'nothing to download' (spec + route + client regenerated); poll rule constants named; verifier sonnet: pass
 - T-145 [client] (sonnet › sonnet) Move the ZIP state from `EventGallery` into a `useZipDownload(eventId)` hook in `src/api/` (organisms compose only); a failed poll request retries instead of showing "failed"; a ready job without a link shows the failed notice · FR-C7 (from the T-141 review) · seams: page tests with a fake API · blocked by T-144 · useZipDownload owns ZIP state (EventGallery composes only); transient poll error retries at pollAfterMs (retry 3); ready without url → failed; verifier sonnet: pass
+- T-151 [infra] (haiku › sonnet) MongoDB in `docker-compose.yml` runs as a single-node replica set (`rs0`, initiated on start) so transactions work; `README-local.md` documents `MONGO_TEST_URI` · TR-6 · seams: `docker compose up` then `rs.status()` ok; a Go test with a transaction passes · Mongo runs as single-node replica set rs0 (healthcheck initiates, fails if initiate fails); transaction committed in-container; MONGO_URI has replicaSet=rs0; README-local documents directConnection, MONGO_TEST_URI, UPLOADS_TEST_S3_ENDPOINT; verifier sonnet: pass

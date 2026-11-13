@@ -41,12 +41,15 @@ services:
 
   mongo:
     image: mongo:7.0
+    # A single-node replica set, so multi-document transactions work as on Atlas (T-151).
+    # The healthcheck initiates it on first start. Clients outside Docker add ?directConnection=true.
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
     volumes:
       - mongo-data:/data/db
     ports:
       - "27017:27017"
     healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      test: ["CMD", "mongosh", "--quiet", "--eval", "let ok; try { ok = rs.status().ok } catch (e) { ok = rs.initiate({_id: 'rs0', members: [{_id: 0, host: 'mongo:27017'}]}).ok } quit(ok === 1 ? 0 : 1)"]
       interval: 5s
       timeout: 5s
       retries: 20
@@ -75,7 +78,7 @@ services:
     environment:
       APP_ENV: local
       PORT: "8080"
-      MONGO_URI: mongodb://mongo:27017/eventsnap
+      MONGO_URI: mongodb://mongo:27017/eventsnap?replicaSet=rs0
       S3_ENDPOINT_INTERNAL: http://garage:3900
       S3_ENDPOINT_PUBLIC: ${S3_ENDPOINT_PUBLIC}
       S3_REGION: ${S3_REGION}
@@ -129,7 +132,7 @@ services:
         condition: service_completed_successfully
     environment:
       APP_ENV: local
-      MONGO_URI: mongodb://mongo:27017/eventsnap
+      MONGO_URI: mongodb://mongo:27017/eventsnap?replicaSet=rs0
       S3_ENDPOINT_INTERNAL: http://garage:3900
       S3_ENDPOINT_PUBLIC: ${S3_ENDPOINT_PUBLIC}
       S3_REGION: ${S3_REGION}
