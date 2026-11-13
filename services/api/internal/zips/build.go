@@ -3,6 +3,7 @@ package zips
 import (
 	"archive/zip"
 	"context"
+	"errors"
 	"io"
 
 	"eventsnap/api/internal/uploads"
@@ -23,11 +24,18 @@ func (s *Service) Build(ctx context.Context, jobID string) error {
 		return err
 	}
 	if err := s.store(ctx, job); err != nil {
-		s.repo.Transition(context.WithoutCancel(ctx), job.EventID, jobID, StatusRunning, StatusFailed)
-		return err
+		_, ferr := s.repo.Transition(context.WithoutCancel(ctx), job.EventID, jobID, StatusRunning, StatusFailed)
+		return errors.Join(err, ferr)
 	}
 	_, err = s.repo.Transition(ctx, job.EventID, jobID, StatusRunning, StatusReady)
-	return err
+	if err != nil {
+		_, err = s.repo.Transition(ctx, job.EventID, jobID, StatusRunning, StatusReady)
+	}
+	if err != nil {
+		_, ferr := s.repo.Transition(context.WithoutCancel(ctx), job.EventID, jobID, StatusRunning, StatusFailed)
+		return errors.Join(err, ferr)
+	}
+	return nil
 }
 
 func (s *Service) store(ctx context.Context, job Job) error {

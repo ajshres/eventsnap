@@ -15,6 +15,7 @@ FR-C7 asks for a ZIP of everything in an event. An event can hold up to 5 GB of 
 - The client polls that endpoint until the job is ready or failed, then downloads the link. The server tells the client how long to wait (`pollAfterMs`): a heavy job (over 500 MB, counted as 500,000,000 bytes, or over 500 files) polls every 5 seconds for its first minute and every 15 seconds after; a light job polls every 1 second for its first 10 seconds and every 3 seconds after. The rule lives in the API, so the client only follows it.
 - Locally the worker runs in the API process. In production it runs as an asynchronous Lambda invocation behind the same port.
 - Every job and link is scoped to the event's tenant; another tenant gets 404.
+- A job unfinished 15 minutes after it starts counts as failed, so a lost worker never blocks the event.
 
 ## Consequences
 

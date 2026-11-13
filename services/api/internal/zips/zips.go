@@ -21,6 +21,21 @@ const (
 
 const linkTTL = 15 * time.Minute
 
+// staleAfter is how long a job may stay pending or running before it counts as failed (ADR 0015).
+const staleAfter = 15 * time.Minute
+
+func (s *Service) isStale(j Job) bool {
+	return (j.Status == StatusPending || j.Status == StatusRunning) && s.now().Sub(j.CreatedAt) >= staleAfter
+}
+
+// failStale marks a stale job failed (a lost race is fine) and returns its current state.
+func (s *Service) failStale(ctx context.Context, j Job) (Job, error) {
+	if _, err := s.repo.Transition(ctx, j.EventID, j.ID, j.Status, StatusFailed); err != nil {
+		return Job{}, err
+	}
+	return s.repo.Get(ctx, j.TenantID, j.EventID, j.ID)
+}
+
 // Job is one ZIP build. PollAfterMs is filled by Start and Get; URL and ExpiresAt by Get.
 type Job struct {
 	ID          string
@@ -89,6 +104,13 @@ func (s *Service) Start(ctx context.Context, tenantID, eventID string) (Job, err
 	if err != nil {
 		return Job{}, err
 	}
+	if active, ok, err := s.repo.ActiveFor(ctx, eventID); err != nil {
+		return Job{}, err
+	} else if ok && s.isStale(active) {
+		if _, err := s.failStale(ctx, active); err != nil {
+			return Job{}, err
+		}
+	}
 	var total int64
 	for _, u := range list {
 		total += u.SizeBytes
@@ -114,6 +136,11 @@ func (s *Service) Get(ctx context.Context, tenantID, eventID, jobID string) (Job
 	job, err := s.repo.Get(ctx, tenantID, eventID, jobID)
 	if err != nil {
 		return Job{}, err
+	}
+	if s.isStale(job) {
+		if job, err = s.failStale(ctx, job); err != nil {
+			return Job{}, err
+		}
 	}
 	now := s.now()
 	job.PollAfterMs = pollAfterMs(job, now.Sub(job.CreatedAt))
