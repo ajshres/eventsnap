@@ -41,11 +41,12 @@ func memoryRepos() repos {
 }
 
 // mongoRepos connects to uri and builds every Mongo repo. The database is the
-// one named in the URI, or eventsnap when it names none.
-func mongoRepos(uri string) (repos, error) {
+// one named in the URI, or eventsnap when it names none. It also returns a
+// ping of the client for /api/healthz.
+func mongoRepos(uri string) (repos, func(context.Context) error, error) {
 	cs, err := connstring.ParseAndValidate(uri)
 	if err != nil {
-		return repos{}, err
+		return repos{}, nil, err
 	}
 	name := cs.Database
 	if name == "" {
@@ -53,26 +54,27 @@ func mongoRepos(uri string) (repos, error) {
 	}
 	client, err := mongostore.Connect(context.Background(), uri)
 	if err != nil {
-		return repos{}, err
+		return repos{}, nil, err
 	}
+	ping := func(ctx context.Context) error { return client.Ping(ctx, nil) }
 	db := client.Database(name)
 	var r repos
 	if r.accounts, err = accounts.NewMongoRepo(db); err != nil {
-		return repos{}, err
+		return repos{}, nil, err
 	}
 	if r.events, err = events.NewMongoRepo(db); err != nil {
-		return repos{}, err
+		return repos{}, nil, err
 	}
 	if r.guests, err = guests.NewMongoRepo(db); err != nil {
-		return repos{}, err
+		return repos{}, nil, err
 	}
 	if r.uploads, err = uploads.NewMongoRepo(db); err != nil {
-		return repos{}, err
+		return repos{}, nil, err
 	}
 	if r.zips, err = zips.NewMongoRepo(db); err != nil {
-		return repos{}, err
+		return repos{}, nil, err
 	}
-	return r, nil
+	return r, ping, nil
 }
 
 // Build builds every service on the MongoDB repositories when cfg.MongoURI is
@@ -81,9 +83,10 @@ func mongoRepos(uri string) (repos, error) {
 func Build(cfg config.Config) (http.Handler, error) {
 	now := func() time.Time { return time.Now().UTC() }
 	r := memoryRepos()
+	var mongoPing func(context.Context) error
 	if cfg.MongoURI != "" {
 		var err error
-		if r, err = mongoRepos(cfg.MongoURI); err != nil {
+		if r, mongoPing, err = mongoRepos(cfg.MongoURI); err != nil {
 			return nil, err
 		}
 	}
@@ -102,6 +105,7 @@ func Build(cfg config.Config) (http.Handler, error) {
 		Config:   cfg,
 		Auth:     auth.New(cfg.AppEnv, cfg.AdminEmails),
 		Accounts: acc, Events: evs, Guests: gst, Uploads: upl, Zips: zp,
+		MongoPing: mongoPing,
 	}), nil
 }
 

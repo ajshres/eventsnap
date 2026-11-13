@@ -81,7 +81,9 @@ async function main() {
   await cleanLeftovers();
   // 1. Health
   const h = await call("GET", "/api/healthz");
-  check(h.status === 200 && Object.values(h.json?.checks ?? {}).every((v) => v === "ok"), `health: ${h.text}`);
+  // "memory" is a pass for mongo only: the API runs on memory repos when MONGO_URI is empty.
+  const healthy = Object.entries(h.json?.checks ?? {}).every(([k, v]) => v === "ok" || (k === "mongo" && v === "memory"));
+  check(h.status === 200 && healthy, `health: ${h.text}`);
 
   // 2. Dev host and a new event
   const me = await call("GET", "/api/me", { headers: HOST });

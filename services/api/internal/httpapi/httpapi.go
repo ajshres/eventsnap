@@ -8,7 +8,6 @@ import (
 	"log"
 	"net"
 	"net/http"
-	"net/url"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -26,28 +25,30 @@ import (
 
 // Deps are the services the adapter routes to.
 type Deps struct {
-	Config   config.Config
-	Auth     auth.Authenticator
-	Accounts *accounts.Service
-	Events   *events.Service
-	Guests   *guests.Service
-	Uploads  *uploads.Service
-	Zips     *zips.Service
+	Config    config.Config
+	Auth      auth.Authenticator
+	Accounts  *accounts.Service
+	Events    *events.Service
+	Guests    *guests.Service
+	Uploads   *uploads.Service
+	Zips      *zips.Service
+	MongoPing func(context.Context) error // pings the MongoDB client; used by /api/healthz when MongoURI is set
 }
 
 type server struct {
-	cfg      config.Config
-	auth     auth.Authenticator
-	accounts *accounts.Service
-	events   *events.Service
-	guests   *guests.Service
-	uploads  *uploads.Service
-	zips     *zips.Service
+	cfg       config.Config
+	auth      auth.Authenticator
+	accounts  *accounts.Service
+	events    *events.Service
+	guests    *guests.Service
+	uploads   *uploads.Service
+	zips      *zips.Service
+	mongoPing func(context.Context) error
 }
 
 // New returns the router.
 func New(d Deps) http.Handler {
-	s := &server{cfg: d.Config, auth: d.Auth, accounts: d.Accounts, events: d.Events, guests: d.Guests, uploads: d.Uploads, zips: d.Zips}
+	s := &server{cfg: d.Config, auth: d.Auth, accounts: d.Accounts, events: d.Events, guests: d.Guests, uploads: d.Uploads, zips: d.Zips, mongoPing: d.MongoPing}
 
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID, middleware.Recoverer, requestLog)
@@ -110,17 +111,23 @@ func tcpCheck(addr string) string {
 func (s *server) healthz(w http.ResponseWriter, r *http.Request) {
 	checks := map[string]string{}
 
-	if s.cfg.MongoURI == "" {
-		checks["mongo"] = "ok" // memory repos: nothing to reach
-	} else if u, err := url.Parse(s.cfg.MongoURI); err == nil && u.Host != "" {
-		checks["mongo"] = tcpCheck(u.Host)
-	} else {
-		checks["mongo"] = "down: bad MONGO_URI"
+	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+	defer cancel()
+
+	switch {
+	case s.cfg.MongoURI == "":
+		checks["mongo"] = "memory" // memory repos: nothing to reach
+	case s.mongoPing == nil:
+		checks["mongo"] = "down: no MongoDB client"
+	default:
+		if err := s.mongoPing(ctx); err != nil {
+			checks["mongo"] = "down: " + err.Error()
+		} else {
+			checks["mongo"] = "ok"
+		}
 	}
 	checks["smtp"] = tcpCheck(s.cfg.SMTPAddr)
 
-	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
-	defer cancel()
 	if err := s.uploads.Ping(ctx); err != nil {
 		checks["s3"] = "down: " + err.Error()
 	} else {
@@ -129,7 +136,7 @@ func (s *server) healthz(w http.ResponseWriter, r *http.Request) {
 
 	status := http.StatusOK
 	for _, v := range checks {
-		if v != "ok" {
+		if v != "ok" && v != "memory" {
 			status = http.StatusServiceUnavailable
 		}
 	}
