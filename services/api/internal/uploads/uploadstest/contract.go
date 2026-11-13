@@ -415,6 +415,113 @@ func RunRepoContract(t *testing.T, newRepo func(t *testing.T) uploads.Repo) {
 		}
 	})
 
+	t.Run("concurrent MarkHidden true and false flips leave a consistent state and lose no upload", func(t *testing.T) {
+		r := newRepo(t)
+		h, ok := r.(hider)
+		if !ok {
+			t.Fatalf("uploads.Repo %T lacks MarkHidden", r)
+		}
+		if err := r.Insert(ctx, uploads.Upload{ID: "u1", TenantID: "t1", EventID: "e1", DeviceToken: "d", Kind: uploads.KindPhoto, Key: "k", Status: uploads.StatusReady, DeclaredBytes: 10}); err != nil {
+			t.Fatal(err)
+		}
+		var wg sync.WaitGroup
+		for i := 0; i < 20; i++ {
+			wg.Add(1)
+			go func(hide bool) {
+				defer wg.Done()
+				if _, err := h.MarkHidden(ctx, "t1", "e1", "u1", hide); err != nil {
+					t.Error(err)
+				}
+			}(i%2 == 0)
+		}
+		wg.Wait()
+		u, err := r.Get(ctx, "e1", "u1")
+		if err != nil || (u.Status != uploads.StatusReady && u.Status != uploads.StatusHidden) {
+			t.Fatalf("after concurrent flips: %+v, %v; want ready or hidden", u, err)
+		}
+	})
+
+	t.Run("10 concurrent MarkDeletedFinished calls: exactly one succeeds", func(t *testing.T) {
+		r := newRepo(t)
+		d, ok := r.(finishedDeleter)
+		if !ok {
+			t.Fatalf("uploads.Repo %T lacks MarkDeletedFinished", r)
+		}
+		if err := r.Insert(ctx, uploads.Upload{ID: "u1", TenantID: "t1", EventID: "e1", DeviceToken: "d", Kind: uploads.KindPhoto, Key: "k", Status: uploads.StatusReady, DeclaredBytes: 10, SizeBytes: 7}); err != nil {
+			t.Fatal(err)
+		}
+		var wg sync.WaitGroup
+		var oks, notFound atomic.Int32
+		for i := 0; i < 10; i++ {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				_, err := d.MarkDeletedFinished(ctx, "t1", "e1", "u1")
+				switch {
+				case err == nil:
+					oks.Add(1)
+				case apperr.CodeOf(err) == apperr.NotFound:
+					notFound.Add(1)
+				default:
+					t.Error(err)
+				}
+			}()
+		}
+		wg.Wait()
+		if oks.Load() != 1 || notFound.Load() != 9 {
+			t.Errorf("%d succeeded, %d NotFound; want 1 and 9", oks.Load(), notFound.Load())
+		}
+	})
+
+	t.Run("ListReady paging across 3 pages returns every ready upload exactly once", func(t *testing.T) {
+		r := newRepo(t)
+		l, ok := r.(lister)
+		if !ok {
+			t.Fatalf("uploads.Repo %T lacks ListReady", r)
+		}
+		base := time.Date(2026, 11, 11, 12, 0, 0, 0, time.UTC)
+		for i := 0; i < 8; i++ {
+			id := string(rune('a' + i))
+			// pairs share a CreatedAt so the id tiebreak is crossed by page edges
+			u := uploads.Upload{ID: id, TenantID: "t1", EventID: "e1", DeviceToken: "d", Kind: uploads.KindPhoto, Key: id, Status: uploads.StatusReady, DeclaredBytes: 10, CreatedAt: base.Add(time.Duration(i/2) * time.Minute)}
+			if err := r.Insert(ctx, u); err != nil {
+				t.Fatal(err)
+			}
+		}
+		seen := map[string]int{}
+		var cur uploads.ListCursor
+		pages := 0
+		for {
+			page, err := l.ListReady(ctx, "t1", "e1", "", cur, 3)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(page) == 0 {
+				break
+			}
+			pages++
+			for _, u := range page {
+				seen[u.ID]++
+			}
+			last := page[len(page)-1]
+			cur = uploads.ListCursor{CreatedAt: last.CreatedAt, ID: last.ID}
+			if pages > 5 {
+				t.Fatal("paging does not terminate")
+			}
+		}
+		if len(seen) != 8 {
+			t.Errorf("saw %d distinct uploads, want 8: %v", len(seen), seen)
+		}
+		for id, n := range seen {
+			if n != 1 {
+				t.Errorf("upload %s seen %d times, want once", id, n)
+			}
+		}
+		if pages != 3 {
+			t.Errorf("%d non-empty pages, want 3", pages)
+		}
+	})
+
 	claim := func(t *testing.T) (uploads.Repo, transitions, claimer) {
 		r, tr := fresh(t)
 		c, ok := r.(claimer)

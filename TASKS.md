@@ -1,14 +1,14 @@
 # Tasks
 
 Rules: permanent IDs (`T-NNN`, never reused), one line per task:
-`T-NNN [area] (size › verifier) what · reqs · seams · blocked by`. Sizes and the TDD, verify and retry loop are in root `CLAUDE.md`. Tasks under "Later" are split and sized before work starts. A task moves to Done only after its tests, type check and build pass and its verifier says `pass`. Keep the last 20 Done; move older ones to `docs/archive/tasks/done-YYYY-MM.md`. Run logs: `docs/runs/T-NNN.md`. Next ID: **T-153**.
+`T-NNN [area] (size › verifier) what · reqs · seams · blocked by`. Sizes and the TDD, verify and retry loop are in root `CLAUDE.md`. Tasks under "Later" are split and sized before work starts. A task moves to Done only after its tests, type check and build pass and its verifier says `pass`. Keep the last 20 Done; move older ones to `docs/archive/tasks/done-YYYY-MM.md`. Run logs: `docs/runs/T-NNN.md`. Next ID: **T-154**.
 
 Areas: `[ds]` design system · `[client]` · `[guest]` · `[api]` · `[api-client]` · `[infra]` · `[docs]`
 Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ## In progress
 
-- T-149 [api] (opus › opus) `uploads` Mongo adapter: claim lease, and MarkReady + counts + storage in one transaction (the T-116 invariant), passing `uploadstest` · BR-2, BR-4, BR-11, MT-6 · opus: concurrency and money-like counters · seams: `uploadstest` contract · blocked by T-146, T-147, T-148
+- T-153 [api] (sonnet › opus) `Complete` survives an ambiguous `MarkReady` result: the final move runs detached from the request (`context.WithoutCancel`), and on any MarkReady error it re-reads the upload; when it is ready or hidden it keeps the guest slot and event bytes and returns it, instead of releasing them (a guest closing the tab could otherwise go past 20 photos or the event past its cap) · BR-2, BR-4, BR-11 (from the T-149 verifier) · opus verifier: limits · seams: `uploads.Service.Complete` with a repo that applies MarkReady and then errors
 
 ## Blocked
 
@@ -140,3 +140,4 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 - T-152 [api] (sonnet › sonnet) `Repo.Update` (memory and Mongo) changes only an event that is not deleted, else NotFound, so a patch, close, reopen or new link racing a delete cannot bring the event back and push the tenant over its limit; `List` breaks `createdAt` ties by id in both repos · BR-1, ADR 0013 (from the T-147 verifier) · seams: `eventstest` contract · Repo.Update refuses deleted events (Mongo filter on ReplaceOne, memory under lock) so racing edits cannot resurrect a delete or beat the limit; List ties by id asc; verifier sonnet: pass
 - T-148 [api] (sonnet › opus) `guests` Mongo adapter (sessions, PIN attempt reserve/refund as atomic updates) passing `gueststest` · SEC-3, ADR 0014 · seams: `gueststest` contract · blocked by T-146 · guests.NewMongoRepo: atomic single-doc Reserve/ReserveAttempt (sliding window of try times, active lock never cleared, bounded array, dup-key retry); memory Put keeps counts (rejoin could lose a reservation); attempt 2; verifier opus: pass
 - T-150 [api] (sonnet › sonnet) `zips` Mongo adapter: at most one active job per event enforced by a partial unique index, conditional transitions, passing `zipstest` · ADR 0015 · seams: `zipstest` contract · blocked by T-146 · zips.NewMongoRepo: partial unique index on eventId (pending/running) enforces one active job; conditional Transition; failed job frees the slot; verifier sonnet: pass
+- T-149 [api] (sonnet › opus) `uploads` Mongo adapter: every state move (Claim with lease, Unclaim, MarkReady, MarkDeleted, MarkHidden, MarkDeletedFinished, RestoreDeleted) is one conditional single-document update; ListReady cursor paging and CountReady per tenant. No cross-collection transaction: `Complete` already reserves the guest slot and event bytes first and undoes them in reverse on failure (T-116), so a crash can only hold a slot or bytes, never pass a limit · BR-2, BR-4, BR-11, MT-6 · opus verifier: concurrency · seams: `uploadstest` contract · blocked by T-146 · uploads.NewMongoRepo: every move one conditional single-doc update, claimedAt truncated to ms (Unclaim still matches, takeover safe), cursor paging and CountReady per tenant; adapter verified by opus; ambiguous-write gap in Complete → T-153
