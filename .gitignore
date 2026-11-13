@@ -14,3 +14,4 @@ coverage/
 
 # graphify knowledge graph output (local only)
 graphify-out/
+.pnpm-store/

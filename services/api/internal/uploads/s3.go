@@ -72,7 +72,14 @@ func (s *s3Storage) PresignPost(ctx context.Context, key, contentType string, ma
 	if err != nil {
 		return Presigned{}, fmt.Errorf("uploads: presign: %w", err)
 	}
-	return Presigned{URL: req.URL, Fields: req.Values, ExpiresAt: issued.Add(ttl)}, nil
+	// The SDK adds the Content-Type condition to the policy but not the field itself. S3 (AWS and Garage) refuses a
+	// POST that lacks a field named in the policy, so the client must send it.
+	fields := make(map[string]string, len(req.Values)+1)
+	for k, v := range req.Values {
+		fields[k] = v
+	}
+	fields["Content-Type"] = contentType
+	return Presigned{URL: req.URL, Fields: fields, ExpiresAt: issued.Add(ttl)}, nil
 }
 
 // PresignGet presigns a GetObject against the public endpoint, the same host PresignPost uses.
