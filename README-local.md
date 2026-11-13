@@ -26,7 +26,7 @@ Check it end to end (needs Node 22 on your machine):
 node scripts/smoke.mjs      # or: make smoke
 ```
 
-It checks health, does a real presigned-POST upload, confirms the stored size, and tries an oversized file. If the last step prints WARN, Garage does not enforce `content-length-range`; the server's check when an upload completes (BR-11) is then the only size limit locally, and you test that rule on real AWS.
+It runs the whole flow and stops at the first failure: health; the dev host (`dev-client`) signs in and creates an event; a guest joins and gets a presigned POST; the file goes to Garage and the upload completes; the host gallery lists it; Download all builds a ZIP that the link downloads (one entry); and an oversized file is refused. It deletes its own event afterwards (and any leftover `Smoke ...` events from a crashed run), so you can run it repeatedly. If the last step prints WARN, Garage does not enforce `content-length-range`; the server's check when an upload completes (BR-11) is then the only size limit locally, and you test that rule on real AWS.
 
 You can also open the guest app, pick a photo, and watch the log.
 

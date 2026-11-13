@@ -24,7 +24,7 @@ logs:
 ps:
 	docker compose ps
 
-smoke:             ## check health and a real upload end to end (needs Node 22 on the host)
+smoke:             ## full end-to-end check against the local stack (needs Node 22 on the host)
 	node scripts/smoke.mjs
 
 lambda:            ## optional: run the real Lambda build with the runtime emulator on :9000
