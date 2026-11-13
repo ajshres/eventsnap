@@ -65,6 +65,12 @@ func newGatedAPI(t *testing.T) (*api, func()) {
 
 func newAPIGated(t *testing.T, trustProxy bool, gate <-chan struct{}) *api {
 	t.Helper()
+	return newAPIRepo(t, trustProxy, gate, nil)
+}
+
+// newAPIRepo is newAPIGated with the events repo optionally wrapped (wrap may be nil).
+func newAPIRepo(t *testing.T, trustProxy bool, gate <-chan struct{}, wrap func(events.Repo) events.Repo) *api {
+	t.Helper()
 	doc, err := openapi3.NewLoader().LoadFromFile(filepath.Join("..", "..", "openapi.yaml"))
 	if err != nil {
 		t.Fatalf("load spec: %v", err)
@@ -77,7 +83,11 @@ func newAPIGated(t *testing.T, trustProxy bool, gate <-chan struct{}) *api {
 
 	var evs *events.Service
 	acc := accounts.New(accounts.NewMemoryRepo(), lateCounter{&evs}, now)
-	evs = events.New(events.NewMemoryRepo(), acc, now, nil)
+	var erepo events.Repo = events.NewMemoryRepo()
+	if wrap != nil {
+		erepo = wrap(erepo)
+	}
+	evs = events.New(erepo, acc, now, nil)
 	gst := guests.New(guests.NewMemoryRepo(), evs, acc, now)
 	n := 0
 	store := uploads.NewFakeStorage()

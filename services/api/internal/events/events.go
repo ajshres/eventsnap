@@ -16,6 +16,7 @@ import (
 	"golang.org/x/crypto/bcrypt"
 
 	"eventsnap/api/internal/accounts"
+	"eventsnap/api/internal/apperr"
 	"eventsnap/api/internal/auth"
 )
 
@@ -57,6 +58,9 @@ type Event struct {
 	ManuallyClosed           bool
 	Disabled                 bool
 	PreviousSlugs            []string
+	// Version counts edits; Repo.Update succeeds only against the version read.
+	// 0 means unversioned: Update then writes unconditionally. Never exposed over HTTP.
+	Version int64
 }
 
 // PinSet reports whether the event is PIN protected.
@@ -77,6 +81,10 @@ type Input struct {
 // ErrSlugTaken is returned by Repo.Insert when the slug already exists.
 var ErrSlugTaken = errors.New("events: slug taken")
 
+// ErrConflict is returned by Repo.Update when the stored event changed since e
+// was read. The HTTP adapter reports it as 409 edit_conflict.
+var ErrConflict = apperr.New(apperr.EditConflict, "the event changed while you were editing; try again")
+
 // Repo stores events. Client methods take the tenant id; an event of another
 // tenant is reported as not found.
 type Repo interface {
@@ -87,7 +95,9 @@ type Repo interface {
 	InsertWithinLimit(ctx context.Context, e Event, maxActive int) error
 	Get(ctx context.Context, tenantID, id string) (Event, error)
 	List(ctx context.Context, tenantID string) ([]Event, error)
-	// Update writes the editable fields of e (name, slugs, status, PIN, colours,
+	// Update writes the editable fields of e only if the stored Version equals
+	// e.Version (else ErrConflict), and bumps it; a slug held by another event is
+	// ErrSlugTaken. It writes the editable fields of e (name, slugs, status, PIN, colours,
 	// dates, flags) and never StorageBytes or UploadCount, so a concurrent
 	// AddStorageWithinCap/RemoveStorage between Get and Update is kept.
 	Update(ctx context.Context, e Event) error
@@ -186,6 +196,7 @@ func (s *Service) Create(ctx context.Context, p auth.Principal, in Input) (Event
 		if err != nil {
 			return Event{}, err
 		}
+		ev.Version = 1
 		return ev, nil
 	}
 	return Event{}, errors.New("events: could not allocate a unique slug")

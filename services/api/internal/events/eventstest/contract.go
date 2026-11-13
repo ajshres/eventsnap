@@ -55,6 +55,18 @@ func RunRepoContract(t *testing.T, newRepo func(t *testing.T) events.Repo) {
 		return r, l
 	}
 
+	deleteEvent := func(t *testing.T, r events.Repo, id, tenant, slug string) {
+		t.Helper()
+		gone, err := r.Get(ctx, tenant, id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		gone.Status = events.StatusDeleted
+		if err := r.Update(ctx, gone); err != nil {
+			t.Fatal(err)
+		}
+	}
+
 	t.Run("InsertWithinLimit stores the event and Get returns it for its tenant", func(t *testing.T) {
 		r, l := fresh(t)
 		if err := l.InsertWithinLimit(ctx, ev("e1", "t1", "a"), 2); err != nil {
@@ -112,11 +124,7 @@ func RunRepoContract(t *testing.T, newRepo func(t *testing.T) events.Repo) {
 	t.Run("deleted events do not count toward the limit", func(t *testing.T) {
 		r, l := fresh(t)
 		_ = l.InsertWithinLimit(ctx, ev("e1", "t1", "a"), 1)
-		gone := ev("e1", "t1", "a")
-		gone.Status = events.StatusDeleted
-		if err := r.Update(ctx, gone); err != nil {
-			t.Fatal(err)
-		}
+		deleteEvent(t, r, "e1", "t1", "a")
 		if err := l.InsertWithinLimit(ctx, ev("e2", "t1", "b"), 1); err != nil {
 			t.Errorf("err = %v, want nil", err)
 		}
@@ -154,7 +162,11 @@ func RunRepoContract(t *testing.T, newRepo func(t *testing.T) events.Repo) {
 		if _, err := r.Get(ctx, "t2", "e1"); apperr.CodeOf(err) != apperr.NotFound {
 			t.Errorf("Get other tenant err = %v, want NotFound", err)
 		}
-		other := ev("e1", "t2", "a")
+		other, err := r.Get(ctx, "t1", "e1")
+		if err != nil {
+			t.Fatal(err)
+		}
+		other.TenantID = "t2"
 		other.Name = "hijack"
 		if err := r.Update(ctx, other); apperr.CodeOf(err) != apperr.NotFound {
 			t.Errorf("Update other tenant err = %v, want NotFound", err)
@@ -181,21 +193,15 @@ func RunRepoContract(t *testing.T, newRepo func(t *testing.T) events.Repo) {
 		}
 	})
 
-	deleteEvent := func(t *testing.T, r events.Repo, id, tenant, slug string) {
-		t.Helper()
-		gone := ev(id, tenant, slug)
-		gone.Status = events.StatusDeleted
-		if err := r.Update(ctx, gone); err != nil {
-			t.Fatal(err)
-		}
-	}
-
 	t.Run("Update on a deleted event is NotFound and the event stays deleted", func(t *testing.T) {
 		r, l := fresh(t)
 		_ = l.InsertWithinLimit(ctx, ev("e1", "t1", "a"), 0)
+		revive, err := r.Get(ctx, "t1", "e1")
+		if err != nil {
+			t.Fatal(err)
+		}
 		deleteEvent(t, r, "e1", "t1", "a")
 		before, _ := r.CountActive(ctx, "t1")
-		revive := ev("e1", "t1", "a")
 		revive.Name = "revived"
 		if err := r.Update(ctx, revive); apperr.CodeOf(err) != apperr.NotFound {
 			t.Errorf("Update deleted err = %v, want NotFound", err)
@@ -245,7 +251,11 @@ func RunRepoContract(t *testing.T, newRepo func(t *testing.T) events.Repo) {
 	t.Run("BySlug finds the current slug and reports a previous slug as replaced", func(t *testing.T) {
 		r, l := fresh(t)
 		_ = l.InsertWithinLimit(ctx, ev("e1", "t1", "old"), 0)
-		moved := ev("e1", "t1", "new")
+		moved, err := r.Get(ctx, "t1", "e1")
+		if err != nil {
+			t.Fatal(err)
+		}
+		moved.Slug = "new"
 		moved.PreviousSlugs = []string{"old"}
 		if err := r.Update(ctx, moved); err != nil {
 			t.Fatal(err)
@@ -362,6 +372,126 @@ func RunRepoContract(t *testing.T, newRepo func(t *testing.T) events.Repo) {
 		deleteEvent(t, r, "e1", "t1", "a")
 		if err := c.AddStorageWithinCap(ctx, "t1", "e1", 10, 5000); apperr.CodeOf(err) != apperr.NotFound {
 			t.Errorf("AddStorageWithinCap on deleted err = %v, want NotFound", err)
+		}
+	})
+
+	t.Run("an Update from a stale Get is ErrConflict and the stored event keeps the earlier change", func(t *testing.T) {
+		r, l := fresh(t)
+		if err := l.InsertWithinLimit(ctx, ev("e1", "t1", "a"), 0); err != nil {
+			t.Fatal(err)
+		}
+		a, err := r.Get(ctx, "t1", "e1")
+		if err != nil {
+			t.Fatal(err)
+		}
+		b, err := r.Get(ctx, "t1", "e1")
+		if err != nil {
+			t.Fatal(err)
+		}
+		a.Name = "from A"
+		if err := r.Update(ctx, a); err != nil {
+			t.Fatal(err)
+		}
+		b.WelcomeMessage = "from B"
+		if err := r.Update(ctx, b); !errors.Is(err, events.ErrConflict) {
+			t.Errorf("stale Update err = %v, want ErrConflict", err)
+		}
+		got, _ := r.Get(ctx, "t1", "e1")
+		if got.Name != "from A" || got.WelcomeMessage != "" {
+			t.Errorf("stored Name = %q, WelcomeMessage = %q; want A's change only", got.Name, got.WelcomeMessage)
+		}
+	})
+
+	t.Run("an Update built from a fresh Get after another Update succeeds", func(t *testing.T) {
+		r, l := fresh(t)
+		if err := l.InsertWithinLimit(ctx, ev("e1", "t1", "a"), 0); err != nil {
+			t.Fatal(err)
+		}
+		a, _ := r.Get(ctx, "t1", "e1")
+		a.Name = "from A"
+		if err := r.Update(ctx, a); err != nil {
+			t.Fatal(err)
+		}
+		again, err := r.Get(ctx, "t1", "e1")
+		if err != nil {
+			t.Fatal(err)
+		}
+		again.WelcomeMessage = "later"
+		if err := r.Update(ctx, again); err != nil {
+			t.Fatalf("fresh Update err = %v, want nil", err)
+		}
+		got, _ := r.Get(ctx, "t1", "e1")
+		if got.Name != "from A" || got.WelcomeMessage != "later" {
+			t.Errorf("stored = %q / %q, want both changes", got.Name, got.WelcomeMessage)
+		}
+	})
+
+	t.Run("an Update that sets a slug used by another event is ErrSlugTaken", func(t *testing.T) {
+		r, l := fresh(t)
+		for _, e := range []events.Event{ev("e1", "t1", "a"), ev("e2", "t2", "b")} {
+			if err := l.InsertWithinLimit(ctx, e, 0); err != nil {
+				t.Fatal(err)
+			}
+		}
+		e2, _ := r.Get(ctx, "t2", "e2")
+		e2.Slug = "a"
+		if err := r.Update(ctx, e2); !errors.Is(err, events.ErrSlugTaken) {
+			t.Errorf("Update to taken slug err = %v, want ErrSlugTaken", err)
+		}
+		got, _ := r.Get(ctx, "t2", "e2")
+		if got.Slug != "b" {
+			t.Errorf("slug = %q, want b", got.Slug)
+		}
+	})
+
+	t.Run("an Update whose Event has Version 0 is ErrConflict when the stored event has a version", func(t *testing.T) {
+		r, l := fresh(t)
+		if err := l.InsertWithinLimit(ctx, ev("e1", "t1", "a"), 0); err != nil {
+			t.Fatal(err)
+		}
+		hand := ev("e1", "t1", "a")
+		hand.Name = "hand built"
+		if err := r.Update(ctx, hand); !errors.Is(err, events.ErrConflict) {
+			t.Errorf("Version 0 Update err = %v, want ErrConflict", err)
+		}
+		got, _ := r.Get(ctx, "t1", "e1")
+		if got.Name != "e1" {
+			t.Errorf("Name = %q, want e1 (unchanged)", got.Name)
+		}
+	})
+
+	t.Run("10 concurrent Updates from one stale read yield exactly 1 success and 9 ErrConflict", func(t *testing.T) {
+		r, l := fresh(t)
+		if err := l.InsertWithinLimit(ctx, ev("e1", "t1", "a"), 0); err != nil {
+			t.Fatal(err)
+		}
+		stored, err := r.Get(ctx, "t1", "e1")
+		if err != nil {
+			t.Fatal(err)
+		}
+		var ok, conflict, other atomic.Int32
+		var wg sync.WaitGroup
+		for i := 0; i < 10; i++ {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				e := stored
+				e.Name = fmt.Sprint("name", i)
+				switch err := r.Update(ctx, e); {
+				case err == nil:
+					ok.Add(1)
+				case errors.Is(err, events.ErrConflict):
+					conflict.Add(1)
+				default:
+					other.Add(1)
+				}
+			}()
+		}
+		wg.Wait()
+		got, _ := r.Get(ctx, "t1", "e1")
+		if ok.Load() != 1 || conflict.Load() != 9 || other.Load() != 0 || got.Version != stored.Version+1 {
+			t.Errorf("ok %d, conflict %d, other %d, version %d (read %d); want 1, 9, 0, read+1",
+				ok.Load(), conflict.Load(), other.Load(), got.Version, stored.Version)
 		}
 	})
 }

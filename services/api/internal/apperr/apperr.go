@@ -36,6 +36,7 @@ const (
 	FileTypeNotAllowed Code = "file_type_not_allowed"
 	NotUploaded        Code = "not_uploaded"
 	UploadInProgress   Code = "upload_in_progress"
+	EditConflict       Code = "edit_conflict"
 )
 
 // Error is an application error. Message is safe to show to users.

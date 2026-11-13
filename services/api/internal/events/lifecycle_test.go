@@ -214,3 +214,46 @@ func TestUpdateEventDateLaterWithStaleWindowStartIsRejected(t *testing.T) {
 		t.Errorf("rejected update was stored: %v", stored.EventDate)
 	}
 }
+
+// conflictOnce wraps a Repo: before the first Update it lets a manual close
+// land (as a concurrent request would), so that Update is stale.
+type conflictOnce struct {
+	events.Repo
+	closeFirst func()
+	done       bool
+}
+
+func (c *conflictOnce) Update(ctx context.Context, e events.Event) error {
+	if !c.done {
+		c.done = true
+		c.closeFirst()
+	}
+	return c.Repo.Update(ctx, e)
+}
+
+func TestStaleRenameRetriesAndCannotReopenAClosedEvent(t *testing.T) {
+	ctx := context.Background()
+	mem := events.NewMemoryRepo()
+	wrap := &conflictOnce{Repo: mem}
+	svc := events.New(wrap, fakeEnts{"t1": free}, func() time.Time { return now }, events.RandomSlug)
+	ev := createOne(t, svc, "t1")
+	wrap.closeFirst = func() {
+		if _, err := svc.Close(ctx, client("t1"), ev.ID); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	// The rename's first Update is stale (a close landed after its Get): the
+	// repo reports a conflict and the Service retries once from a fresh Get.
+	got, err := svc.Update(ctx, client("t1"), ev.ID, events.Patch{Name: strp("Renamed")})
+	if err != nil {
+		t.Fatalf("rename err = %v, want nil after one retry", err)
+	}
+	if got.Name != "Renamed" || got.Status != events.StatusClosed {
+		t.Errorf("returned name/status = %q/%q, want Renamed/closed", got.Name, got.Status)
+	}
+	stored, _ := svc.Get(ctx, client("t1"), ev.ID)
+	if stored.Name != "Renamed" || stored.Status != events.StatusClosed || !stored.ManuallyClosed {
+		t.Errorf("stored = %q status %q closed=%v, want renamed and still closed", stored.Name, stored.Status, stored.ManuallyClosed)
+	}
+}

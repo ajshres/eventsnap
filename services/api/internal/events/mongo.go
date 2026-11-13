@@ -34,6 +34,7 @@ type eventDoc struct {
 	CreatedAt           time.Time `bson:"createdAt"`
 	ManuallyClosed      bool      `bson:"manuallyClosed"`
 	Disabled            bool      `bson:"disabled"`
+	Version             int64     `bson:"version"`
 }
 
 func toEventDoc(e Event) eventDoc {
@@ -48,6 +49,7 @@ func toEventDoc(e Event) eventDoc {
 		PinHash: e.PinHash, WindowStart: e.WindowStart, WindowEnd: e.WindowEnd, ExpiresAt: e.ExpiresAt,
 		Status: string(e.Status), GuestGalleryVisible: e.GuestGalleryVisible, StorageBytes: e.StorageBytes,
 		UploadCount: e.UploadCount, CreatedAt: e.CreatedAt, ManuallyClosed: e.ManuallyClosed, Disabled: e.Disabled,
+		Version: e.Version,
 	}
 }
 
@@ -62,7 +64,7 @@ func (d eventDoc) event() Event {
 		PinHash: d.PinHash, WindowStart: d.WindowStart, WindowEnd: d.WindowEnd, ExpiresAt: d.ExpiresAt,
 		Status: Status(d.Status), GuestGalleryVisible: d.GuestGalleryVisible, StorageBytes: d.StorageBytes,
 		UploadCount: d.UploadCount, CreatedAt: d.CreatedAt, ManuallyClosed: d.ManuallyClosed,
-		Disabled: d.Disabled, PreviousSlugs: prev,
+		Disabled: d.Disabled, PreviousSlugs: prev, Version: d.Version,
 	}
 }
 
@@ -133,7 +135,9 @@ func (m *mongoRepo) InsertWithinLimit(ctx context.Context, e Event, maxActive in
 				return nil, apperr.New(apperr.EventLimitReached, "event limit reached")
 			}
 		}
-		_, err := m.events.InsertOne(ctx, toEventDoc(e))
+		doc := toEventDoc(e)
+		doc.Version = 1
+		_, err := m.events.InsertOne(ctx, doc)
 		return nil, err
 	})
 	return slugErr(err)
@@ -182,14 +186,32 @@ func (m *mongoRepo) Update(ctx context.Context, e Event) error {
 		"status": d.Status, "guestGalleryVisible": d.GuestGalleryVisible, "manuallyClosed": d.ManuallyClosed,
 		"disabled": d.Disabled,
 	}
-	res, err := m.events.UpdateOne(ctx, bson.M{"_id": e.ID, "tenantId": e.TenantID, "status": bson.M{"$ne": string(StatusDeleted)}}, bson.M{"$set": set})
+	// Version 0 means the stored document has no version field (written before
+	// versions existed); any other value must match the stored one.
+	f := bson.M{"_id": e.ID, "tenantId": e.TenantID, "status": bson.M{"$ne": string(StatusDeleted)}}
+	if e.Version == 0 {
+		f["version"] = bson.M{"$exists": false}
+	} else {
+		f["version"] = e.Version
+	}
+	set["version"] = e.Version + 1
+	res, err := m.events.UpdateOne(ctx, f, bson.M{"$set": set})
 	if err != nil {
 		return slugErr(err)
 	}
-	if res.MatchedCount == 0 {
+	if res.MatchedCount > 0 {
+		return nil
+	}
+	exists := activeFilter(e.TenantID)
+	exists["_id"] = e.ID
+	n, err := m.events.CountDocuments(ctx, exists)
+	if err != nil {
+		return err
+	}
+	if n == 0 {
 		return notFound()
 	}
-	return nil
+	return ErrConflict
 }
 
 func (m *mongoRepo) CountActive(ctx context.Context, tenantID string) (int, error) {

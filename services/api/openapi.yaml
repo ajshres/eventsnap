@@ -51,7 +51,7 @@ components:
       description: not_found
       content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
     Conflict:
-      description: event_limit_reached, event_replaced, window_closed or upload_in_progress (retry shortly)
+      description: event_limit_reached, event_replaced, window_closed, upload_in_progress or edit_conflict (retry shortly)
       content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
     Gone:
       description: event_expired, window_closed or event_disabled
@@ -122,6 +122,7 @@ components:
             - file_type_not_allowed
             - not_uploaded
             - upload_in_progress
+            - edit_conflict
         message: { type: string }
         attemptsLeft:
           type: integer
@@ -364,6 +365,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
     delete:
       operationId: deleteEvent
       summary: Delete an event
@@ -373,6 +375,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /api/events/{eventId}/regenerate-link:
     parameters: [{ $ref: '#/components/parameters/EventId' }]
     post:
@@ -387,6 +390,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /api/events/{eventId}/close:
     parameters: [{ $ref: '#/components/parameters/EventId' }]
     post:
@@ -400,6 +404,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /api/events/{eventId}/reopen:
     parameters: [{ $ref: '#/components/parameters/EventId' }]
     post:
@@ -413,6 +418,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
         '410': { $ref: '#/components/responses/Gone' }
   /api/events/{eventId}/uploads:
     parameters: [{ $ref: '#/components/parameters/EventId' }]

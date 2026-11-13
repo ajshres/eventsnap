@@ -47,6 +47,7 @@ func (r *memoryRepo) InsertWithinLimit(_ context.Context, e Event, maxActive int
 			return ErrSlugTaken
 		}
 	}
+	e.Version = 1
 	r.events = append(r.events, clone(e))
 	return nil
 }
@@ -94,7 +95,24 @@ func (r *memoryRepo) Update(_ context.Context, e Event) error {
 	defer r.mu.Unlock()
 	for i, x := range r.events {
 		if x.ID == e.ID && x.TenantID == e.TenantID && x.Status != StatusDeleted {
+			if x.Version != e.Version {
+				return ErrConflict
+			}
+			for _, o := range r.events {
+				if o.ID == e.ID || o.Status == StatusDeleted {
+					continue
+				}
+				if o.Slug == e.Slug || slices.Contains(o.PreviousSlugs, e.Slug) {
+					return ErrSlugTaken
+				}
+				for _, p := range e.PreviousSlugs {
+					if o.Slug == p || slices.Contains(o.PreviousSlugs, p) {
+						return ErrSlugTaken
+					}
+				}
+			}
 			applyEdit(&r.events[i], e)
+			r.events[i].Version++
 			return nil
 		}
 	}

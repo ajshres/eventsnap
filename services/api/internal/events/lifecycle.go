@@ -33,10 +33,30 @@ func pick[T any](dst *T, src *T) {
 
 // Update applies p to the tenant's event after validating the merged result.
 func (s *Service) Update(ctx context.Context, pr auth.Principal, id string, p Patch) (Event, error) {
-	ev, err := s.repo.Get(ctx, pr.TenantID, id)
-	if err != nil {
-		return Event{}, err
+	return s.edit(ctx, pr, id, func(ev Event) (Event, error) { return s.applyPatch(ctx, pr, ev, p) })
+}
+
+// edit reads the event, applies fn and stores the result. When the event
+// changed in between (ErrConflict) it retries once from a fresh read.
+func (s *Service) edit(ctx context.Context, pr auth.Principal, id string, fn func(Event) (Event, error)) (Event, error) {
+	var err error
+	for attempt := 0; attempt < 2; attempt++ {
+		var ev Event
+		if ev, err = s.repo.Get(ctx, pr.TenantID, id); err != nil {
+			return Event{}, err
+		}
+		if ev, err = fn(ev); err != nil {
+			if errors.Is(err, ErrConflict) {
+				continue
+			}
+			return Event{}, err
+		}
+		return ev, nil
 	}
+	return Event{}, err
+}
+
+func (s *Service) applyPatch(ctx context.Context, pr auth.Principal, ev Event, p Patch) (Event, error) {
 	ents, err := s.ents.Entitlements(ctx, pr.TenantID)
 	if err != nil {
 		return Event{}, err
@@ -86,12 +106,11 @@ func (s *Service) Update(ctx context.Context, pr auth.Principal, id string, p Pa
 
 // Delete soft-deletes the tenant's event (BR-9).
 func (s *Service) Delete(ctx context.Context, pr auth.Principal, id string) error {
-	ev, err := s.repo.Get(ctx, pr.TenantID, id)
-	if err != nil {
-		return err
-	}
-	ev.Status = StatusDeleted
-	return s.repo.Update(ctx, ev)
+	_, err := s.edit(ctx, pr, id, func(ev Event) (Event, error) {
+		ev.Status = StatusDeleted
+		return ev, s.repo.Update(ctx, ev)
+	})
+	return err
 }
 
 // Close manually closes the event (FR-C8).
@@ -105,10 +124,10 @@ func (s *Service) Reopen(ctx context.Context, pr auth.Principal, id string) (Eve
 }
 
 func (s *Service) setClosed(ctx context.Context, pr auth.Principal, id string, closed bool) (Event, error) {
-	ev, err := s.repo.Get(ctx, pr.TenantID, id)
-	if err != nil {
-		return Event{}, err
-	}
+	return s.edit(ctx, pr, id, func(ev Event) (Event, error) { return s.applyClosed(ctx, ev, closed) })
+}
+
+func (s *Service) applyClosed(ctx context.Context, ev Event, closed bool) (Event, error) {
 	now := s.now()
 	if !closed {
 		if now.After(ev.ExpiresAt) {
@@ -128,10 +147,10 @@ func (s *Service) setClosed(ctx context.Context, pr auth.Principal, id string, c
 
 // RegenerateLink gives the event a new slug; the old one stays resolvable (QR-7).
 func (s *Service) RegenerateLink(ctx context.Context, pr auth.Principal, id string) (Event, error) {
-	ev, err := s.repo.Get(ctx, pr.TenantID, id)
-	if err != nil {
-		return Event{}, err
-	}
+	return s.edit(ctx, pr, id, func(ev Event) (Event, error) { return s.regenerate(ctx, ev) })
+}
+
+func (s *Service) regenerate(ctx context.Context, ev Event) (Event, error) {
 	for i := 0; i < maxSlugAttempts; i++ {
 		cand := s.slugs()
 		if cand == ev.Slug || slices.Contains(ev.PreviousSlugs, cand) {

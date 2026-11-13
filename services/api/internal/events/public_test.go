@@ -63,6 +63,10 @@ func TestPublicStatusFollowsClock(t *testing.T) {
 			svc, repo, clock := publicSetup(t, fakeTenants{guestEnts, "standard"})
 			ev := createOne2(t, svc)
 			if c.mutate != nil {
+				ev, err := repo.Get(ctx, ev.TenantID, ev.ID)
+				if err != nil {
+					t.Fatal(err)
+				}
 				c.mutate(&ev)
 				if err := repo.Update(ctx, ev); err != nil {
 					t.Fatal(err)
@@ -246,6 +250,10 @@ func TestPublicFillsDefaultsForUnsetFields(t *testing.T) {
 	ctx := context.Background()
 	svc, repo, clock := publicSetup(t, fakeTenants{guestEnts, ""})
 	ev := createOne2(t, svc)
+	ev, err := repo.Get(ctx, ev.TenantID, ev.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
 	ev.Type, ev.AccentColor = "", ""
 	if err := repo.Update(ctx, ev); err != nil {
 		t.Fatal(err)
