@@ -44,6 +44,8 @@ You can also open the guest app, pick a photo, and watch the log.
 
 Not emulated locally: Cognito sign-in, CloudFront signed cookies, Turnstile. `APP_ENV` is required (`local`, `dev` or `prod`); the API refuses to start without it, and docker-compose sets `local`. docker-compose runs the API with `APP_ENV=local`, which accepts the development tokens `dev-client` and `dev-admin` (ADR 0012), so you can use the client without Google, Facebook or Microsoft. CloudFront behavior, lifecycle timing, versioning, Cognito and the 100-device burst test run on a real AWS dev stack before production (TR-17).
 
+**Production lifecycle:** the production bucket needs the same rules as `infra/local/lifecycle.json`, including `zips/` objects expiring after 1 day (ADR 0017). S3 runs lifecycle rules about once a day, so a zip can outlive its day by some hours.
+
 ## Day to day
 
 ```

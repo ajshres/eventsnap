@@ -21,7 +21,7 @@ echo "Bucket '$BUCKET' is ready."
 echo "Applying CORS ..."
 $S3 put-bucket-cors --bucket "$BUCKET" --cors-configuration file:///init/cors.json
 
-echo "Applying lifecycle (abort incomplete multipart after 1 day, expire at 90 days) ..."
+echo "Applying lifecycle (abort incomplete multipart after 1 day, expire at 90 days, expire zips/ after 1 day) ..."
 $S3 put-bucket-lifecycle-configuration --bucket "$BUCKET" --lifecycle-configuration file:///init/lifecycle.json
 
 echo "Trying to turn on versioning (TR-7). Garage may not support it; that is reported, not fatal."
