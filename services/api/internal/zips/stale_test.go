@@ -12,7 +12,7 @@ import (
 	"eventsnap/api/internal/zips"
 )
 
-// Requirements: ADR 0015 (T-143). A job still pending or running 15 minutes
+// Requirements: ADR 0017 (T-143). A job still pending or running 15 minutes
 // after CreatedAt reads as failed and no longer blocks Start.
 
 func TestGetStaleUnfinishedJobReadsAsFailedAtFifteenMinutes(t *testing.T) {

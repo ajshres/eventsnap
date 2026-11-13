@@ -46,8 +46,8 @@ services/api/
     events/    events: create, edit, close, new link, public lookup
     guests/    guest sessions, PIN check and lockout (IP counter keyed by IPv4 or IPv6 /64), allowance
     uploads/   Begin and Complete behind a Storage port (S3 / fake); Complete claims the upload (2-min lease), reserves the guest slot and event bytes atomically, then marks it ready; host gallery (tenant-scoped): List (cursor paged, newest first), SetHidden (hidden is finished, frees nothing), Delete (gives event bytes back, never the guest slot), DownloadURL; 15-min signed GET URLs
-    zips/      ZIP of an event as a background job (ADR 0015): Start, Get with poll hint and 15-min link, Build streams ready and hidden uploads
-    notify/    Mailer port: smtp locally, ses in prod    (planned)
+    zips/      ZIP of an event as a background job (ADR 0017): Start, Get with poll hint and 15-min link, Build streams ready and hidden uploads
+    notify/    Mailer port over SMTP: Mailpit locally, Gmail for trials, SES SMTP in prod (ADR 0016, T-168)
 ```
 
 Endpoints today:
