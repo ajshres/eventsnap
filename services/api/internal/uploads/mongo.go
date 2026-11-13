@@ -2,7 +2,6 @@ package uploads
 
 import (
 	"context"
-	"errors"
 	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -10,6 +9,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 
 	"eventsnap/api/internal/apperr"
+	"eventsnap/api/internal/mongostore"
 )
 
 type uploadDoc struct {
@@ -56,12 +56,10 @@ type mongoRepo struct {
 // indexes ListReady and the per-event lookups use.
 func NewMongoRepo(db *mongo.Database) (Repo, error) {
 	m := &mongoRepo{col: db.Collection("uploads")}
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	_, err := m.col.Indexes().CreateMany(ctx, []mongo.IndexModel{
-		{Keys: bson.D{{Key: "eventId", Value: 1}, {Key: "status", Value: 1}, {Key: "createdAt", Value: -1}, {Key: "_id", Value: -1}}},
-		{Keys: bson.D{{Key: "tenantId", Value: 1}, {Key: "eventId", Value: 1}}},
-	})
+	err := mongostore.EnsureIndexes(m.col,
+		mongo.IndexModel{Keys: bson.D{{Key: "eventId", Value: 1}, {Key: "status", Value: 1}, {Key: "createdAt", Value: -1}, {Key: "_id", Value: -1}}},
+		mongo.IndexModel{Keys: bson.D{{Key: "tenantId", Value: 1}, {Key: "eventId", Value: 1}}},
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -92,11 +90,8 @@ func (m *mongoRepo) Insert(ctx context.Context, u Upload) error {
 func (m *mongoRepo) Get(ctx context.Context, eventID, uploadID string) (Upload, error) {
 	var d uploadDoc
 	err := m.col.FindOne(ctx, idFilter(eventID, uploadID)).Decode(&d)
-	if errors.Is(err, mongo.ErrNoDocuments) {
-		return Upload{}, notFound()
-	}
 	if err != nil {
-		return Upload{}, err
+		return Upload{}, mongostore.NotFoundIfNoDocuments(err, "upload not found")
 	}
 	return d.upload(), nil
 }
@@ -106,10 +101,7 @@ func (m *mongoRepo) Update(ctx context.Context, u Upload) error {
 	if err != nil {
 		return err
 	}
-	if res.MatchedCount == 0 {
-		return notFound()
-	}
-	return nil
+	return mongostore.MatchedOrNotFound(res, "upload not found")
 }
 
 // move applies update where filter matches. A miss is NotFound when the upload does
@@ -173,11 +165,8 @@ func (m *mongoRepo) findAndSet(ctx context.Context, filter bson.D, to Status, rd
 	err := m.col.FindOneAndUpdate(ctx, filter,
 		bson.D{{Key: "$set", Value: bson.D{eq("status", string(to))}}},
 		options.FindOneAndUpdate().SetReturnDocument(rd)).Decode(&d)
-	if errors.Is(err, mongo.ErrNoDocuments) {
-		return Upload{}, notFound()
-	}
 	if err != nil {
-		return Upload{}, err
+		return Upload{}, mongostore.NotFoundIfNoDocuments(err, "upload not found")
 	}
 	return d.upload(), nil
 }

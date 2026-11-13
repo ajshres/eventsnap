@@ -10,6 +10,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 
 	"eventsnap/api/internal/apperr"
+	"eventsnap/api/internal/mongostore"
 )
 
 type jobDoc struct {
@@ -36,21 +37,17 @@ type mongoRepo struct {
 // partial unique index so an event has at most one pending or running job.
 func NewMongoRepo(db *mongo.Database) (Repo, error) {
 	m := &mongoRepo{jobs: db.Collection("zip_jobs")}
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	_, err := m.jobs.Indexes().CreateOne(ctx, mongo.IndexModel{
-		Keys: bson.D{{Key: "eventId", Value: 1}},
-		Options: options.Index().SetUnique(true).SetPartialFilterExpression(
-			bson.D{{Key: "status", Value: bson.D{{Key: "$in", Value: bson.A{"pending", "running"}}}}}),
-	})
-	if err != nil {
-		return nil, err
-	}
-	// TTL index: finished and failed jobs carry expireAt; pending and running ones have none and stay.
-	_, err = m.jobs.Indexes().CreateOne(ctx, mongo.IndexModel{
-		Keys:    bson.D{{Key: "expireAt", Value: 1}},
-		Options: options.Index().SetExpireAfterSeconds(0),
-	})
+	// The second is a TTL index: finished and failed jobs carry expireAt; pending and running ones have none and stay.
+	err := mongostore.EnsureIndexes(m.jobs,
+		mongo.IndexModel{
+			Keys: bson.D{{Key: "eventId", Value: 1}},
+			Options: options.Index().SetUnique(true).SetPartialFilterExpression(
+				bson.D{{Key: "status", Value: bson.D{{Key: "$in", Value: bson.A{"pending", "running"}}}}}),
+		},
+		mongo.IndexModel{
+			Keys:    bson.D{{Key: "expireAt", Value: 1}},
+			Options: options.Index().SetExpireAfterSeconds(0),
+		})
 	if err != nil {
 		return nil, err
 	}

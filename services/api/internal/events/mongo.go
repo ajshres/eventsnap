@@ -2,7 +2,6 @@ package events
 
 import (
 	"context"
-	"errors"
 	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -10,6 +9,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 
 	"eventsnap/api/internal/apperr"
+	"eventsnap/api/internal/mongostore"
 )
 
 type eventDoc struct {
@@ -78,12 +78,10 @@ type mongoRepo struct {
 // held, and (tenantId, status) for listing and counting.
 func NewMongoRepo(db *mongo.Database) (Repo, error) {
 	m := &mongoRepo{client: db.Client(), events: db.Collection("events"), guards: db.Collection("event_guards")}
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	_, err := m.events.Indexes().CreateMany(ctx, []mongo.IndexModel{
-		{Keys: bson.D{{Key: "slugs", Value: 1}}, Options: options.Index().SetUnique(true)},
-		{Keys: bson.D{{Key: "tenantId", Value: 1}, {Key: "status", Value: 1}}},
-	})
+	err := mongostore.EnsureIndexes(m.events,
+		mongo.IndexModel{Keys: bson.D{{Key: "slugs", Value: 1}}, Options: options.Index().SetUnique(true)},
+		mongo.IndexModel{Keys: bson.D{{Key: "tenantId", Value: 1}, {Key: "status", Value: 1}}},
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -152,10 +150,7 @@ func (m *mongoRepo) Get(ctx context.Context, tenantID, id string) (Event, error)
 func (m *mongoRepo) findOne(ctx context.Context, f bson.M) (Event, error) {
 	var d eventDoc
 	if err := m.events.FindOne(ctx, f).Decode(&d); err != nil {
-		if errors.Is(err, mongo.ErrNoDocuments) {
-			return Event{}, notFound()
-		}
-		return Event{}, err
+		return Event{}, mongostore.NotFoundIfNoDocuments(err, "event not found")
 	}
 	return d.event(), nil
 }
@@ -228,10 +223,7 @@ func (m *mongoRepo) incStorage(ctx context.Context, tenantID, id string, delta i
 	if err != nil {
 		return err
 	}
-	if res.MatchedCount == 0 {
-		return notFound()
-	}
-	return nil
+	return mongostore.MatchedOrNotFound(res, "event not found")
 }
 
 func (m *mongoRepo) AddStorage(ctx context.Context, tenantID, id string, delta int64) error {

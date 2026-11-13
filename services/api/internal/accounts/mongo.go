@@ -2,15 +2,14 @@ package accounts
 
 import (
 	"context"
-	"errors"
 	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 
-	"eventsnap/api/internal/apperr"
 	"eventsnap/api/internal/auth"
+	"eventsnap/api/internal/mongostore"
 )
 
 type tenantDoc struct {
@@ -81,10 +80,7 @@ func NewMongoRepo(db *mongo.Database) (Repo, error) {
 func (m *mongoRepo) GetTenant(ctx context.Context, id string) (Tenant, error) {
 	var d tenantDoc
 	if err := m.tenants.FindOne(ctx, bson.M{"_id": id}).Decode(&d); err != nil {
-		if errors.Is(err, mongo.ErrNoDocuments) {
-			return Tenant{}, apperr.New(apperr.NotFound, "tenant not found")
-		}
-		return Tenant{}, err
+		return Tenant{}, mongostore.NotFoundIfNoDocuments(err, "tenant not found")
 	}
 	return d.tenant(), nil
 }
@@ -97,10 +93,7 @@ func (m *mongoRepo) PutTenant(ctx context.Context, t Tenant) error {
 func (m *mongoRepo) GetUser(ctx context.Context, id string) (User, error) {
 	var d userDoc
 	if err := m.users.FindOne(ctx, bson.M{"_id": id}).Decode(&d); err != nil {
-		if errors.Is(err, mongo.ErrNoDocuments) {
-			return User{}, apperr.New(apperr.NotFound, "user not found")
-		}
-		return User{}, err
+		return User{}, mongostore.NotFoundIfNoDocuments(err, "user not found")
 	}
 	return d.user(), nil
 }

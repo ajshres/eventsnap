@@ -10,6 +10,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 
 	"eventsnap/api/internal/apperr"
+	"eventsnap/api/internal/mongostore"
 )
 
 type sessionID struct {
@@ -43,10 +44,8 @@ type mongoRepo struct {
 // collections of db. Every limit check is one atomic document operation.
 func NewMongoRepo(db *mongo.Database) (Repo, error) {
 	m := &mongoRepo{sessions: db.Collection("guest_sessions"), attempts: db.Collection("pin_attempts")}
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
 	// TTL index: expiresAt is past the window and any lock, so old counters are removed.
-	_, err := m.attempts.Indexes().CreateOne(ctx, mongo.IndexModel{
+	err := mongostore.EnsureIndexes(m.attempts, mongo.IndexModel{
 		Keys:    bson.D{{Key: "expiresAt", Value: 1}},
 		Options: options.Index().SetExpireAfterSeconds(0),
 	})
@@ -70,11 +69,8 @@ func countField(video bool) string {
 func (m *mongoRepo) Get(ctx context.Context, eventID, token string) (Session, error) {
 	var d sessionDoc
 	err := m.sessions.FindOne(ctx, bson.M{"_id": sid(eventID, token)}).Decode(&d)
-	if errors.Is(err, mongo.ErrNoDocuments) {
-		return Session{}, notFound()
-	}
 	if err != nil {
-		return Session{}, err
+		return Session{}, mongostore.NotFoundIfNoDocuments(err, "session not found")
 	}
 	return Session{
 		ID: d.SessionID, EventID: eventID, TenantID: d.TenantID, DeviceToken: token,
@@ -109,10 +105,7 @@ func (m *mongoRepo) IncrementCounts(ctx context.Context, eventID, token string, 
 	if err != nil {
 		return err
 	}
-	if res.MatchedCount == 0 {
-		return notFound()
-	}
-	return nil
+	return mongostore.MatchedOrNotFound(res, "session not found")
 }
 
 func (m *mongoRepo) Reserve(ctx context.Context, eventID, token string, video bool, limit int) error {

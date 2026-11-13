@@ -6,12 +6,12 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"strings"
 	"testing"
 
 	"eventsnap/api/internal/app"
 	"eventsnap/api/internal/config"
+	"eventsnap/api/internal/mongostore/mongostoretest"
 )
 
 func TestBuildLocalConfigBuildsTheHandler(t *testing.T) {
@@ -40,7 +40,7 @@ func do(h http.Handler, method, path, body string) *httptest.ResponseRecorder {
 }
 
 func TestBuildWithMongoURIPersistsEvents(t *testing.T) {
-	uri := os.Getenv("MONGO_TEST_URI")
+	uri := mongostoretest.URI()
 	if uri == "" {
 		t.Skip("MONGO_TEST_URI not set")
 	}

@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"os"
 	"testing"
 	"time"
 
@@ -13,11 +14,15 @@ import (
 	"eventsnap/api/internal/mongostore"
 )
 
+// URI returns the MongoDB URI for tests (MONGO_TEST_URI), or "" when unset. It is
+// the one place test code reads that variable.
+func URI() string { return os.Getenv("MONGO_TEST_URI") }
+
 // DB returns a uniquely named database, dropped on cleanup. It skips the test
 // when MONGO_TEST_URI is unset.
 func DB(t *testing.T) *mongo.Database {
 	t.Helper()
-	uri := getenv("MONGO_TEST_URI")
+	uri := URI()
 	if uri == "" {
 		t.Skip("MONGO_TEST_URI not set")
 	}
