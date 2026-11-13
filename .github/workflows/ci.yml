@@ -26,6 +26,7 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test # pnpm -r: design-system, client, guest, api-client
       - run: pnpm lint
+      - run: pnpm test:lint-rules
       - run: pnpm --filter client build
       - run: pnpm --filter guest build # includes the bundle budget check
 

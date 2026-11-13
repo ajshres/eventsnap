@@ -1,14 +1,13 @@
 # Tasks
 
 Rules: permanent IDs (`T-NNN`, never reused), one line per task:
-`T-NNN [area] (size › verifier) what · reqs · seams · blocked by`. Sizes and the TDD, verify and retry loop are in root `CLAUDE.md`. Tasks under "Later" are split and sized before work starts. A task moves to Done only after its tests, type check and build pass and its verifier says `pass`. Keep the last 20 Done; move older ones to `docs/archive/tasks/done-YYYY-MM.md`. Run logs: `docs/runs/T-NNN.md`. Next ID: **T-158**.
+`T-NNN [area] (size › verifier) what · reqs · seams · blocked by`. Sizes and the TDD, verify and retry loop are in root `CLAUDE.md`. Tasks under "Later" are split and sized before work starts. A task moves to Done only after its tests, type check and build pass and its verifier says `pass`. Keep the last 20 Done; move older ones to `docs/archive/tasks/done-YYYY-MM.md`. Run logs: `docs/runs/T-NNN.md`. Next ID: **T-159**.
 
 Areas: `[ds]` design system · `[client]` · `[guest]` · `[api]` · `[api-client]` · `[infra]` · `[docs]`
 Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ## In progress
 
-- T-157 [infra] (haiku › sonnet) Apps resolve the named breakpoints (`postcss-custom-media` in the client and guest Vite config, reading the design system's `breakpoints.css`) and Stylelint refuses raw `px` media queries in client, guest and design-system CSS (`media-query-no-invalid` plus a disallowed-list for `width` features with px values) · ADR 0005 · seams: `pnpm lint` fails on a fixture with `@media (max-width: 600px)` and passes with `@media (--es-narrow)` · blocked by T-006
 
 ## Blocked
 
@@ -17,6 +16,7 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 ## Todo
 
 
+- T-158 [infra] (haiku › sonnet) Media-query rule also refuses `em`/`rem` width and height values (only `--es-*` names and non-size features pass), and the lint-rule test covers a design-system fixture through `stylelint.ds.config.mjs` · ADR 0005 (from the T-157 verifier) · seams: `scripts/lint-rules.test.mjs`
 ### Wave 0: foundations (no dependencies)
 
 ### Wave 1: API modules
@@ -145,3 +145,4 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 - T-005 [ds] (haiku › sonnet) Layout tokens `--es-layout-max-width`, `--es-layout-gutter`, `--es-header-height`; DesktopLayout and AppHeader use them instead of raw values · ADR 0005 · seams: `tokens.test.ts`; templates render unchanged · --es-layout-max-width 1100px, --es-layout-gutter 40px, --es-header-height 68px; DesktopLayout and AppHeader use them; --es-size-header removed (CHANGELOG Breaking); look unchanged; verifier sonnet: pass
 - T-006 [ds] (haiku › sonnet) Named breakpoints: `src/styles/breakpoints.css` defines `@custom-media --es-narrow (max-width: 600px)` and `--es-phone-small (max-width: 360px)`, exported in `dist/`; DesktopLayout, PhoneLayout and AppHeader use them; the design-system build resolves them · ADR 0005 · seams: build output has no `--es-narrow` left unresolved; `tokens.test.ts` lists the names · breakpoints.css defines --es-narrow (600px) and --es-phone-small (360px); layouts use them; postcss-custom-media resolves them in the build (dist has real widths, names only in exported dist/breakpoints.css); verifier sonnet: pass
 - T-007 [ds] (sonnet › sonnet) Named themes: `[data-theme="venue"]` (dark wall for G9, colours from `live-display.html`) redefines every semantic colour token; a Storybook theme switcher · ADR 0004 · seams: `tokens.test.ts` (venue sets every semantic colour token light sets; text/background pairs meet 4.5:1) · blocked by T-004 · [data-theme=venue] redefines all 38 colour tokens from live-display.html (night/mint base tokens); contrast 5.8 to 17.7 on all checked pairs; Storybook light/venue switcher; verifier sonnet: pass
+- T-157 [infra] (haiku › sonnet) Apps resolve the named breakpoints (`postcss-custom-media` in the client and guest Vite config, reading the design system's `breakpoints.css`) and Stylelint refuses raw `px` media queries in client, guest and design-system CSS (`media-query-no-invalid` plus a disallowed-list for `width` features with px values) · ADR 0005 · seams: `pnpm lint` fails on a fixture with `@media (max-width: 600px)` and passes with `@media (--es-narrow)` · blocked by T-006 · Stylelint media-feature-name-value-allowed-list refuses px width/height media queries in client, guest and design-system CSS (separate ds config with only that rule); apps resolve --es-* breakpoints via postcss-custom-media; node --test lint-rules in CI; verifier sonnet: pass

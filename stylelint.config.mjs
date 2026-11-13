@@ -1,9 +1,17 @@
 // Layout-only CSS for client and guest (docs/design-system-architecture.md, section 4.2).
 const DS = "Apps may only write layout CSS. Visual styling comes from @eventsnap/design-system; file a [ds] task in TASKS.md.";
 
+export const mediaRule = {
+  "media-feature-name-value-allowed-list": [
+    { "/(width|height)$/": ["/^(?!.*px)/"] },
+    { message: "Use a named breakpoint such as @media (--es-narrow), not a raw px width or height (ADR 0005)." },
+  ],
+};
+
 /** @type {import("stylelint").Config} */
 export default {
   rules: {
+    ...mediaRule,
     "property-allowed-list": [
       [
         "display",

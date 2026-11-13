@@ -9,7 +9,8 @@
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r --if-present test",
     "storybook": "pnpm --filter @eventsnap/design-system storybook",
-    "lint": "eslint apps/client/src apps/guest/src && stylelint \"apps/{client,guest}/src/**/*.css\" --allow-empty-input"
+    "lint": "eslint apps/client/src apps/guest/src && stylelint \"apps/{client,guest}/src/**/*.css\" --allow-empty-input && stylelint --config stylelint.ds.config.mjs \"apps/design-system/src/**/*.css\" --allow-empty-input",
+    "test:lint-rules": "node --test scripts/lint-rules.test.mjs"
   },
   "devDependencies": {
     "eslint": "~9.39.0",
