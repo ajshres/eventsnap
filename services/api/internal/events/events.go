@@ -87,6 +87,9 @@ type Repo interface {
 	InsertWithinLimit(ctx context.Context, e Event, maxActive int) error
 	Get(ctx context.Context, tenantID, id string) (Event, error)
 	List(ctx context.Context, tenantID string) ([]Event, error)
+	// Update writes the editable fields of e (name, slugs, status, PIN, colours,
+	// dates, flags) and never StorageBytes or UploadCount, so a concurrent
+	// AddStorageWithinCap/RemoveStorage between Get and Update is kept.
 	Update(ctx context.Context, e Event) error
 	CountActive(ctx context.Context, tenantID string) (int, error)
 	BySlug(ctx context.Context, slug string) (Event, error)

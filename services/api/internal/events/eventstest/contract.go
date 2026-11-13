@@ -334,4 +334,34 @@ func RunRepoContract(t *testing.T, newRepo func(t *testing.T) events.Repo) {
 			t.Errorf("succeeded %d, StorageBytes %d; want 20 and 200", ok.Load(), got.StorageBytes)
 		}
 	})
+
+	t.Run("an Update built from a stale Get keeps storage added in between", func(t *testing.T) {
+		r, c := freshCap(t)
+		stale, err := r.Get(ctx, "t1", "e1")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := c.AddStorageWithinCap(ctx, "t1", "e1", 1000, 5000); err != nil {
+			t.Fatal(err)
+		}
+		stale.Name = "renamed"
+		if err := r.Update(ctx, stale); err != nil {
+			t.Fatal(err)
+		}
+		got, err := r.Get(ctx, "t1", "e1")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got.Name != "renamed" || got.StorageBytes != 1000 {
+			t.Errorf("Name = %q, StorageBytes = %d; want renamed and 1000", got.Name, got.StorageBytes)
+		}
+	})
+
+	t.Run("AddStorageWithinCap on a deleted event is NotFound", func(t *testing.T) {
+		r, c := freshCap(t)
+		deleteEvent(t, r, "e1", "t1", "a")
+		if err := c.AddStorageWithinCap(ctx, "t1", "e1", 10, 5000); apperr.CodeOf(err) != apperr.NotFound {
+			t.Errorf("AddStorageWithinCap on deleted err = %v, want NotFound", err)
+		}
+	})
 }

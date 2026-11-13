@@ -173,7 +173,16 @@ func (m *mongoRepo) List(ctx context.Context, tenantID string) ([]Event, error) 
 }
 
 func (m *mongoRepo) Update(ctx context.Context, e Event) error {
-	res, err := m.events.ReplaceOne(ctx, bson.M{"_id": e.ID, "tenantId": e.TenantID, "status": bson.M{"$ne": string(StatusDeleted)}}, toEventDoc(e))
+	d := toEventDoc(e)
+	// The editable fields; storageBytes, uploadCount, _id, tenantId and createdAt are never set.
+	set := bson.M{
+		"slug": d.Slug, "previousSlugs": d.PreviousSlugs, "slugs": d.Slugs, "name": d.Name, "type": d.Type,
+		"eventDate": d.EventDate, "welcomeMessage": d.WelcomeMessage, "accentColor": d.AccentColor,
+		"pinHash": d.PinHash, "windowStart": d.WindowStart, "windowEnd": d.WindowEnd, "expiresAt": d.ExpiresAt,
+		"status": d.Status, "guestGalleryVisible": d.GuestGalleryVisible, "manuallyClosed": d.ManuallyClosed,
+		"disabled": d.Disabled,
+	}
+	res, err := m.events.UpdateOne(ctx, bson.M{"_id": e.ID, "tenantId": e.TenantID, "status": bson.M{"$ne": string(StatusDeleted)}}, bson.M{"$set": set})
 	if err != nil {
 		return slugErr(err)
 	}
@@ -211,7 +220,7 @@ func (m *mongoRepo) AddStorage(ctx context.Context, tenantID, id string, delta i
 // stored total leaves room for bytes, so concurrent calls cannot pass the cap.
 func (m *mongoRepo) AddStorageWithinCap(ctx context.Context, tenantID, id string, bytes, capBytes int64) error {
 	res, err := m.events.UpdateOne(ctx,
-		bson.M{"_id": id, "tenantId": tenantID, "storageBytes": bson.M{"$lte": capBytes - bytes}},
+		bson.M{"_id": id, "tenantId": tenantID, "status": bson.M{"$ne": string(StatusDeleted)}, "storageBytes": bson.M{"$lte": capBytes - bytes}},
 		bson.M{"$inc": bson.M{"storageBytes": bytes}})
 	if err != nil {
 		return err
@@ -219,7 +228,7 @@ func (m *mongoRepo) AddStorageWithinCap(ctx context.Context, tenantID, id string
 	if res.MatchedCount > 0 {
 		return nil
 	}
-	n, err := m.events.CountDocuments(ctx, bson.M{"_id": id, "tenantId": tenantID})
+	n, err := m.events.CountDocuments(ctx, bson.M{"_id": id, "tenantId": tenantID, "status": bson.M{"$ne": string(StatusDeleted)}})
 	if err != nil {
 		return err
 	}

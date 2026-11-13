@@ -80,12 +80,21 @@ func (r *memoryRepo) List(_ context.Context, tenantID string) ([]Event, error) {
 	return out, nil
 }
 
+// applyEdit copies the editable fields of src onto dst. StorageBytes,
+// UploadCount, ID, TenantID and CreatedAt are never copied.
+func applyEdit(dst *Event, src Event) {
+	dst.Slug, dst.PreviousSlugs, dst.Name, dst.Type = src.Slug, slices.Clone(src.PreviousSlugs), src.Name, src.Type
+	dst.EventDate, dst.WelcomeMessage, dst.AccentColor, dst.PinHash = src.EventDate, src.WelcomeMessage, src.AccentColor, src.PinHash
+	dst.WindowStart, dst.WindowEnd, dst.ExpiresAt, dst.Status = src.WindowStart, src.WindowEnd, src.ExpiresAt, src.Status
+	dst.GuestGalleryVisible, dst.ManuallyClosed, dst.Disabled = src.GuestGalleryVisible, src.ManuallyClosed, src.Disabled
+}
+
 func (r *memoryRepo) Update(_ context.Context, e Event) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	for i, x := range r.events {
 		if x.ID == e.ID && x.TenantID == e.TenantID && x.Status != StatusDeleted {
-			r.events[i] = clone(e)
+			applyEdit(&r.events[i], e)
 			return nil
 		}
 	}
@@ -131,7 +140,7 @@ func (r *memoryRepo) AddStorageWithinCap(_ context.Context, tenantID, id string,
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	for i, x := range r.events {
-		if x.ID == id && x.TenantID == tenantID {
+		if x.ID == id && x.TenantID == tenantID && x.Status != StatusDeleted {
 			if x.StorageBytes+bytes > capBytes {
 				return apperr.New(apperr.EventFull, "this event has run out of storage")
 			}
