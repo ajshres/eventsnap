@@ -24,7 +24,7 @@ export function PrintQrPage() {
   const { t, i18n } = useTranslation();
   const { id = "" } = useParams();
   const event = useEvent(id);
-  const [layout, setLayout] = useState<Layout>("card");
+  const [layout, setLayout] = useState<Layout>("sheet");
 
   const back = <TextLink href={`/events/${id}`}>{t("print.back")}</TextLink>;
 

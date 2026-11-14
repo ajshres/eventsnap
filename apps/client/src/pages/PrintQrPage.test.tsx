@@ -101,7 +101,7 @@ const layout = (name: RegExp) => screen.findByRole("radio", { name });
 afterEach(() => vi.unstubAllGlobals());
 
 describe("PrintQrPage (C5)", () => {
-  it("shows the event name, the Layout picker with Table card checked, and the table card preview", async () => {
+  it("shows the event name, the Layout picker with Table cards, 4 on A4 checked, and the four-card sheet preview", async () => {
     setup();
     await screen.findByText(NAME);
     const group = screen.getByRole("radiogroup", { name: "Layout" });
@@ -110,12 +110,12 @@ describe("PrintQrPage (C5)", () => {
     const at = ["Table card", "Table cards, 4 on A4", "Welcome sign", "Stickers"].map((n) => text.indexOf(n));
     expect(at.every((i) => i >= 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
-    expect(await layout(/^Table card(?!s)/)).toHaveProperty("checked", true);
+    expect(await layout(/^Table cards, 4 on A4/)).toHaveProperty("checked", true);
+    expect(screen.getByRole("radio", { name: /^Table card(?!s)/ })).toHaveProperty("checked", false);
     expect(screen.getByRole("radio", { name: /^Welcome sign/ })).toHaveProperty("checked", false);
     expect(screen.getByRole("radio", { name: /^Stickers/ })).toHaveProperty("checked", false);
-    expect(screen.getByText("Scan to share your photos and videos")).toBeTruthy();
-    expect(screen.getByText("localhost/g/k7m2q9xd")).toBeTruthy();
-    expect(screen.getAllByRole("img")).toHaveLength(1);
+    expect(document.querySelectorAll("[data-print-sheet]")).toHaveLength(1);
+    expect(screen.getAllByRole("img")).toHaveLength(4);
   });
 
   it("switches the preview when another layout is chosen", async () => {
@@ -127,12 +127,13 @@ describe("PrintQrPage (C5)", () => {
     expect(screen.getAllByRole("img")).toHaveLength(1);
   });
 
-  it("shows one print sheet with four QR images when Table cards, 4 on A4 is chosen", async () => {
+  it("shows a single card with one QR image when Table card is chosen", async () => {
     setup();
-    await userEvent.click(await layout(/^Table cards, 4 on A4/));
-    expect(screen.getByRole("radio", { name: /^Table cards, 4 on A4/ })).toHaveProperty("checked", true);
-    expect(document.querySelectorAll("[data-print-sheet]")).toHaveLength(1);
-    expect(screen.getAllByRole("img")).toHaveLength(4);
+    await userEvent.click(await layout(/^Table card(?!s)/));
+    expect(screen.getByRole("radio", { name: /^Table card(?!s)/ })).toHaveProperty("checked", true);
+    expect(screen.getAllByRole("img")).toHaveLength(1);
+    expect(screen.getByText("Scan to share your photos and videos")).toBeTruthy();
+    expect(screen.getByText("localhost/g/k7m2q9xd")).toBeTruthy();
   });
 
   it("prints the page when Print is pressed", async () => {
