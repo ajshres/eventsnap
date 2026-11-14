@@ -197,4 +197,13 @@ describe('print.css page sizes', () => {
     expect(pageSize('es-a6')).toBe('105mm 148mm');
     expect(pageSize('es-a4')).toBe('A4');
   });
+
+  it('prints es-letter sheets on 8.5in by 11in with no page margin', () => {
+    expect(pageSize('es-letter')).toBe('8.5in 11in');
+    let margin: string | undefined;
+    root.walkAtRules('page', (at: AtRule) => {
+      if (at.params.trim() === 'es-letter') at.walkDecls('margin', (d) => void (margin = d.value.trim()));
+    });
+    expect(margin).toMatch(/^0(in|mm|px)?$/);
+  });
 });

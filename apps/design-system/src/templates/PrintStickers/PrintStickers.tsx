@@ -11,17 +11,20 @@ export type PrintStickersProps = {
   shortUrl: string;
   /** Colours the sticker borders only. The QR stays black on white (QR-2). */
   accentColor?: string;
+  /** Sheet paper: A4 (default) or US Letter. */
+  paper?: "a4" | "letter";
 };
 
 const COLUMNS = 4;
 const ROWS = 5;
 
 /** Sticker sheet (P3): one A4 sheet of 4 x 5 stickers, each 50 x 50 mm, centred on the page. */
-export function PrintStickers({ qrValue, qrLabel, headline, shortUrl, accentColor }: PrintStickersProps) {
+export function PrintStickers({ qrValue, qrLabel, headline, shortUrl, accentColor, paper = "a4" }: PrintStickersProps) {
   return (
     <div
       className={s.root}
       data-print-sheet
+      data-paper={paper}
       style={accentColor ? ({ "--es-print-sticker-accent": accentColor } as CSSProperties) : undefined}
     >
       {Array.from({ length: COLUMNS * ROWS }, (_, i) => (

@@ -6,6 +6,8 @@ Changes to `@eventsnap/design-system`, following [Keep a Changelog](https://keep
 
 ### Added
 
+- `paper` prop ("a4" | "letter", default "a4") on `PrintCardSheet`, `PrintSign` and `PrintStickers`: the sheet carries `data-paper`; new named page `es-letter` (8.5 × 11 in); Letter sheets are 215.9 × 279.4 mm with four quarter-Letter cards, a re-centred sign and a centred 4 × 5 sticker grid; Letter stories (T-188)
+
 - `PrintPreview` molecule: shows a print sheet scaled down to fit its container's width on screen (scale = min(1, width / sheet width), recomputed on resize, box takes the scaled height); print rules keep the sheet at full size (T-186)
 
 - `PrintCardSheet` template: four A6 table cards (2 × 2) on one A4 sheet with dashed cut guides on the centre lines; `PrintCard` and the sheet share an internal card body (T-182)

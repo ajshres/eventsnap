@@ -32,6 +32,25 @@ describe("PrintStickers", () => {
     expect(screen.getAllByText(props.shortUrl)).toHaveLength(STICKERS_PER_SHEET);
   });
 
+  it.each([
+    [undefined, "a4"],
+    ["a4", "a4"],
+    ["letter", "letter"],
+  ] as const)("is one print sheet with data-paper for paper=%s", (paper, expected) => {
+    const { container } = render(<PrintStickers {...props} paper={paper} />);
+    const sheets = container.querySelectorAll("[data-print-sheet]");
+    expect(sheets).toHaveLength(1);
+    expect(sheets[0]).toHaveAttribute("data-paper", expected);
+  });
+
+  it.each(["a4", "letter"] as const)("has the same content on paper=%s", (paper) => {
+    render(<PrintStickers {...props} paper={paper} />);
+    expect(screen.getAllByRole("img", { name: props.qrLabel })).toHaveLength(STICKERS_PER_SHEET);
+    for (const text of [props.headline, props.shortUrl]) {
+      expect(screen.getAllByText(text)).toHaveLength(STICKERS_PER_SHEET);
+    }
+  });
+
   it("is exported from the design system index", () => {
     expect(designSystem.PrintStickers).toBe(PrintStickers);
   });

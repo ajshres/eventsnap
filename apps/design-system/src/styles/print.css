@@ -1,7 +1,11 @@
-/* Print sheets: a sheet marks itself with data-print-sheet. On a page that shows one, everything else is removed from the layout (display: none, so hidden chrome takes no space), the sheet's ancestors flow as plain blocks, and the sheet stays in normal flow so its named page (es-a6, es-a4) applies. An absolutely positioned sheet ignores its page name. Other pages print normally.
+/* Print sheets: a sheet marks itself with data-print-sheet. On a page that shows one, everything else is removed from the layout (display: none, so hidden chrome takes no space), the sheet's ancestors flow as plain blocks, and the sheet stays in normal flow so its named page (es-a6, es-a4, es-letter) applies. An absolutely positioned sheet ignores its page name. Other pages print normally.
    The hide rule wraps :has() in :where() so its specificity stays low and never out-ranks the sheet rule. */
 @page es-a6 {
   size: 105mm 148mm;
+  margin: 0;
+}
+@page es-letter {
+  size: 8.5in 11in;
   margin: 0;
 }
 @page es-a4 {

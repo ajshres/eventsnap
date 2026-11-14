@@ -12,6 +12,12 @@
   background: var(--es-color-bg-surface);
   color: var(--es-color-text-primary);
 }
+/* Letter: the same 4 x 5 grid, centred on 215.9 x 279.4 mm. */
+.root[data-paper="letter"] {
+  page: es-letter;
+  width: 215.9mm;
+  height: 279.4mm;
+}
 .sticker {
   box-sizing: border-box;
   display: flex;

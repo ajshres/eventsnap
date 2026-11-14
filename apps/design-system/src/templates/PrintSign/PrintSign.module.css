@@ -15,6 +15,11 @@
   color: var(--es-color-text-primary);
   text-align: center;
 }
+.root[data-paper="letter"] {
+  page: es-letter;
+  width: 215.9mm;
+  height: 279.4mm;
+}
 .qr {
   width: 120mm;
   height: 120mm;
