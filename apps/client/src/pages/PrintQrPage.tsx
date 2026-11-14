@@ -20,12 +20,21 @@ import { useEvent } from "../api/events";
 import s from "./PrintQrPage.module.css";
 
 type Layout = "card" | "sheet" | "sign" | "stickers";
+type Paper = "a4" | "letter";
+
+const LETTER_REGIONS = ["US", "CA", "MX", "PH"];
+
+export function defaultPaper(language: string): Paper {
+  const region = language.split(/[-_]/)[1]?.toUpperCase();
+  return region && LETTER_REGIONS.includes(region) ? "letter" : "a4";
+}
 
 export function PrintQrPage() {
   const { t, i18n } = useTranslation();
   const { id = "" } = useParams();
   const event = useEvent(id);
   const [layout, setLayout] = useState<Layout>("sheet");
+  const [paper, setPaper] = useState<Paper>(() => defaultPaper(navigator.language));
 
   const back = <TextLink href={`/events/${id}`}>{t("print.back")}</TextLink>;
 
@@ -81,6 +90,18 @@ export function PrintQrPage() {
                   { value: "stickers", title: t("print.stickers"), description: t("print.stickersHint") },
                 ]}
               />
+              {layout !== "card" && (
+                <OptionCardGroup
+                  legend={t("print.paper")}
+                  name="print-paper"
+                  value={paper}
+                  onChange={(v) => setPaper(v as Paper)}
+                  options={[
+                    { value: "a4", title: t("print.paperA4"), description: t("print.paperA4Hint") },
+                    { value: "letter", title: t("print.paperLetter"), description: t("print.paperLetterHint") },
+                  ]}
+                />
+              )}
               <Button variant="primary" onClick={() => window.print()}>
                 {t("print.print")}
               </Button>
@@ -95,9 +116,9 @@ export function PrintQrPage() {
           <div className={s.preview}>
             <PrintPreview label={t("print.preview")}>
               {layout === "card" && <PrintCard {...card} />}
-              {layout === "sheet" && <PrintCardSheet {...card} />}
-              {layout === "sign" && <PrintSign {...card} />}
-              {layout === "stickers" && <PrintStickers {...common} />}
+              {layout === "sheet" && <PrintCardSheet {...card} paper={paper} />}
+              {layout === "sign" && <PrintSign {...card} paper={paper} />}
+              {layout === "stickers" && <PrintStickers {...common} paper={paper} />}
             </PrintPreview>
           </div>
         </div>

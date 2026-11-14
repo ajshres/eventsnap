@@ -98,19 +98,25 @@ function setup() {
 
 const layout = (name: RegExp) => screen.findByRole("radio", { name });
 
-afterEach(() => vi.unstubAllGlobals());
+const setLocale = (lang: string) => vi.spyOn(window.navigator, "language", "get").mockReturnValue(lang);
+const paperOf = () => document.querySelector("[data-paper]")?.getAttribute("data-paper");
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 describe("PrintQrPage (C5)", () => {
-  it("shows the event name, the Layout picker with Table cards, 4 on A4 checked, and the four-card sheet preview", async () => {
+  it("shows the event name, the Layout picker with Table cards, 4 per sheet checked, and the four-card sheet preview", async () => {
     setup();
     await screen.findByText(NAME);
     const group = screen.getByRole("radiogroup", { name: "Layout" });
     expect(within(group).getAllByRole("radio")).toHaveLength(4);
     const text = group.textContent ?? "";
-    const at = ["Table card", "Table cards, 4 on A4", "Welcome sign", "Stickers"].map((n) => text.indexOf(n));
+    const at = ["Table card", "Table cards, 4 per sheet", "Welcome sign", "Stickers"].map((n) => text.indexOf(n));
     expect(at.every((i) => i >= 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
-    expect(await layout(/^Table cards, 4 on A4/)).toHaveProperty("checked", true);
+    expect(await layout(/^Table cards, 4 per sheet/)).toHaveProperty("checked", true);
     expect(screen.getByRole("radio", { name: /^Table card(?!s)/ })).toHaveProperty("checked", false);
     expect(screen.getByRole("radio", { name: /^Welcome sign/ })).toHaveProperty("checked", false);
     expect(screen.getByRole("radio", { name: /^Stickers/ })).toHaveProperty("checked", false);
@@ -172,5 +178,37 @@ describe("PrintQrPage (C5)", () => {
     setup();
     await screen.findByText(NAME);
     expect(screen.getByText(/about 1 cm of code per 10 cm of scan distance/)).toBeTruthy();
+  });
+
+  describe("Paper size", () => {
+    it.each([
+      ["en-US", /^Letter/, "letter"],
+      ["ne-NP", /^A4/, "a4"],
+      ["en-GB", /^A4/, "a4"],
+    ])("defaults by browser locale %s", async (lang, checked, paper) => {
+      setLocale(lang);
+      setup();
+      await screen.findByText(NAME);
+      const group = screen.getByRole("radiogroup", { name: "Paper size" });
+      expect(within(group).getByRole("radio", { name: checked })).toHaveProperty("checked", true);
+      expect(paperOf()).toBe(paper);
+    });
+
+    it("updates the sheet when the other paper is chosen", async () => {
+      setLocale("en-US");
+      setup();
+      await screen.findByText(NAME);
+      await userEvent.click(screen.getByRole("radio", { name: /^A4/ }));
+      expect(screen.getByRole("radio", { name: /^A4/ })).toHaveProperty("checked", true);
+      expect(paperOf()).toBe("a4");
+      await userEvent.click(screen.getByRole("radio", { name: /^Letter/ }));
+      expect(paperOf()).toBe("letter");
+    });
+
+    it("is not offered for the single table card", async () => {
+      setup();
+      await userEvent.click(await layout(/^Table card(?!s)/));
+      expect(screen.queryByRole("radiogroup", { name: "Paper size" })).toBeNull();
+    });
   });
 });
