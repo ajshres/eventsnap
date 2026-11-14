@@ -40,7 +40,7 @@ export function Thumbnail({
         </span>
       ) : null}
       {hidden ? <span className={`${s.badge} ${s.hiddenBadge}`}>{hiddenLabel}</span> : null}
-      <span className={s.check} aria-hidden="true">
+      <span className={s.check} aria-hidden="true" onClick={(_) => onSelectedChange(!selected)}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
           <path d="M5 12l5 5 9-10" />
         </svg>

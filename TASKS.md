@@ -1,7 +1,7 @@
 # Tasks
 
 Rules: permanent IDs (`T-NNN`, never reused), one line per task:
-`T-NNN [area] (size › verifier) what · reqs · seams · blocked by`. Sizes and the TDD, verify and retry loop are in root `CLAUDE.md`. Tasks under "Later" are split and sized before work starts. A task moves to Done only after its tests, type check and build pass and its verifier says `pass`. Keep the last 20 Done; move older ones to `docs/archive/tasks/done-YYYY-MM.md`. Run logs: `docs/runs/T-NNN.md`. Next ID: **T-184**.
+`T-NNN [area] (size › verifier) what · reqs · seams · blocked by`. Sizes and the TDD, verify and retry loop are in root `CLAUDE.md`. Tasks under "Later" are split and sized before work starts. A task moves to Done only after its tests, type check and build pass and its verifier says `pass`. Keep the last 20 Done; move older ones to `docs/archive/tasks/done-YYYY-MM.md`. Run logs: `docs/runs/T-NNN.md`. Next ID: **T-185**.
 
 Areas: `[ds]` design system · `[client]` · `[guest]` · `[api]` · `[api-client]` · `[infra]` · `[docs]`
 Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
@@ -66,6 +66,7 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ## Done
 
+- T-184 [ds] (owner) Thumbnail: clicking the check circle toggles selection, with a pointer cursor · owner change · ds tests 355, ds typecheck
 - T-012 [ds] (haiku › sonnet) Design-system text as props: already true (UsageMeter takes a translated `label`; no design-system component renders built-in text) · ADR 0007 · check: grep finds no hard-coded visible text or aria-label default in `apps/design-system/src` outside stories, tests and foundations (2026-11-12)
 - T-156 [docs] (haiku › sonnet) Stale lines corrected: architecture.md (api-client built, Router/Query/i18next installed, full design-system parts list), README-local.md (dev tokens per ADR 0012; removed the "no Go dependencies yet" section) · from the graph refresh · check: `ls apps/design-system/src/*/` matches the table; grep finds no "planned, not yet installed"
 - T-099 [ds] (sonnet › sonnet) `LinkProvider`: apps register their router link once; every design-system part with an `href` (EventCard, EmptySlotCard, AppHeader nav) renders through it, so clicks navigate without a reload; default is a plain `<a>` · FR-C3 · seams: `<LinkProvider component={...}>`, what the user sees (link role, href) and that the provided component receives href and children · blocked by none · LinkProvider; verifier sonnet: pass (AppHeader has no links yet)
