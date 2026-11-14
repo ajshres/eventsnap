@@ -9,6 +9,7 @@ import {
   OptionCardGroup,
   PrintCard,
   PrintCardSheet,
+  PrintPreview,
   PrintSign,
   PrintStickers,
   Stack,
@@ -92,10 +93,12 @@ export function PrintQrPage() {
             </Stack>
           </div>
           <div className={s.preview}>
-            {layout === "card" && <PrintCard {...card} />}
-            {layout === "sheet" && <PrintCardSheet {...card} />}
-            {layout === "sign" && <PrintSign {...card} />}
-            {layout === "stickers" && <PrintStickers {...common} />}
+            <PrintPreview label={t("print.preview")}>
+              {layout === "card" && <PrintCard {...card} />}
+              {layout === "sheet" && <PrintCardSheet {...card} />}
+              {layout === "sign" && <PrintSign {...card} />}
+              {layout === "stickers" && <PrintStickers {...common} />}
+            </PrintPreview>
           </div>
         </div>
       </Stack>

@@ -118,6 +118,21 @@ describe("PrintQrPage (C5)", () => {
     expect(screen.getAllByRole("img")).toHaveLength(4);
   });
 
+  it("shows the print sheet inside a region named Preview", async () => {
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    setup();
+    await screen.findByText(NAME);
+    const region = screen.getByRole("region", { name: "Preview" });
+    expect(region.querySelector("[data-print-sheet]")).not.toBeNull();
+  });
+
   it("switches the preview when another layout is chosen", async () => {
     setup();
     await userEvent.click(await layout(/^Stickers/));
