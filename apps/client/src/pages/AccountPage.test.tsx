@@ -38,10 +38,10 @@ const FREE_ENTITLEMENTS = {
   liveWallMax: 50,
 };
 
-function meBody(entitlements: Record<string, number>) {
+function meBody(entitlements: Record<string, number>, plan = "free") {
   return {
     user: { id: "u1", email: EMAIL, displayName: "Client", role: "client" },
-    tenant: { id: "t1", type: "personal", plan: "free" },
+    tenant: { id: "t1", type: "personal", plan },
     entitlements,
     flags: { bypassCompression: false },
     eventsUsed: 0,
@@ -51,12 +51,12 @@ function meBody(entitlements: Record<string, number>) {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
-function setup(opts: { entitlements?: Record<string, number>; initialPath?: string } = {}) {
+function setup(opts: { entitlements?: Record<string, number>; initialPath?: string; plan?: string } = {}) {
   const storage = fakeStorage({ [TOKEN_KEY]: "dev-client" });
   const entitlements = { ...FREE_ENTITLEMENTS, ...opts.entitlements };
   const fakeFetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const path = new URL(new Request(input, init).url, "http://localhost").pathname;
-    if (path === "/api/me") return json(meBody(entitlements));
+    if (path === "/api/me") return json(meBody(entitlements, opts.plan));
     if (path === "/api/events") return json([]);
     return json({ code: "not_found", message: "no" }, 404);
   }) as typeof fetch;
@@ -99,6 +99,15 @@ describe("AccountPage (C8)", () => {
   it("shows 'Unlimited' for events when the event limit is 0", async () => {
     const { t } = setup({ entitlements: { maxEvents: 0 }, initialPath: "/account" });
     expect(await screen.findByText(t("account.unlimited"))).toBeTruthy();
+  });
+
+  it.each([
+    ["pro", "Pro"],
+    ["premium", "Premium"],
+    ["custom", "Custom"],
+  ])("names the %s plan '%s'", async (plan, name) => {
+    const { t } = setup({ plan, initialPath: "/account" });
+    expect(await screen.findByText(`${t("account.plan.label")}: ${name}`)).toBeTruthy();
   });
 
   it("signs out and shows the sign-in page", async () => {

@@ -17,7 +17,10 @@
     "signedInAs": "Signed in as",
     "plan": {
       "label": "Plan",
-      "free": "Free"
+      "free": "Free",
+      "pro": "Pro",
+      "premium": "Premium",
+      "custom": "Custom"
     },
     "limits": "Plan limits",
     "limit": {
@@ -246,6 +249,26 @@
         "pro": "Pro",
         "premium": "Premium",
         "custom": "Custom"
+      }
+    },
+    "limits": {
+      "plan": "Plan",
+      "planSummary": "{{events}} events, {{photos}} photos per guest",
+      "customDescription": "Set each limit by hand",
+      "unlimitedHint": "0 means unlimited",
+      "range": "Enter a number from {{min}} to {{max}}",
+      "save": "Save",
+      "cancel": "Cancel",
+      "field": {
+        "maxEvents": "Events per account",
+        "photosPerGuest": "Photos per guest per event",
+        "videosPerGuest": "Videos per guest per event",
+        "photoMaxMb": "Photo size (MB)",
+        "videoMaxMb": "Video size (MB)",
+        "eventCapGb": "Storage per event (GB)",
+        "retentionDays": "Retention (days)",
+        "windowDays": "Upload window (days)",
+        "liveWallMax": "Live wall photos"
       }
     }
   }

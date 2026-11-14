@@ -5,6 +5,7 @@ import { RequireAdmin } from "./RequireAdmin";
 import { RequireAuth } from "./RequireAuth";
 import { AppLayout } from "../organisms/AppLayout";
 import { AccountPage } from "../pages/AccountPage";
+import { AdminAccountLimitsPage } from "../pages/AdminAccountLimitsPage";
 import { AdminAccountsPage } from "../pages/AdminAccountsPage";
 import { DashboardPage } from "../pages/DashboardPage";
 import { EventPage } from "../pages/EventPage";
@@ -42,6 +43,14 @@ export function createAppRouter({ devSignIn, initialEntries }: { devSignIn: bool
               element: (
                 <RequireAdmin>
                   <AdminAccountsPage />
+                </RequireAdmin>
+              ),
+            },
+            {
+              path: "admin/accounts/:tenantId",
+              element: (
+                <RequireAdmin>
+                  <AdminAccountLimitsPage />
                 </RequireAdmin>
               ),
             },

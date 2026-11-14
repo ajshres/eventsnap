@@ -1,0 +1,18 @@
+.page {
+  padding: var(--es-space-6);
+}
+
+.form {
+  max-width: 640px;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--es-space-4);
+}
+
+.actions {
+  display: flex;
+  gap: var(--es-space-3);
+}
