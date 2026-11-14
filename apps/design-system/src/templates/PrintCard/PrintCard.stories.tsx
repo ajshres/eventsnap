@@ -22,3 +22,5 @@ export const Accent: Story = { args: { accentColor: "#B4432C" } };
 export const FourBySix: Story = { args: { paper: "4x6" } };
 export const FiveBySeven: Story = { args: { paper: "5x7" } };
 export const A5: Story = { args: { paper: "a5" } };
+export const A4: Story = { args: { paper: "a4" } };
+export const Letter: Story = { args: { paper: "letter" } };

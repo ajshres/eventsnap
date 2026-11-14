@@ -6,9 +6,82 @@
   --card-scale: 1;
   --card-qr: 57mm;
   page: es-a6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--page-w, var(--card-w));
+  height: var(--page-h, var(--card-h));
+}
+.card {
+  position: relative;
   width: var(--card-w);
   height: var(--card-h);
 }
+/* Office paper: one card centred on the page, with corner crop marks 2 mm outside the card (5 mm long, 0.25 mm thick). */
+.sheet[data-paper="a4"] {
+  --page-w: 210mm;
+  --page-h: 297mm;
+  page: es-a4;
+}
+.sheet[data-paper="letter"] {
+  --page-w: 215.9mm;
+  --page-h: 279.4mm;
+  --card-w: 101.6mm;
+  --card-h: 152.4mm;
+  --card-scale: 0.968;
+  --card-qr: 55.9mm;
+  page: es-letter;
+}
+.mark {
+  --mark-gap: 2mm;
+  --mark-len: 5mm;
+  --mark-thickness: 0.25mm;
+  position: absolute;
+  width: calc(var(--mark-gap) + var(--mark-len));
+  height: calc(var(--mark-gap) + var(--mark-len));
+}
+.mark::before,
+.mark::after {
+  content: "";
+  position: absolute;
+  background: var(--es-color-border-strong);
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+/* ::before is the horizontal line, ::after the vertical one; both lie on the card's edge lines. */
+.mark::before {
+  width: var(--mark-len);
+  height: var(--mark-thickness);
+}
+.mark::after {
+  width: var(--mark-thickness);
+  height: var(--mark-len);
+}
+.mark[data-crop-mark="tl"] {
+  top: calc(-1 * (var(--mark-gap) + var(--mark-len)));
+  left: calc(-1 * (var(--mark-gap) + var(--mark-len)));
+}
+.mark[data-crop-mark="tr"] {
+  top: calc(-1 * (var(--mark-gap) + var(--mark-len)));
+  right: calc(-1 * (var(--mark-gap) + var(--mark-len)));
+}
+.mark[data-crop-mark="bl"] {
+  bottom: calc(-1 * (var(--mark-gap) + var(--mark-len)));
+  left: calc(-1 * (var(--mark-gap) + var(--mark-len)));
+}
+.mark[data-crop-mark="br"] {
+  bottom: calc(-1 * (var(--mark-gap) + var(--mark-len)));
+  right: calc(-1 * (var(--mark-gap) + var(--mark-len)));
+}
+/* Horizontal line sits at the card's top or bottom edge, on the outer side; vertical line at the left or right edge. */
+.mark[data-crop-mark="tl"]::before { bottom: calc(-0.5 * var(--mark-thickness)); left: 0; }
+.mark[data-crop-mark="tl"]::after { right: calc(-0.5 * var(--mark-thickness)); top: 0; }
+.mark[data-crop-mark="tr"]::before { bottom: calc(-0.5 * var(--mark-thickness)); right: 0; }
+.mark[data-crop-mark="tr"]::after { left: calc(-0.5 * var(--mark-thickness)); top: 0; }
+.mark[data-crop-mark="bl"]::before { top: calc(-0.5 * var(--mark-thickness)); left: 0; }
+.mark[data-crop-mark="bl"]::after { right: calc(-0.5 * var(--mark-thickness)); bottom: 0; }
+.mark[data-crop-mark="br"]::before { top: calc(-0.5 * var(--mark-thickness)); right: 0; }
+.mark[data-crop-mark="br"]::after { left: calc(-0.5 * var(--mark-thickness)); bottom: 0; }
 .sheet[data-paper="4x6"] {
   --card-w: 101.6mm;
   --card-h: 152.4mm;

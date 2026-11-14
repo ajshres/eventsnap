@@ -50,6 +50,29 @@ describe("PrintCard", () => {
     expect(screen.getByText(props.shortUrl)).toBeInTheDocument();
   });
 
+  it.each(["a4", "letter"] as const)(
+    "prints one centred card with four crop marks on %s office paper",
+    (paper) => {
+      const { container } = render(<PrintCard {...props} paper={paper} />);
+      const sheets = container.querySelectorAll("[data-print-sheet]");
+      expect(sheets).toHaveLength(1);
+      expect(sheets[0]).toHaveAttribute("data-paper", paper);
+      expect(screen.getAllByRole("img", { name: props.qrLabel })).toHaveLength(1);
+      expect(screen.getAllByText(props.headline)).toHaveLength(1);
+      expect(screen.getAllByText(props.eventLine)).toHaveLength(1);
+      expect(screen.getAllByText(props.instruction)).toHaveLength(1);
+      expect(screen.getAllByText(props.shortUrl)).toHaveLength(1);
+      const marks = container.querySelectorAll("[data-crop-mark]");
+      expect(marks).toHaveLength(4);
+      marks.forEach((mark) => expect(mark).toHaveAttribute("aria-hidden", "true"));
+    },
+  );
+
+  it.each(["a6", "4x6", "5x7", "a5"] as const)("has no crop marks on %s card stock", (paper) => {
+    const { container } = render(<PrintCard {...props} paper={paper} />);
+    expect(container.querySelectorAll("[data-crop-mark]")).toHaveLength(0);
+  });
+
   it("is exported from the design system index", () => {
     expect(designSystem.PrintCard).toBe(PrintCard);
   });
