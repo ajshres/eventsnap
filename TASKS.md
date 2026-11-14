@@ -1,7 +1,7 @@
 # Tasks
 
 Rules: permanent IDs (`T-NNN`, never reused), one line per task:
-`T-NNN [area] (size › verifier) what · reqs · seams · blocked by`. Sizes and the TDD, verify and retry loop are in root `CLAUDE.md`. Tasks under "Later" are split and sized before work starts. A task moves to Done only after its tests, type check and build pass and its verifier says `pass`. Keep the last 20 Done; move older ones to `docs/archive/tasks/done-YYYY-MM.md`. Run logs: `docs/runs/T-NNN.md`. Next ID: **T-186**.
+`T-NNN [area] (size › verifier) what · reqs · seams · blocked by`. Sizes and the TDD, verify and retry loop are in root `CLAUDE.md`. Tasks under "Later" are split and sized before work starts. A task moves to Done only after its tests, type check and build pass and its verifier says `pass`. Keep the last 20 Done; move older ones to `docs/archive/tasks/done-YYYY-MM.md`. Run logs: `docs/runs/T-NNN.md`. Next ID: **T-188**.
 
 Areas: `[ds]` design system · `[client]` · `[guest]` · `[api]` · `[api-client]` · `[infra]` · `[docs]`
 Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
@@ -16,6 +16,8 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 ## Todo
 
 ### Print QR (C5; was T-074, user bug: "Print QR shows an empty page")
+- T-186 [ds] (sonnet › sonnet) `PrintPreview` molecule: shows a print sheet scaled down to fit its container's width on screen (scale = min(1, available width / sheet width), recomputed on resize, the box takes the scaled height so nothing below overlaps); in print it applies no scaling so the sheet prints at full size · owner bug: A4 preview cut off on the Print QR page, C5 · seams: props `label` (accessible name of a `region`) and `children`; test with a stubbed ResizeObserver and element sizes: a 794px sheet in a 397px container renders at scale 0.5, a sheet narrower than its container at scale 1; print.css keeps the sheet unscaled in print; story
+- T-187 [client] (haiku › sonnet) Print QR page shows the layout inside `PrintPreview` labelled "Preview", so A4 layouts fit the preview column · owner bug, C5 · seams: page test (the print sheet sits inside the region named "Preview") · blocked by T-186
 - T-176 [client] (sonnet) Exports: vector PDF with optional 3 mm bleed, PNG at 300 DPI, SVG (QR-4); Letter and 4 × 6 in sizes · not split yet
 - T-177 [client][ds] Print language English/Nepali/both with Devanagari fonts on the print screen only, AD/BS dates (QR-9) · not split yet
 - T-178 [client] Custom labels with Reset to auto, greetings for weddings and birthdays (QR-10) · not split yet
