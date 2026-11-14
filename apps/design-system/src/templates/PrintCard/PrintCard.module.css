@@ -1,14 +1,18 @@
 /* Proportions from print-card.html (420 x 592 px = 105 x 148 mm): frame 3 mm, padding 6 mm, QR 57 mm. */
-.root {
+.sheet {
   page: es-a6;
+  width: 105mm;
+  height: 148mm;
+}
+.root {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: var(--es-space-3-5);
-  width: 105mm;
-  height: 148mm;
+  width: 100%;
+  height: 100%;
   padding: 6mm;
   border: 3mm solid var(--es-print-card-accent, var(--es-color-border-brand));
   background: var(--es-color-bg-surface);

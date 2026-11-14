@@ -1,5 +1,4 @@
-import type { CSSProperties } from "react";
-import { QrCode } from "../../atoms/QrCode/QrCode";
+import { CardFace } from "./CardFace";
 import s from "./PrintCard.module.css";
 
 export type PrintCardProps = {
@@ -18,20 +17,10 @@ export type PrintCardProps = {
 };
 
 /** Table card (P1): one A6 sheet, 105 x 148 mm, with a QR of at least 50 mm. */
-export function PrintCard({ qrValue, qrLabel, headline, eventLine, instruction, shortUrl, accentColor }: PrintCardProps) {
+export function PrintCard(props: PrintCardProps) {
   return (
-    <div
-      className={s.root}
-      data-print-sheet
-      style={accentColor ? ({ "--es-print-card-accent": accentColor } as CSSProperties) : undefined}
-    >
-      <div className={s.qr}>
-        <QrCode value={qrValue} label={qrLabel} />
-      </div>
-      <span className={s.headline}>{headline}</span>
-      <span className={s.eventLine}>{eventLine}</span>
-      <span className={s.instruction}>{instruction}</span>
-      <span className={s.url}>{shortUrl}</span>
+    <div className={s.sheet} data-print-sheet>
+      <CardFace {...props} />
     </div>
   );
 }

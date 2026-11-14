@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import postcss, { type Rule } from 'postcss';
-import { describe, expect, it } from 'vitest';
+import postcss, { type AtRule, type Rule } from 'postcss';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 type Spec = [number, number, number];
 
@@ -30,8 +30,8 @@ function compare(a: Spec, b: Spec): number {
   return 0;
 }
 
-// Minimal specificity for what print.css uses: types, attributes, `*`,
-// :has()/:is() (most specific argument) and :where() (zero).
+// Minimal specificity for what print.css uses: types, classes, attributes, `*`,
+// :has()/:is()/:not() (most specific argument) and :where() (zero).
 function specificity(selector: string): Spec {
   let total: Spec = [0, 0, 0];
   let i = 0;
@@ -77,49 +77,115 @@ function specificity(selector: string): Spec {
   return total;
 }
 
-const css = readFileSync(resolve(process.cwd(), 'src/styles/print.css'), 'utf8');
+const root = postcss.parse(readFileSync(resolve(process.cwd(), 'src/styles/print.css'), 'utf8'));
 
 function printRules(): Rule[] {
   const rules: Rule[] = [];
-  postcss.parse(css).walkAtRules('media', (at) => {
+  root.walkAtRules('media', (at) => {
     if (at.params.trim() === 'print') at.walkRules((r) => void rules.push(r));
   });
   return rules;
 }
 
-function selectorsSetting(value: string): string[] {
-  return printRules()
-    .filter((r) => {
-      let hit = false;
-      r.walkDecls('visibility', (d) => {
-        if (d.value.trim() === value) hit = true;
-      });
-      return hit;
-    })
-    .flatMap((r) => splitTopLevel(r.selector));
+function declsOf(rule: Rule): Record<string, string> {
+  const out: Record<string, string> = {};
+  rule.walkDecls((d) => void (out[d.prop] = d.value.trim()));
+  return out;
 }
 
-describe('print.css', () => {
-  it('shows the print sheet with a higher specificity than the rule hiding the rest of the page', () => {
-    const shown = selectorsSetting('visible');
-    const hidden = selectorsSetting('hidden');
-    expect(shown.length).toBeGreaterThan(0);
-    expect(hidden.length).toBeGreaterThan(0);
-    for (const s of shown) {
-      for (const h of hidden) {
-        expect(
-          compare(specificity(s), specificity(h)),
-          `"${s}" [${specificity(s)}] must out-rank "${h}" [${specificity(h)}]`,
-        ).toBeGreaterThan(0);
-      }
+function pageSize(name: string): string | undefined {
+  let size: string | undefined;
+  root.walkAtRules('page', (at: AtRule) => {
+    if (at.params.trim() === name) at.walkDecls('size', (d) => void (size = d.value.trim()));
+  });
+  return size;
+}
+
+function matches(el: Element, rule: Rule): boolean {
+  return splitTopLevel(rule.selector).some((s) => el.matches(s));
+}
+
+// A page that shows a sheet, plus one without.
+//  body > div#app > header#chrome
+//       > main#wrap > aside#side, div#sheet[data-print-sheet] > p#inside > span#deep
+const el = (id: string) => document.getElementById(id)!;
+
+beforeEach(() => {
+  document.body.innerHTML = `
+    <div id="app">
+      <header id="chrome"><nav id="nav"></nav></header>
+      <main id="wrap">
+        <aside id="side"></aside>
+        <div id="sheet" data-print-sheet><p id="inside"><span id="deep"></span></p></div>
+      </main>
+    </div>`;
+});
+
+describe('print.css, on a page that shows a print sheet', () => {
+  it('hides every element that is not the sheet, inside it, or an ancestor of it', () => {
+    const rules = printRules().filter((r) => declsOf(r).display === 'none');
+    expect(rules.length).toBeGreaterThan(0);
+    const hidden = (id: string) => rules.some((r) => matches(el(id), r));
+    for (const id of ['chrome', 'nav', 'side']) expect(hidden(id), `#${id} hidden`).toBe(true);
+    for (const id of ['sheet', 'inside', 'deep', 'wrap', 'app']) {
+      expect(hidden(id), `#${id} kept`).toBe(false);
+    }
+    expect(document.body.matches(rules.map((r) => r.selector).join(','))).toBe(false);
+  });
+
+  it('applies the hide rule only when the body has a sheet', () => {
+    const rules = printRules().filter((r) => declsOf(r).display === 'none');
+    document.body.innerHTML = '<div id="app"><header id="chrome"></header></div>';
+    for (const r of rules) expect(matches(el('chrome'), r)).toBe(false);
+  });
+
+  it('lets the ancestors of the sheet flow as plain blocks with no spacing', () => {
+    const rules = printRules().filter((r) => declsOf(r).display === 'block');
+    expect(rules.length).toBeGreaterThan(0);
+    const ancestorRule = (id: string) => rules.filter((r) => matches(el(id), r));
+    for (const id of ['wrap', 'app']) {
+      const decls = ancestorRule(id).map(declsOf);
+      expect(decls.length, `#${id} has a block rule`).toBeGreaterThan(0);
+      const merged = Object.assign({}, ...decls);
+      expect(merged).toMatchObject({ margin: '0', padding: '0', border: '0', height: 'auto' });
+    }
+    for (const id of ['chrome', 'side', 'sheet', 'inside']) {
+      expect(ancestorRule(id), `#${id} not an ancestor`).toHaveLength(0);
     }
   });
 
-  it('still positions the print sheet at the top left of the page', () => {
+  it('puts the sheet back in normal flow so its named page applies', () => {
     const rule = printRules().find((r) => r.selector.trim() === '[data-print-sheet]');
     expect(rule).toBeDefined();
-    const decls: Record<string, string> = {};
-    rule!.walkDecls((d) => void (decls[d.prop] = d.value));
-    expect(decls).toMatchObject({ position: 'absolute', top: '0', left: '0' });
+    expect(declsOf(rule!).position).toBe('static');
+    root.walkDecls('position', (d) => expect(d.value.trim()).not.toBe('absolute'));
+  });
+
+  it('never lets another print rule override the sheet rule or hide the sheet', () => {
+    const rules = printRules();
+    const sheetRule = rules.find((r) => r.selector.trim() === '[data-print-sheet]')!;
+    expect(sheetRule).toBeDefined();
+    const own = declsOf(sheetRule);
+    const sheetSpec = specificity(sheetRule.selector);
+    for (const r of rules) {
+      if (r === sheetRule || !matches(el('sheet'), r)) continue;
+      const decls = declsOf(r);
+      expect(decls.display, `${r.selector} must not hide the sheet`).not.toBe('none');
+      const conflicts = Object.keys(decls).some((p) => p in own);
+      if (!conflicts) continue;
+      const best = splitTopLevel(r.selector)
+        .filter((s) => el('sheet').matches(s))
+        .map(specificity)
+        .sort(compare)
+        .pop()!;
+      expect(compare(sheetSpec, best), `${r.selector} out-ranks the sheet rule`).toBeGreaterThanOrEqual(0);
+    }
+  });
+});
+
+describe('print.css page sizes', () => {
+  it('prints es-a6 sheets on 105mm by 148mm and es-a4 sheets on A4', () => {
+    expect(pageSize('es-a6')).toBe('105mm 148mm');
+    expect(pageSize('es-a4')).toBe('A4');
   });
 });

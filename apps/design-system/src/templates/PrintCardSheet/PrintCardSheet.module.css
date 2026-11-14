@@ -1,0 +1,34 @@
+.root {
+  page: es-a4;
+  width: 210mm;
+  height: 297mm;
+  background: var(--es-color-bg-surface);
+}
+.grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: 105mm 105mm;
+  grid-template-rows: 148.5mm 148.5mm;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+/* Cut guides on the centre lines, light so they show on the card frames. */
+.grid::before,
+.grid::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+.grid::before {
+  top: 0;
+  bottom: 0;
+  left: 105mm;
+  border-left: 0.5mm dashed var(--es-color-bg-surface);
+}
+.grid::after {
+  left: 0;
+  right: 0;
+  top: 148.5mm;
+  border-top: 0.5mm dashed var(--es-color-bg-surface);
+}

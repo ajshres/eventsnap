@@ -6,6 +6,8 @@ Changes to `@eventsnap/design-system`, following [Keep a Changelog](https://keep
 
 ### Added
 
+- `PrintCardSheet` template: four A6 table cards (2 × 2) on one A4 sheet with dashed cut guides on the centre lines; `PrintCard` and the sheet share an internal card body (T-182)
+
 - `OptionCardGroup` molecule: a radio group drawn as cards, each with a title (its label) and a description (linked with `aria-describedby`); keyboard behaviour of a native radio group; selected card with a 2px brand border (T-174)
 
 - Print templates `PrintCard` (A6 table card), `PrintSign` (A4 welcome sign) and `PrintStickers` (A4 sheet of 20 stickers, 5 × 5 cm), and print rules in `styles.css`: named pages `es-a6`/`es-a4`, and only `[data-print-sheet]` prints (T-173)
@@ -27,6 +29,7 @@ Changes to `@eventsnap/design-system`, following [Keep a Changelog](https://keep
 ### Fixed
 
 - Printing a page with a print sheet no longer prints blank (T-180)
+- Print sheets print on one page at their paper size even below page controls (T-182, closes T-181)
 
 ### Breaking
 
