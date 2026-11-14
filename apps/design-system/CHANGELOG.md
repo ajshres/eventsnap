@@ -6,6 +6,8 @@ Changes to `@eventsnap/design-system`, following [Keep a Changelog](https://keep
 
 ### Added
 
+- Print templates `PrintCard` (A6 table card), `PrintSign` (A4 welcome sign) and `PrintStickers` (A4 sheet of 20 stickers, 5 × 5 cm), and print rules in `styles.css`: named pages `es-a6`/`es-a4`, and only `[data-print-sheet]` prints (T-173)
+
 - Heading `tone` prop ("default" | "onBrand") (T-002)
 
 - Component tokens `--es-button-*` and `--es-input-*` (T-004)

@@ -1,0 +1,40 @@
+/* Proportions from print-card.html (420 x 592 px = 105 x 148 mm): frame 3 mm, padding 6 mm, QR 57 mm. */
+.root {
+  page: es-a6;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--es-space-3-5);
+  width: 105mm;
+  height: 148mm;
+  padding: 6mm;
+  border: 3mm solid var(--es-print-card-accent, var(--es-color-border-brand));
+  background: var(--es-color-bg-surface);
+  color: var(--es-color-text-primary);
+  text-align: center;
+}
+.qr {
+  width: 57mm;
+  height: 57mm;
+}
+.headline {
+  font-family: var(--es-type-h3-family);
+  font-size: var(--es-type-h3-size);
+  line-height: var(--es-type-h3-line-height);
+  font-weight: var(--es-type-h3-weight);
+}
+.eventLine {
+  font-size: var(--es-type-body-sm-size);
+  letter-spacing: 0.1em;
+  color: var(--es-color-text-muted);
+}
+.instruction {
+  font-size: var(--es-type-body-sm-size);
+  color: var(--es-color-text-body);
+}
+.url {
+  font-size: var(--es-type-body-sm-size);
+  font-weight: var(--es-font-weight-semibold);
+}

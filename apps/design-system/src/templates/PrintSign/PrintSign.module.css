@@ -1,0 +1,40 @@
+/* Proportions from print-sign.html (595 x 842 px = 210 x 297 mm): frame 5.6 mm, padding 14 mm, QR 120 mm. */
+.root {
+  page: es-a4;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--es-space-5);
+  width: 210mm;
+  height: 297mm;
+  padding: 14mm;
+  border: 5.6mm solid var(--es-print-sign-accent, var(--es-color-border-brand));
+  background: var(--es-color-bg-surface);
+  color: var(--es-color-text-primary);
+  text-align: center;
+}
+.qr {
+  width: 120mm;
+  height: 120mm;
+}
+.eventLine {
+  font-size: var(--es-type-body-size);
+  letter-spacing: 0.12em;
+  color: var(--es-color-text-muted);
+}
+.headline {
+  font-family: var(--es-type-display-family);
+  font-size: var(--es-type-display-size);
+  line-height: var(--es-type-display-line-height);
+  font-weight: var(--es-type-display-weight);
+}
+.instruction {
+  font-size: var(--es-type-body-lg-size);
+  color: var(--es-color-text-body);
+}
+.url {
+  font-size: var(--es-type-body-size);
+  font-weight: var(--es-font-weight-semibold);
+}

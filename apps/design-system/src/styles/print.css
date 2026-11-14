@@ -1,0 +1,23 @@
+/* Print sheets: a sheet marks itself with data-print-sheet. On a page that shows one, only the sheet prints; other pages print normally. */
+@page es-a6 {
+  size: A6;
+  margin: 0;
+}
+@page es-a4 {
+  size: A4;
+  margin: 0;
+}
+@media print {
+  body:has([data-print-sheet]) * {
+    visibility: hidden;
+  }
+  [data-print-sheet],
+  [data-print-sheet] * {
+    visibility: visible;
+  }
+  [data-print-sheet] {
+    position: absolute;
+    top: 0;
+    left: 0;
+  }
+}

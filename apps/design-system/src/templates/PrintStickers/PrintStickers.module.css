@@ -1,0 +1,38 @@
+/* A4 holds floor(210/50) x floor(297/50) = 4 x 5 stickers of 50 mm, centred. */
+.root {
+  page: es-a4;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: repeat(4, 50mm);
+  grid-template-rows: repeat(5, 50mm);
+  justify-content: center;
+  align-content: center;
+  width: 210mm;
+  height: 297mm;
+  background: var(--es-color-bg-surface);
+  color: var(--es-color-text-primary);
+}
+.sticker {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--es-space-0-5);
+  padding: 2mm;
+  border: 0.8mm solid var(--es-print-sticker-accent, var(--es-color-border-brand));
+  border-radius: var(--es-radius-1);
+  text-align: center;
+}
+.qr {
+  width: 32mm;
+  height: 32mm;
+}
+.headline {
+  font-size: var(--es-type-caption-size);
+  font-weight: var(--es-font-weight-semibold);
+}
+.url {
+  font-size: var(--es-type-caption-size);
+  color: var(--es-color-text-muted);
+}
