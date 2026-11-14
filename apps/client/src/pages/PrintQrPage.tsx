@@ -8,6 +8,7 @@ import {
   NoticePanel,
   OptionCardGroup,
   PrintCard,
+  PrintCardSheet,
   PrintSign,
   PrintStickers,
   Stack,
@@ -17,7 +18,7 @@ import {
 import { useEvent } from "../api/events";
 import s from "./PrintQrPage.module.css";
 
-type Layout = "card" | "sign" | "stickers";
+type Layout = "card" | "sheet" | "sign" | "stickers";
 
 export function PrintQrPage() {
   const { t, i18n } = useTranslation();
@@ -74,6 +75,7 @@ export function PrintQrPage() {
                 onChange={(v) => setLayout(v as Layout)}
                 options={[
                   { value: "card", title: t("print.card"), description: t("print.cardHint") },
+                  { value: "sheet", title: t("print.sheet"), description: t("print.sheetHint") },
                   { value: "sign", title: t("print.sign"), description: t("print.signHint") },
                   { value: "stickers", title: t("print.stickers"), description: t("print.stickersHint") },
                 ]}
@@ -91,6 +93,7 @@ export function PrintQrPage() {
           </div>
           <div className={s.preview}>
             {layout === "card" && <PrintCard {...card} />}
+            {layout === "sheet" && <PrintCardSheet {...card} />}
             {layout === "sign" && <PrintSign {...card} />}
             {layout === "stickers" && <PrintStickers {...common} />}
           </div>
