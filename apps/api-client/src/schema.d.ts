@@ -41,6 +41,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the plan presets
+         * @description FR-C11, ADR 0018. Admin role only; the admin app never hard-codes preset values.
+         */
+        get: operations["listPlans"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/tenants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List client tenants
+         * @description FR-C11, ADR 0018. Every client (personal) tenant with owner email, plan, entitlements and active event count. Admin role only.
+         */
+        get: operations["listTenants"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/tenants/{tenantId}/entitlements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Set a tenant's plan or custom entitlements
+         * @description FR-C11, ADR 0018. A preset plan copies its values; custom requires all nine values within the ADR 0018 ranges, else invalid_request. Only client (personal) tenants can be edited; the platform tenant is forbidden. Admin role only.
+         */
+        patch: operations["updateTenantEntitlements"];
+        trace?: never;
+    };
     "/api/events": {
         parameters: {
             query?: never;
@@ -397,6 +459,40 @@ export interface components {
             windowDays: number;
             liveWallMax: number;
         };
+        /** @description FR-C11, ADR 0018: a named preset of all nine entitlements. Choosing it copies these values onto a tenant. */
+        PlanPreset: {
+            /** @enum {string} */
+            id: "free" | "pro" | "premium";
+            entitlements: components["schemas"]["Entitlements"];
+        };
+        /** @description FR-C11, ADR 0018: a client (personal) tenant as the admin sees it. */
+        AdminTenant: {
+            id: string;
+            ownerEmail: string;
+            /** @enum {string} */
+            plan: "free" | "pro" | "premium" | "custom";
+            entitlements: components["schemas"]["Entitlements"];
+            /** @description Active event count. */
+            eventsUsed: number;
+        };
+        /** @description ADR 0018: all nine values, each within its allowed range. maxEvents 0 and liveWallMax 0 mean unlimited. */
+        CustomEntitlements: {
+            maxEvents: number;
+            photosPerGuest: number;
+            videosPerGuest: number;
+            photoMaxMb: number;
+            videoMaxMb: number;
+            eventCapGb: number;
+            retentionDays: number;
+            windowDays: number;
+            liveWallMax: number;
+        };
+        /** @description FR-C11, ADR 0018: a preset plan copies its values and needs no entitlements; custom requires entitlements with all nine values in range. Anything else is invalid_request. */
+        EntitlementsUpdate: {
+            /** @enum {string} */
+            plan: "free" | "pro" | "premium" | "custom";
+            entitlements?: components["schemas"]["CustomEntitlements"];
+        };
         Me: {
             user: {
                 id: string;
@@ -407,6 +503,7 @@ export interface components {
             tenant: {
                 id: string;
                 type: string;
+                /** @description free, pro, premium or custom for client tenants; platform for admins (ADR 0018). Kept a free string so new plans never break readers. */
                 plan: string;
             };
             entitlements: components["schemas"]["Entitlements"];
@@ -634,6 +731,7 @@ export interface components {
         Slug: string;
         UploadId: string;
         JobId: string;
+        TenantId: string;
     };
     requestBodies: never;
     headers: never;
@@ -682,6 +780,80 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthenticated"];
+        };
+    };
+    listPlans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanPreset"][];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    listTenants: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminTenant"][];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    updateTenantEntitlements: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntitlementsUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminTenant"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     listEvents: {
