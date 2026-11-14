@@ -24,6 +24,10 @@ Changes to `@eventsnap/design-system`, following [Keep a Changelog](https://keep
 
 ### Changed
 
+### Fixed
+
+- Printing a page with a print sheet no longer prints blank (T-180)
+
 ### Breaking
 
 - `--es-size-header` removed; use `--es-header-height` (T-005)
