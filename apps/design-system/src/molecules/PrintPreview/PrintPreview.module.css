@@ -1,0 +1,13 @@
+.region {
+  display: flex;
+  justify-content: safe center;
+  align-items: flex-start;
+  overflow: hidden;
+  width: 100%;
+}
+
+.scaled {
+  flex: none;
+  width: max-content;
+  transform-origin: top left;
+}

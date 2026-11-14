@@ -17,9 +17,15 @@
     margin: 0;
     padding: 0;
     border: 0;
-    height: auto;
+    /* !important: PrintPreview's region carries an inline height (the scaled sheet height) and inline style would otherwise win, shrinking the printed sheet. */
+    height: auto !important;
+    overflow: visible;
   }
   [data-print-sheet] {
     position: static;
+  }
+  /* PrintPreview scales the sheet on screen only; print uses full size. */
+  [data-print-preview] {
+    transform: none !important;
   }
 }

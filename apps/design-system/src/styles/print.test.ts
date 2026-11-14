@@ -183,6 +183,15 @@ describe('print.css, on a page that shows a print sheet', () => {
   });
 });
 
+describe('print.css, for the screen preview of a sheet', () => {
+  it('removes the preview scaling in print so the sheet prints at full size', () => {
+    const rule = printRules().find(
+      (r) => r.selector.includes('data-print-preview') && declsOf(r).transform === 'none',
+    );
+    expect(rule).toBeDefined();
+  });
+});
+
 describe('print.css page sizes', () => {
   it('prints es-a6 sheets on 105mm by 148mm and es-a4 sheets on A4', () => {
     expect(pageSize('es-a6')).toBe('105mm 148mm');

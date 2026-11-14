@@ -6,6 +6,8 @@ Changes to `@eventsnap/design-system`, following [Keep a Changelog](https://keep
 
 ### Added
 
+- `PrintPreview` molecule: shows a print sheet scaled down to fit its container's width on screen (scale = min(1, width / sheet width), recomputed on resize, box takes the scaled height); print rules keep the sheet at full size (T-186)
+
 - `PrintCardSheet` template: four A6 table cards (2 × 2) on one A4 sheet with dashed cut guides on the centre lines; `PrintCard` and the sheet share an internal card body (T-182)
 
 - `OptionCardGroup` molecule: a radio group drawn as cards, each with a title (its label) and a description (linked with `aria-describedby`); keyboard behaviour of a native radio group; selected card with a 2px brand border (T-174)
