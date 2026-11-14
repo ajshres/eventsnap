@@ -37,7 +37,7 @@ type Tenant struct {
 	ID          string
 	Type        string // "personal" | "platform"
 	OwnerUserID string
-	Plan        string // "free" | "premium" | "platform"
+	Plan        string // "free" | "pro" | "premium" | "custom" | "platform"
 	Entitlements
 	Flags
 }
@@ -66,6 +66,8 @@ type Repo interface {
 	EnsureTenant(ctx context.Context, t Tenant) (Tenant, error)
 	// EnsureUser stores u if absent and returns the stored record; an existing one is never overwritten.
 	EnsureUser(ctx context.Context, u User) (User, error)
+	// ListTenants returns every personal (client) tenant, sorted by ID.
+	ListTenants(ctx context.Context) ([]Tenant, error)
 }
 
 // EventCounter reports how many active events a tenant has.

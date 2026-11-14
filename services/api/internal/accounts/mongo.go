@@ -138,3 +138,19 @@ func (m *mongoRepo) EnsureUser(ctx context.Context, u User) (User, error) {
 	}
 	return d.user(), nil
 }
+
+func (m *mongoRepo) ListTenants(ctx context.Context) ([]Tenant, error) {
+	cur, err := m.tenants.Find(ctx, bson.M{"type": "personal"}, options.Find().SetSort(bson.D{{Key: "_id", Value: 1}}))
+	if err != nil {
+		return nil, err
+	}
+	var docs []tenantDoc
+	if err := cur.All(ctx, &docs); err != nil {
+		return nil, err
+	}
+	out := make([]Tenant, 0, len(docs))
+	for _, d := range docs {
+		out = append(out, d.tenant())
+	}
+	return out, nil
+}

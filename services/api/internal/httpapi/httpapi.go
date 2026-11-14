@@ -55,6 +55,7 @@ func New(d Deps) http.Handler {
 	r.Use(middleware.RequestID, middleware.Recoverer, requestLog)
 	r.Get("/api/healthz", s.healthz)
 	r.Group(s.clientRoutes)
+	r.Group(s.adminRoutes)
 	r.Group(s.guestRoutes)
 	r.NotFound(func(w http.ResponseWriter, r *http.Request) {
 		writeError(w, apperr.New(apperr.NotFound, "route not found"))

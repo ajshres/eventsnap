@@ -130,4 +130,34 @@ func RunRepoContract(t *testing.T, newRepo func(t *testing.T) accounts.Repo) {
 			t.Errorf("only %d of 20 callers saw the one stored record", wins.Load())
 		}
 	})
+
+	t.Run("ListTenants returns only personal tenants", func(t *testing.T) {
+		r, e := fresh(t)
+		for _, tn := range []accounts.Tenant{
+			{ID: "t1", Type: "personal", Plan: "free"},
+			{ID: "t2", Type: "personal", Plan: "pro"},
+			{ID: "tp", Type: "platform", Plan: "platform"},
+		} {
+			if _, err := e.EnsureTenant(ctx, tn); err != nil {
+				t.Fatal(err)
+			}
+		}
+		lister, ok := r.(interface {
+			ListTenants(ctx context.Context) ([]accounts.Tenant, error)
+		})
+		if !ok {
+			t.Fatalf("accounts.Repo %T lacks ListTenants(ctx) ([]Tenant, error)", r)
+		}
+		got, err := lister.ListTenants(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids := map[string]string{}
+		for _, tn := range got {
+			ids[tn.ID] = tn.Plan
+		}
+		if len(got) != 2 || ids["t1"] != "free" || ids["t2"] != "pro" {
+			t.Errorf("ListTenants = %+v, want only t1 (free) and t2 (pro)", got)
+		}
+	})
 }

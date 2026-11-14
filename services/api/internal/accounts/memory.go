@@ -2,6 +2,7 @@ package accounts
 
 import (
 	"context"
+	"sort"
 	"sync"
 
 	"eventsnap/api/internal/apperr"
@@ -71,4 +72,17 @@ func (m *memoryRepo) EnsureUser(_ context.Context, u User) (User, error) {
 	}
 	m.users[u.ID] = u
 	return u, nil
+}
+
+func (m *memoryRepo) ListTenants(_ context.Context) ([]Tenant, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	out := []Tenant{}
+	for _, t := range m.tenants {
+		if t.Type == "personal" {
+			out = append(out, t)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	return out, nil
 }
