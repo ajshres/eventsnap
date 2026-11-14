@@ -1,9 +1,11 @@
 import { createBrowserRouter, createMemoryRouter, Navigate, Outlet, type RouteObject } from "react-router";
 import { LinkProvider } from "@eventsnap/design-system";
 import { RouterLink } from "./RouterLink";
+import { RequireAdmin } from "./RequireAdmin";
 import { RequireAuth } from "./RequireAuth";
 import { AppLayout } from "../organisms/AppLayout";
 import { AccountPage } from "../pages/AccountPage";
+import { AdminAccountsPage } from "../pages/AdminAccountsPage";
 import { DashboardPage } from "../pages/DashboardPage";
 import { EventPage } from "../pages/EventPage";
 import { LimitPage } from "../pages/LimitPage";
@@ -35,6 +37,14 @@ export function createAppRouter({ devSignIn, initialEntries }: { devSignIn: bool
             { path: "events/new", element: <NewEventPage /> },
             { path: "events/:id", element: <EventPage /> },
             { path: "events/:id/print", element: <PrintQrPage /> },
+            {
+              path: "admin/accounts",
+              element: (
+                <RequireAdmin>
+                  <AdminAccountsPage />
+                </RequireAdmin>
+              ),
+            },
             { path: "limit-reached", element: <LimitPage /> },
           ],
         },

@@ -9,7 +9,8 @@
     "signOut": "Sign out"
   },
   "nav": {
-    "account": "Account"
+    "account": "Account",
+    "admin": "Admin"
   },
   "account": {
     "title": "Account",
@@ -225,5 +226,27 @@
     "deleteTitle": "Delete uploads?",
     "deleteBody_one": "{{count}} upload will be permanently deleted.",
     "deleteBody_other": "{{count}} uploads will be permanently deleted."
+  },
+  "admin": {
+    "accounts": {
+      "title": "Accounts",
+      "caption": "Accounts",
+      "empty": "No accounts yet.",
+      "col": {
+        "email": "Email",
+        "plan": "Plan",
+        "events": "Events",
+        "photos": "Photos per guest",
+        "videos": "Videos per guest",
+        "photoSize": "Photo size",
+        "videoSize": "Video size"
+      },
+      "plan": {
+        "free": "Free",
+        "pro": "Pro",
+        "premium": "Premium",
+        "custom": "Custom"
+      }
+    }
   }
 }

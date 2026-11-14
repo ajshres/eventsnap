@@ -17,6 +17,11 @@ export function AppLayout() {
               {data.user.email}
             </Text>
           )}
+          {data?.user.role === "admin" && (
+            <TextLink href="/admin/accounts" variant="nav">
+              {t("nav.admin")}
+            </TextLink>
+          )}
           <TextLink href="/account" variant="nav">
             {t("nav.account")}
           </TextLink>
