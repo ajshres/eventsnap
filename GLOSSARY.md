@@ -14,6 +14,8 @@ Domain terms as used in code, docs and UI. When a term changes, change it here f
 | **Confirm** | The API check that an upload arrived and is within the size limit. Oversized files are deleted. |
 | **Open / Closed** | Whether an event currently accepts uploads. |
 | **Limit** | A plan cap: events per account, uploads per guest, or storage per event. |
+| **Plan** | A named set of limits: Free, Pro or Premium (ADR 0018). A tenant's limits are copied from its plan; an admin can also set them by hand, which makes the plan Custom. |
+| **Entitlements** | A tenant's own copy of its limits, read whenever a limit is checked. Only admins change them. |
 | **Live wall** | The venue screen showing approved uploads during the event (G9). |
 | **Moderator** | A helper who approves or hides uploads for the live wall (G8). |
 | **Print layouts** | Printable QR material: A6 table card, A4 welcome sign, sticker sheet, Nepali table card (P1–P4). |
