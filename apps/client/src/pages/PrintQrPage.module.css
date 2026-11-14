@@ -1,0 +1,27 @@
+.page {
+  padding: var(--es-space-6);
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--es-space-2);
+}
+
+.body {
+  display: flex;
+  gap: var(--es-space-6);
+  align-items: flex-start;
+}
+
+.controls {
+  width: 280px;
+  flex-shrink: 0;
+}
+
+.preview {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  overflow: auto;
+}

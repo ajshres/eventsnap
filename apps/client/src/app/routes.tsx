@@ -9,15 +9,8 @@ import { EventPage } from "../pages/EventPage";
 import { LimitPage } from "../pages/LimitPage";
 import { HealthPage } from "../pages/HealthPage";
 import { NewEventPage } from "../pages/NewEventPage";
-import { useTranslation } from "react-i18next";
-import { Heading } from "@eventsnap/design-system";
+import { PrintQrPage } from "../pages/PrintQrPage";
 import { SignInPage } from "../pages/SignInPage";
-
-// Placeholder until C5 (print QR) is built.
-function PrintPlaceholder() {
-  const { t } = useTranslation();
-  return <Heading level={1}>{t("event.print")}</Heading>;
-}
 
 export function createAppRouter({ devSignIn, initialEntries }: { devSignIn: boolean; initialEntries?: string[] }) {
   const routes: RouteObject[] = [
@@ -41,7 +34,7 @@ export function createAppRouter({ devSignIn, initialEntries }: { devSignIn: bool
             { path: "account", element: <AccountPage /> },
             { path: "events/new", element: <NewEventPage /> },
             { path: "events/:id", element: <EventPage /> },
-            { path: "events/:id/print", element: <PrintPlaceholder /> },
+            { path: "events/:id/print", element: <PrintQrPage /> },
             { path: "limit-reached", element: <LimitPage /> },
           ],
         },

@@ -136,6 +136,23 @@
     "celebration": "Celebration",
     "other": "Other"
   },
+  "print": {
+    "title": "Print your QR code",
+    "back": "Back to event",
+    "layout": "Layout",
+    "card": "Table card",
+    "cardHint": "A6 or 4 x 6 in",
+    "sign": "Welcome sign",
+    "signHint": "A4 or Letter",
+    "stickers": "Stickers",
+    "stickersHint": "5 x 5 cm sheet",
+    "print": "Print",
+    "test": "Test link",
+    "headline": "Scan to share your photos and videos",
+    "instruction": "Open your phone camera and point it here.",
+    "tipTitle": "Size tip",
+    "tip": "Print the code at least 5 cm wide. Allow about 1 cm of code per 10 cm of scan distance."
+  },
   "limit": {
     "title": "You have used both events",
     "body": "Each account can have {{limit}} events. You have used {{count}}. To make a new one, delete an event you no longer need, or contact us for more.",
