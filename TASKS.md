@@ -1,7 +1,7 @@
 # Tasks
 
 Rules: permanent IDs (`T-NNN`, never reused), one line per task:
-`T-NNN [area] (size › verifier) what · reqs · seams · blocked by`. Sizes and the TDD, verify and retry loop are in root `CLAUDE.md`. Tasks under "Later" are split and sized before work starts. A task moves to Done only after its tests, type check and build pass and its verifier says `pass`. Keep the last 20 Done; move older ones to `docs/archive/tasks/done-YYYY-MM.md`. Run logs: `docs/runs/T-NNN.md`. Next ID: **T-190**.
+`T-NNN [area] (size › verifier) what · reqs · seams · blocked by`. Sizes and the TDD, verify and retry loop are in root `CLAUDE.md`. Tasks under "Later" are split and sized before work starts. A task moves to Done only after its tests, type check and build pass and its verifier says `pass`. Keep the last 20 Done; move older ones to `docs/archive/tasks/done-YYYY-MM.md`. Run logs: `docs/runs/T-NNN.md`. Next ID: **T-193**.
 
 Areas: `[ds]` design system · `[client]` · `[guest]` · `[api]` · `[api-client]` · `[infra]` · `[docs]`
 Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
@@ -16,7 +16,10 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 ## Todo
 
 ### Print QR (C5; was T-074, user bug: "Print QR shows an empty page")
-- T-176 [client] (sonnet) Exports: vector PDF with optional 3 mm bleed, PNG at 300 DPI, SVG (QR-4); a 4 × 6 in single card (Letter is T-188/T-189) · not split yet
+- T-190 [ds] (sonnet › sonnet) `PrintCard` paper sizes: `paper?: "a6" | "4x6" | "5x7" | "a5"` (default "a6"); the sheet carries `data-paper`; named pages `es-4x6` (4in 6in), `es-5x7` (5in 7in), `es-a5` (148mm 210mm) beside `es-a6`; the card fills its page and the QR and type scale with it (QR about 55% of the short side, never under 50 mm) · owner request, C5, QR-3 · seams: component tests (`data-paper`, same content on every size), print.test.ts (page sizes), headless Chrome print-to-PDF of each size is 1 page of 4×6 288×432 pt, 5×7 360×504 pt, A5 420×595 pt, A6 298×420 pt; stories
+- T-191 [ds] (sonnet › sonnet) `PrintSign` large papers: `paper` adds "a3" (297 × 420 mm) and "tabloid" (11 × 17 in); named pages `es-a3`, `es-tabloid`; QR and type scale with the page (QR about 55% of the short side) · owner request ("other appropriate sizes"), C5 · seams: component tests, print.test.ts, print-to-PDF of A3 842×1191 pt and Tabloid 792×1224 pt, 1 page each; stories · blocked by T-190 (one [ds] task at a time)
+- T-192 [client] (sonnet › sonnet) Print QR page: the Paper size choice shows for every layout with that layout's papers: Table card A6, 4 × 6 in, 5 × 7 in, A5; Table cards 4 per sheet A4, Letter; Welcome sign A4, Letter, A3, Tabloid (11 × 17 in); Stickers A4, Letter. Defaults for US, CA, MX, PH browsers: 4 × 6 in, Letter, Letter, Letter; elsewhere: A6, A4, A4, A4. Switching layout keeps the paper when the new layout offers it, otherwise uses that layout's default · owner request, C5 · seams: page test (options per layout, defaults by locale, switching keeps or resets the paper, `data-paper` on the sheet) · blocked by T-190 and T-191
+- T-176 [client] (sonnet) Exports: vector PDF with optional 3 mm bleed, PNG at 300 DPI, SVG (QR-4); paper sizes are T-188 to T-192 · not split yet
 - T-177 [client][ds] Print language English/Nepali/both with Devanagari fonts on the print screen only, AD/BS dates (QR-9) · not split yet
 - T-178 [client] Custom labels with Reset to auto, greetings for weddings and birthdays (QR-10) · not split yet
 - T-179 [client] Tag on the card and a numbered series as one multi-page PDF (QR-11) · not split yet
