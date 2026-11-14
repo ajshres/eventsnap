@@ -181,17 +181,45 @@ describe("PrintQrPage (C5)", () => {
   });
 
   describe("Paper size", () => {
+    const paperGroup = () => screen.getByRole("radiogroup", { name: "Paper size" });
+
     it.each([
-      ["en-US", /^Letter/, "letter"],
-      ["ne-NP", /^A4/, "a4"],
-      ["en-GB", /^A4/, "a4"],
-    ])("defaults by browser locale %s", async (lang, checked, paper) => {
+      [/^Table card(?!s)/, [/^A6/, /^4 × 6 in/, /^5 × 7 in/, /^A5/, /^A4/, /^Letter/]],
+      [/^Table cards, 4 per sheet/, [/^A4/, /^Letter/]],
+      [/^Welcome sign/, [/^A4/, /^Letter/, /^A3/, /^Tabloid/]],
+      [/^Stickers/, [/^A4/, /^Letter/]],
+    ])("offers that layout's papers in order for %s", async (name, papers) => {
+      setLocale("en-GB");
+      setup();
+      await userEvent.click(await layout(name));
+      const radios = within(paperGroup()).getAllByRole("radio");
+      expect(radios).toHaveLength(papers.length);
+      papers.forEach((re, i) => expect(radios[i].getAttribute("aria-label") ?? radios[i].closest("label")?.textContent ?? "").toMatch(re));
+    });
+
+    it.each([
+      ["en-US", /^Table card(?!s)/, /^4 × 6 in/, "4x6"],
+      ["en-US", /^Table cards, 4 per sheet/, /^Letter/, "letter"],
+      ["en-US", /^Welcome sign/, /^Letter/, "letter"],
+      ["en-US", /^Stickers/, /^Letter/, "letter"],
+      ["en-GB", /^Table card(?!s)/, /^A6/, "a6"],
+      ["en-GB", /^Table cards, 4 per sheet/, /^A4/, "a4"],
+      ["en-GB", /^Welcome sign/, /^A4/, "a4"],
+      ["en-GB", /^Stickers/, /^A4/, "a4"],
+    ])("defaults by browser locale %s for %s", async (lang, name, checked, paper) => {
       setLocale(lang);
       setup();
-      await screen.findByText(NAME);
-      const group = screen.getByRole("radiogroup", { name: "Paper size" });
-      expect(within(group).getByRole("radio", { name: checked })).toHaveProperty("checked", true);
+      await userEvent.click(await layout(name));
+      expect(within(paperGroup()).getByRole("radio", { name: checked })).toHaveProperty("checked", true);
       expect(paperOf()).toBe(paper);
+    });
+
+    it("defaults ne-NP to A4 on the sheet", async () => {
+      setLocale("ne-NP");
+      setup();
+      await screen.findByText(NAME);
+      expect(within(paperGroup()).getByRole("radio", { name: /^A4/ })).toHaveProperty("checked", true);
+      expect(paperOf()).toBe("a4");
     });
 
     it("updates the sheet when the other paper is chosen", async () => {
@@ -205,10 +233,44 @@ describe("PrintQrPage (C5)", () => {
       expect(paperOf()).toBe("letter");
     });
 
-    it("is not offered for the single table card", async () => {
+    it("puts the single card on the chosen paper", async () => {
+      setLocale("en-GB");
       setup();
       await userEvent.click(await layout(/^Table card(?!s)/));
-      expect(screen.queryByRole("radiogroup", { name: "Paper size" })).toBeNull();
+      await userEvent.click(within(paperGroup()).getByRole("radio", { name: /^5 × 7 in/ }));
+      expect(paperOf()).toBe("5x7");
+    });
+
+    it("resets to the new layout's default when it does not offer the chosen paper", async () => {
+      setLocale("en-GB");
+      setup();
+      await userEvent.click(await layout(/^Welcome sign/));
+      await userEvent.click(within(paperGroup()).getByRole("radio", { name: /^A3/ }));
+      expect(paperOf()).toBe("a3");
+      await userEvent.click(screen.getByRole("radio", { name: /^Stickers/ }));
+      expect(within(paperGroup()).getByRole("radio", { name: /^A4/ })).toHaveProperty("checked", true);
+      expect(paperOf()).toBe("a4");
+    });
+
+    it("keeps the paper when the new layout offers it", async () => {
+      setLocale("en-US");
+      setup();
+      await screen.findByText(NAME);
+      expect(paperOf()).toBe("letter");
+      await userEvent.click(screen.getByRole("radio", { name: /^Welcome sign/ }));
+      expect(within(paperGroup()).getByRole("radio", { name: /^Letter/ })).toHaveProperty("checked", true);
+      expect(paperOf()).toBe("letter");
+    });
+
+    it("keeps A4 when switching from the single card to the sign", async () => {
+      setLocale("en-GB");
+      setup();
+      await userEvent.click(await layout(/^Table card(?!s)/));
+      await userEvent.click(within(paperGroup()).getByRole("radio", { name: /^A4/ }));
+      expect(paperOf()).toBe("a4");
+      await userEvent.click(screen.getByRole("radio", { name: /^Welcome sign/ }));
+      expect(within(paperGroup()).getByRole("radio", { name: /^A4/ })).toHaveProperty("checked", true);
+      expect(paperOf()).toBe("a4");
     });
   });
 });

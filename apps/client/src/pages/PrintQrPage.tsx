@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import {
@@ -18,23 +18,19 @@ import {
 } from "@eventsnap/design-system";
 import { useEvent } from "../api/events";
 import s from "./PrintQrPage.module.css";
+import { defaultPaper, PRINT_PAPERS, type Layout, type Paper } from "./printPapers";
 
-type Layout = "card" | "sheet" | "sign" | "stickers";
-type Paper = "a4" | "letter";
-
-const LETTER_REGIONS = ["US", "CA", "MX", "PH"];
-
-export function defaultPaper(language: string): Paper {
-  const region = language.split(/[-_]/)[1]?.toUpperCase();
-  return region && LETTER_REGIONS.includes(region) ? "letter" : "a4";
-}
+type CardPaper = ComponentProps<typeof PrintCard>["paper"];
+type SheetPaper = ComponentProps<typeof PrintStickers>["paper"];
+type SignPaper = ComponentProps<typeof PrintSign>["paper"];
 
 export function PrintQrPage() {
   const { t, i18n } = useTranslation();
   const { id = "" } = useParams();
   const event = useEvent(id);
   const [layout, setLayout] = useState<Layout>("sheet");
-  const [paper, setPaper] = useState<Paper>(() => defaultPaper(navigator.language));
+  const [chosen, setChosen] = useState<Paper | null>(null);
+  const paper = chosen ?? defaultPaper(layout, navigator.language);
 
   const back = <TextLink href={`/events/${id}`}>{t("print.back")}</TextLink>;
 
@@ -82,7 +78,11 @@ export function PrintQrPage() {
                 legend={t("print.layout")}
                 name="print-layout"
                 value={layout}
-                onChange={(v) => setLayout(v as Layout)}
+                onChange={(v) => {
+                  const next = v as Layout;
+                  setLayout(next);
+                  if (!PRINT_PAPERS[next].options.some((o) => o.value === paper)) setChosen(null);
+                }}
                 options={[
                   { value: "card", title: t("print.card"), description: t("print.cardHint") },
                   { value: "sheet", title: t("print.sheet"), description: t("print.sheetHint") },
@@ -90,18 +90,13 @@ export function PrintQrPage() {
                   { value: "stickers", title: t("print.stickers"), description: t("print.stickersHint") },
                 ]}
               />
-              {layout !== "card" && (
-                <OptionCardGroup
-                  legend={t("print.paper")}
-                  name="print-paper"
-                  value={paper}
-                  onChange={(v) => setPaper(v as Paper)}
-                  options={[
-                    { value: "a4", title: t("print.paperA4"), description: t("print.paperA4Hint") },
-                    { value: "letter", title: t("print.paperLetter"), description: t("print.paperLetterHint") },
-                  ]}
-                />
-              )}
+              <OptionCardGroup
+                legend={t("print.paper")}
+                name="print-paper"
+                value={paper}
+                onChange={(v) => setChosen(v as Paper)}
+                options={PRINT_PAPERS[layout].options.map((o) => ({ value: o.value, title: t(o.title), description: t(o.hint) }))}
+              />
               <Button variant="primary" onClick={() => window.print()}>
                 {t("print.print")}
               </Button>
@@ -115,10 +110,10 @@ export function PrintQrPage() {
           </div>
           <div className={s.preview}>
             <PrintPreview label={t("print.preview")}>
-              {layout === "card" && <PrintCard {...card} />}
-              {layout === "sheet" && <PrintCardSheet {...card} paper={paper} />}
-              {layout === "sign" && <PrintSign {...card} paper={paper} />}
-              {layout === "stickers" && <PrintStickers {...common} paper={paper} />}
+              {layout === "card" && <PrintCard {...card} paper={paper as CardPaper} />}
+              {layout === "sheet" && <PrintCardSheet {...card} paper={paper as SheetPaper} />}
+              {layout === "sign" && <PrintSign {...card} paper={paper as SignPaper} />}
+              {layout === "stickers" && <PrintStickers {...common} paper={paper as SheetPaper} />}
             </PrintPreview>
           </div>
         </div>
