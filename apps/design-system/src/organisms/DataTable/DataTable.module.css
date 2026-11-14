@@ -1,0 +1,44 @@
+.wrap {
+  overflow-x: auto;
+  max-width: 100%;
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--es-font-body);
+  font-size: var(--es-type-body-size);
+  color: var(--es-color-text-body);
+}
+.caption {
+  text-align: start;
+  padding-block-end: var(--es-space-3);
+  font-weight: var(--es-font-weight-semibold);
+  color: var(--es-color-text-primary);
+}
+.th {
+  text-align: start;
+  padding: var(--es-space-2) var(--es-space-3);
+  font-size: var(--es-type-caption-size);
+  font-weight: var(--es-font-weight-medium);
+  color: var(--es-color-text-muted);
+  border-block-end: var(--es-border-width-thin) solid var(--es-color-border-default);
+  white-space: nowrap;
+}
+.td {
+  padding: var(--es-space-3);
+  vertical-align: middle;
+}
+.row + .row .td {
+  border-block-start: var(--es-border-width-thin) solid var(--es-color-border-subtle);
+}
+.th[data-align="end"],
+.td[data-align="end"] {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.empty {
+  margin: 0;
+  padding: var(--es-space-6) var(--es-space-3);
+  text-align: center;
+  color: var(--es-color-text-muted);
+}

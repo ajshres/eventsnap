@@ -6,6 +6,8 @@ Changes to `@eventsnap/design-system`, following [Keep a Changelog](https://keep
 
 ### Added
 
+- `DataTable` organism: accessible table with `caption`, `columns` (`key`, `header`, `align` "start" | "end"), `rows` and `emptyText`; header row, divider between rows without zebra striping, end-aligned numeric columns, scrolls sideways inside its own box; Accounts and Empty stories (T-200)
+
 - `paper` on `PrintCard` adds "a4" and "letter": one card centred on the page (an A6 card on A4, a 4 × 6 in card on Letter) with four thin corner crop marks (5 mm long, 0.25 mm thick, 2 mm outside the card) for hosts without card stock; pages `es-a4` and `es-letter`; other papers unchanged; A4 and Letter stories (T-193)
 
 - `paper` on `PrintSign` adds "a3" (297 × 420 mm) and "tabloid" (11 × 17 in): new named pages `es-a3`, `es-tabloid`; QR about 55% of the short side, type and spacing scale with the page; print rules also reset `width`, `max-width` and `min-width` on sheet ancestors so a fixed-width ancestor cannot shrink the print; A3 and Tabloid stories (T-191)
