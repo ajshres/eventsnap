@@ -53,6 +53,9 @@ var operations = []struct{ id, method, path string }{
 	{"startGuestSession", "POST", "/api/public/events/{slug}/session"},
 	{"beginUpload", "POST", "/api/public/events/{slug}/uploads"},
 	{"completeUpload", "POST", "/api/public/events/{slug}/uploads/{uploadId}/complete"},
+	{"listPlans", "GET", "/api/admin/plans"},
+	{"listTenants", "GET", "/api/admin/tenants"},
+	{"updateTenantEntitlements", "PATCH", "/api/admin/tenants/{tenantId}/entitlements"},
 }
 
 func TestOperationIDsLiveOnTheirMethodAndPath(t *testing.T) {
@@ -74,6 +77,7 @@ func TestOperationsRequireTheRightSecurityScheme(t *testing.T) {
 		"regenerateLink": "bearer", "closeEvent": "bearer", "reopenEvent": "bearer",
 		"startGuestSession": "deviceToken", "beginUpload": "deviceToken", "completeUpload": "deviceToken",
 		"getHealth": "", "getPublicEvent": "",
+		"listPlans": "bearer", "listTenants": "bearer", "updateTenantEntitlements": "bearer",
 	}
 	for _, c := range operations {
 		scheme := want[c.id]
@@ -152,5 +156,99 @@ func TestEventSchemasNeverExposeThePin(t *testing.T) {
 		if _, ok := ev.Value.Properties["pinSet"]; !ok {
 			t.Error("Event should have pinSet")
 		}
+	}
+}
+
+func schemaProps(t *testing.T, doc *openapi3.T, name string) *openapi3.Schema {
+	t.Helper()
+	ref := doc.Components.Schemas[name]
+	if ref == nil || ref.Value == nil {
+		t.Fatalf("%s schema missing", name)
+	}
+	return ref.Value
+}
+
+func enumOf(s *openapi3.Schema) map[string]bool {
+	out := map[string]bool{}
+	for _, v := range s.Enum {
+		if str, ok := v.(string); ok {
+			out[str] = true
+		}
+	}
+	return out
+}
+
+func sameSet(got map[string]bool, want ...string) bool {
+	if len(got) != len(want) {
+		return false
+	}
+	for _, w := range want {
+		if !got[w] {
+			return false
+		}
+	}
+	return true
+}
+
+func TestAdminSchemasNameTheirRequiredFields(t *testing.T) {
+	doc := loadSpec(t)
+	cases := []struct {
+		schema   string
+		required []string
+	}{
+		{"PlanPreset", []string{"id", "entitlements"}},
+		{"AdminTenant", []string{"id", "ownerEmail", "plan", "entitlements", "eventsUsed"}},
+		{"EntitlementsUpdate", []string{"plan"}},
+	}
+	for _, c := range cases {
+		t.Run(c.schema, func(t *testing.T) {
+			s := schemaProps(t, doc, c.schema)
+			got := map[string]bool{}
+			for _, r := range s.Required {
+				got[r] = true
+			}
+			if !sameSet(got, c.required...) {
+				t.Errorf("%s required = %v, want %v", c.schema, s.Required, c.required)
+			}
+			for _, r := range c.required {
+				if _, ok := s.Properties[r]; !ok {
+					t.Errorf("%s missing property %q", c.schema, r)
+				}
+			}
+		})
+	}
+}
+
+func TestPlanEnumsMatchTheAdr(t *testing.T) {
+	doc := loadSpec(t)
+	idProp := schemaProps(t, doc, "PlanPreset").Properties["id"]
+	if idProp == nil || idProp.Value == nil || !sameSet(enumOf(idProp.Value), "free", "pro", "premium") {
+		t.Error("PlanPreset.id enum should be free|pro|premium")
+	}
+	planProp := schemaProps(t, doc, "EntitlementsUpdate").Properties["plan"]
+	if planProp == nil || planProp.Value == nil || !sameSet(enumOf(planProp.Value), "free", "pro", "premium", "custom") {
+		t.Error("EntitlementsUpdate.plan enum should be free|pro|premium|custom")
+	}
+}
+
+func TestAdminOperationsDeclareTheirErrorResponses(t *testing.T) {
+	doc := loadSpec(t)
+	cases := []struct {
+		method, path string
+		codes        []string
+	}{
+		{"GET", "/api/admin/plans", []string{"401", "403"}},
+		{"GET", "/api/admin/tenants", []string{"401", "403"}},
+		{"PATCH", "/api/admin/tenants/{tenantId}/entitlements", []string{"400", "401", "403", "404"}},
+	}
+	for _, c := range cases {
+		t.Run(c.method+" "+c.path, func(t *testing.T) {
+			op := operation(t, doc, c.method, c.path)
+			for _, code := range c.codes {
+				if op.Responses.Value(code) == nil {
+					t.Errorf("response %s not declared", code)
+				}
+			}
+		})
 	}
 }

@@ -37,6 +37,11 @@ components:
       in: path
       required: true
       schema: { type: string }
+    TenantId:
+      name: tenantId
+      in: path
+      required: true
+      schema: { type: string }
   responses:
     BadRequest:
       description: invalid_request
@@ -141,6 +146,44 @@ components:
         retentionDays: { type: integer }
         windowDays: { type: integer }
         liveWallMax: { type: integer }
+    PlanPreset:
+      type: object
+      required: [id, entitlements]
+      description: 'FR-C11, ADR 0018: a named preset of all nine entitlements. Choosing it copies these values onto a tenant.'
+      properties:
+        id: { type: string, enum: [free, pro, premium] }
+        entitlements: { $ref: '#/components/schemas/Entitlements' }
+    AdminTenant:
+      type: object
+      required: [id, ownerEmail, plan, entitlements, eventsUsed]
+      description: 'FR-C11, ADR 0018: a client (personal) tenant as the admin sees it.'
+      properties:
+        id: { type: string }
+        ownerEmail: { type: string }
+        plan: { type: string, enum: [free, pro, premium, custom] }
+        entitlements: { $ref: '#/components/schemas/Entitlements' }
+        eventsUsed: { type: integer, minimum: 0, description: Active event count. }
+    CustomEntitlements:
+      type: object
+      required: [maxEvents, photosPerGuest, videosPerGuest, photoMaxMb, videoMaxMb, eventCapGb, retentionDays, windowDays, liveWallMax]
+      description: 'ADR 0018: all nine values, each within its allowed range. maxEvents 0 and liveWallMax 0 mean unlimited.'
+      properties:
+        maxEvents: { type: integer, minimum: 0, maximum: 1000 }
+        photosPerGuest: { type: integer, minimum: 1, maximum: 1000 }
+        videosPerGuest: { type: integer, minimum: 0, maximum: 200 }
+        photoMaxMb: { type: integer, minimum: 1, maximum: 100 }
+        videoMaxMb: { type: integer, minimum: 1, maximum: 2048 }
+        eventCapGb: { type: integer, minimum: 1, maximum: 1000 }
+        retentionDays: { type: integer, minimum: 1, maximum: 3650 }
+        windowDays: { type: integer, minimum: 1, maximum: 365 }
+        liveWallMax: { type: integer, minimum: 0, maximum: 10000 }
+    EntitlementsUpdate:
+      type: object
+      required: [plan]
+      description: 'FR-C11, ADR 0018: a preset plan copies its values and needs no entitlements; custom requires entitlements with all nine values in range. Anything else is invalid_request.'
+      properties:
+        plan: { type: string, enum: [free, pro, premium, custom] }
+        entitlements: { $ref: '#/components/schemas/CustomEntitlements' }
     Me:
       type: object
       required: [user, tenant, entitlements, flags, eventsUsed]
@@ -159,7 +202,7 @@ components:
           properties:
             id: { type: string }
             type: { type: string }
-            plan: { type: string }
+            plan: { type: string, description: 'free, pro, premium or custom for client tenants; platform for admins (ADR 0018). Kept a free string so new plans never break readers.' }
         entitlements: { $ref: '#/components/schemas/Entitlements' }
         flags:
           type: object
@@ -310,6 +353,52 @@ paths:
           description: OK
           content: { application/json: { schema: { $ref: '#/components/schemas/Me' } } }
         '401': { $ref: '#/components/responses/Unauthenticated' }
+  /api/admin/plans:
+    get:
+      operationId: listPlans
+      summary: List the plan presets
+      description: 'FR-C11, ADR 0018. Admin role only; the admin app never hard-codes preset values.'
+      security: [{ bearer: [] }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/PlanPreset' } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/admin/tenants:
+    get:
+      operationId: listTenants
+      summary: List client tenants
+      description: 'FR-C11, ADR 0018. Every client (personal) tenant with owner email, plan, entitlements and active event count. Admin role only.'
+      security: [{ bearer: [] }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/AdminTenant' } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/admin/tenants/{tenantId}/entitlements:
+    parameters: [{ $ref: '#/components/parameters/TenantId' }]
+    patch:
+      operationId: updateTenantEntitlements
+      summary: Set a tenant's plan or custom entitlements
+      description: 'FR-C11, ADR 0018. A preset plan copies its values; custom requires all nine values within the ADR 0018 ranges, else invalid_request. Only client (personal) tenants can be edited; the platform tenant is forbidden. Admin role only.'
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/EntitlementsUpdate' } } }
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { $ref: '#/components/schemas/AdminTenant' } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /api/events:
     get:
       operationId: listEvents
