@@ -24,6 +24,14 @@
   size: A4;
   margin: 0;
 }
+@page es-a3 {
+  size: 297mm 420mm;
+  margin: 0;
+}
+@page es-tabloid {
+  size: 11in 17in;
+  margin: 0;
+}
 @media print {
   body:where(:has([data-print-sheet])) *:not([data-print-sheet], [data-print-sheet] *, :has([data-print-sheet])) {
     display: none;
@@ -33,6 +41,10 @@
     margin: 0;
     padding: 0;
     border: 0;
+    /* A fixed-width ancestor would shrink the sheet's page; let it flow at full width. */
+    width: auto;
+    max-width: none;
+    min-width: 0;
     /* !important: PrintPreview's region carries an inline height (the scaled sheet height) and inline style would otherwise win, shrinking the printed sheet. */
     height: auto !important;
     overflow: visible;

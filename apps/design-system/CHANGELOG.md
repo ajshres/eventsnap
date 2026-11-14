@@ -6,6 +6,8 @@ Changes to `@eventsnap/design-system`, following [Keep a Changelog](https://keep
 
 ### Added
 
+- `paper` on `PrintSign` adds "a3" (297 × 420 mm) and "tabloid" (11 × 17 in): new named pages `es-a3`, `es-tabloid`; QR about 55% of the short side, type and spacing scale with the page; print rules also reset `width`, `max-width` and `min-width` on sheet ancestors so a fixed-width ancestor cannot shrink the print; A3 and Tabloid stories (T-191)
+
 - `paper` prop ("a6" | "4x6" | "5x7" | "a5", default "a6") on `PrintCard`: the sheet carries `data-paper`; new named pages `es-4x6`, `es-5x7`, `es-a5`; the card fills its page and the QR (about 55% of the short side) and type scale with it; stories per size (T-190)
 
 - `paper` prop ("a4" | "letter", default "a4") on `PrintCardSheet`, `PrintSign` and `PrintStickers`: the sheet carries `data-paper`; new named page `es-letter` (8.5 × 11 in); Letter sheets are 215.9 × 279.4 mm with four quarter-Letter cards, a re-centred sign and a centred 4 × 5 sticker grid; Letter stories (T-188)

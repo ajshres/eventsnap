@@ -4,8 +4,8 @@ import type { PrintCardProps } from "../PrintCard/PrintCard";
 import s from "./PrintSign.module.css";
 
 export type PrintSignProps = Omit<PrintCardProps, "paper"> & {
-  /** Sheet paper: A4 (default) or US Letter. */
-  paper?: "a4" | "letter";
+  /** Sheet paper: A4 (default), US Letter, A3 or Tabloid (11 x 17 in). */
+  paper?: "a4" | "letter" | "a3" | "tabloid";
 };
 
 /** Welcome sign (P2): one A4 sheet, 210 x 297 mm, with a QR of at least 100 mm. */

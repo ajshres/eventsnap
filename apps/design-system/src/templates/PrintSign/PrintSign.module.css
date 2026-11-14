@@ -1,45 +1,64 @@
 /* Proportions from print-sign.html (595 x 842 px = 210 x 297 mm): frame 5.6 mm, padding 14 mm, QR 120 mm. */
+/* Per-paper variables: page size, scale against A4 width (1 = A4), QR. A3 and Tabloid scale type and spacing with the short side and use a QR of about 55% of it. */
 .root {
+  --sign-w: 210mm;
+  --sign-h: 297mm;
+  --sign-scale: 1;
+  --sign-qr: 120mm;
   page: es-a4;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--es-space-5);
-  width: 210mm;
-  height: 297mm;
-  padding: 14mm;
-  border: 5.6mm solid var(--es-print-sign-accent, var(--es-color-border-brand));
+  gap: calc(var(--es-space-5) * var(--sign-scale));
+  width: var(--sign-w);
+  height: var(--sign-h);
+  padding: calc(14mm * var(--sign-scale));
+  border: calc(5.6mm * var(--sign-scale)) solid var(--es-print-sign-accent, var(--es-color-border-brand));
   background: var(--es-color-bg-surface);
   color: var(--es-color-text-primary);
   text-align: center;
 }
 .root[data-paper="letter"] {
+  --sign-w: 215.9mm;
+  --sign-h: 279.4mm;
   page: es-letter;
-  width: 215.9mm;
-  height: 279.4mm;
+}
+.root[data-paper="a3"] {
+  --sign-w: 297mm;
+  --sign-h: 420mm;
+  --sign-scale: 1.414;
+  --sign-qr: 163.4mm;
+  page: es-a3;
+}
+.root[data-paper="tabloid"] {
+  --sign-w: 279.4mm;
+  --sign-h: 431.8mm;
+  --sign-scale: 1.331;
+  --sign-qr: 153.7mm;
+  page: es-tabloid;
 }
 .qr {
-  width: 120mm;
-  height: 120mm;
+  width: var(--sign-qr);
+  height: var(--sign-qr);
 }
 .eventLine {
-  font-size: var(--es-type-body-size);
+  font-size: calc(var(--es-type-body-size) * var(--sign-scale));
   letter-spacing: 0.12em;
   color: var(--es-color-text-muted);
 }
 .headline {
   font-family: var(--es-type-display-family);
-  font-size: var(--es-type-display-size);
+  font-size: calc(var(--es-type-display-size) * var(--sign-scale));
   line-height: var(--es-type-display-line-height);
   font-weight: var(--es-type-display-weight);
 }
 .instruction {
-  font-size: var(--es-type-body-lg-size);
+  font-size: calc(var(--es-type-body-lg-size) * var(--sign-scale));
   color: var(--es-color-text-body);
 }
 .url {
-  font-size: var(--es-type-body-size);
+  font-size: calc(var(--es-type-body-size) * var(--sign-scale));
   font-weight: var(--es-font-weight-semibold);
 }

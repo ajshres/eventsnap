@@ -20,3 +20,5 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 export const Accent: Story = { args: { accentColor: "#B4432C" } };
 export const Letter: Story = { args: { paper: "letter" } };
+export const A3: Story = { args: { paper: "a3" } };
+export const Tabloid: Story = { args: { paper: "tabloid" } };

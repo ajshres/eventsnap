@@ -35,6 +35,8 @@ describe("PrintSign", () => {
     [undefined, "a4"],
     ["a4", "a4"],
     ["letter", "letter"],
+    ["a3", "a3"],
+    ["tabloid", "tabloid"],
   ] as const)("is one print sheet with data-paper for paper=%s", (paper, expected) => {
     const { container } = render(<PrintSign {...props} paper={paper} />);
     const sheets = container.querySelectorAll("[data-print-sheet]");
@@ -42,7 +44,7 @@ describe("PrintSign", () => {
     expect(sheets[0]).toHaveAttribute("data-paper", expected);
   });
 
-  it.each(["a4", "letter"] as const)("has the same content on paper=%s", (paper) => {
+  it.each(["a4", "letter", "a3", "tabloid"] as const)("has the same content on paper=%s", (paper) => {
     render(<PrintSign {...props} paper={paper} />);
     expect(screen.getAllByRole("img", { name: props.qrLabel })).toHaveLength(1);
     for (const text of [props.headline, props.eventLine, props.instruction, props.shortUrl]) {

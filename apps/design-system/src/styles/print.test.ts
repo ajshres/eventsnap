@@ -149,6 +149,10 @@ describe('print.css, on a page that shows a print sheet', () => {
       const merged = Object.assign({}, ...decls);
       expect(merged).toMatchObject({ margin: '0', padding: '0', border: '0', height: 'auto' });
     }
+    for (const id of ['wrap', 'app']) {
+      const merged = Object.assign({}, ...ancestorRule(id).map(declsOf));
+      expect(merged).toMatchObject({ width: 'auto', 'max-width': 'none', 'min-width': '0' });
+    }
     for (const id of ['chrome', 'side', 'sheet', 'inside']) {
       expect(ancestorRule(id), `#${id} not an ancestor`).toHaveLength(0);
     }
@@ -211,6 +215,8 @@ describe('print.css page sizes', () => {
     ['es-4x6', '4in 6in'],
     ['es-5x7', '5in 7in'],
     ['es-a5', '148mm 210mm'],
+    ['es-a3', '297mm 420mm'],
+    ['es-tabloid', '11in 17in'],
   ])('prints %s sheets on %s with no page margin', (name, size) => {
     expect(pageSize(name)).toBe(size);
     let margin: string | undefined;
