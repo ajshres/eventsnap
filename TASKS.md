@@ -1,13 +1,15 @@
 # Tasks
 
 Rules: permanent IDs (`T-NNN`, never reused), one line per task:
-`T-NNN [area] (size › verifier) what · reqs · seams · blocked by`. Sizes and the TDD, verify and retry loop are in root `CLAUDE.md`. Tasks under "Later" are split and sized before work starts. A task moves to Done only after its tests, type check and build pass and its verifier says `pass`. Keep the last 20 Done; move older ones to `docs/archive/tasks/done-YYYY-MM.md`. Run logs: `docs/runs/T-NNN.md`. Next ID: **T-188**.
+`T-NNN [area] (size › verifier) what · reqs · seams · blocked by`. Sizes and the TDD, verify and retry loop are in root `CLAUDE.md`. Tasks under "Later" are split and sized before work starts. A task moves to Done only after its tests, type check and build pass and its verifier says `pass`. Keep the last 20 Done; move older ones to `docs/archive/tasks/done-YYYY-MM.md`. Run logs: `docs/runs/T-NNN.md`. Next ID: **T-190**.
 
 Areas: `[ds]` design system · `[client]` · `[guest]` · `[api]` · `[api-client]` · `[infra]` · `[docs]`
 Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ## In progress
 
+- T-187 [client] (haiku › sonnet) Print QR page shows the layout inside `PrintPreview` labelled "Preview", so A4 layouts fit the preview column · owner bug, C5 · seams: page test (the print sheet sits inside the region named "Preview") · blocked by T-186
+- T-186 [ds] (sonnet › sonnet) `PrintPreview` molecule: shows a print sheet scaled down to fit its container's width on screen (scale = min(1, available width / sheet width), recomputed on resize, the box takes the scaled height so nothing below overlaps); in print it applies no scaling so the sheet prints at full size · owner bug: A4 preview cut off on the Print QR page, C5 · seams: props `label` (accessible name of a `region`) and `children`; test with a stubbed ResizeObserver and element sizes: a 794px sheet in a 397px container renders at scale 0.5, a sheet narrower than its container at scale 1; print.css keeps the sheet unscaled in print; story
 
 ## Blocked
 
@@ -16,9 +18,9 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 ## Todo
 
 ### Print QR (C5; was T-074, user bug: "Print QR shows an empty page")
-- T-186 [ds] (sonnet › sonnet) `PrintPreview` molecule: shows a print sheet scaled down to fit its container's width on screen (scale = min(1, available width / sheet width), recomputed on resize, the box takes the scaled height so nothing below overlaps); in print it applies no scaling so the sheet prints at full size · owner bug: A4 preview cut off on the Print QR page, C5 · seams: props `label` (accessible name of a `region`) and `children`; test with a stubbed ResizeObserver and element sizes: a 794px sheet in a 397px container renders at scale 0.5, a sheet narrower than its container at scale 1; print.css keeps the sheet unscaled in print; story
-- T-187 [client] (haiku › sonnet) Print QR page shows the layout inside `PrintPreview` labelled "Preview", so A4 layouts fit the preview column · owner bug, C5 · seams: page test (the print sheet sits inside the region named "Preview") · blocked by T-186
-- T-176 [client] (sonnet) Exports: vector PDF with optional 3 mm bleed, PNG at 300 DPI, SVG (QR-4); Letter and 4 × 6 in sizes · not split yet
+- T-188 [ds] (sonnet › sonnet) Letter paper for the sheet layouts: `paper?: "a4" | "letter"` (default "a4") on `PrintCardSheet`, `PrintSign` and `PrintStickers`; the sheet carries `data-paper`; new named page `es-letter` sized `8.5in 11in`; on Letter the card sheet holds four quarter-Letter cards (4.25 × 5.5 in, cut guides on the centre lines), the sign and the 4 × 5 sticker grid are re-centred on 215.9 × 279.4 mm; QR sizes unchanged · owner request (A4 for Nepal, Letter for the US), C5, QR-3 · seams: component tests (`data-paper` on the one print sheet, same content for both papers), print.test.ts (`es-letter` is 8.5in 11in), headless Chrome print-to-PDF of each layout on Letter is 1 page of 612 × 792 pt and on A4 595 × 842 pt; stories · blocked by T-186 (one [ds] task at a time)
+- T-189 [client] (sonnet › sonnet) Print QR page: a "Paper size" choice (OptionCardGroup: "A4", "210 × 297 mm, used in Nepal"; "Letter", "8.5 × 11 in, used in the US") shown for the card sheet, sign and stickers, hidden for the single A6 card; default Letter when the browser locale's region is US, CA, MX or PH, otherwise A4; passes `paper` to the layout; the sheet option is renamed "Table cards, 4 per sheet" ("Cut into four cards") · owner request, C5 · seams: page test (locale en-US → Letter checked and the sheet has `data-paper="letter"`; ne-NP and en-GB → A4; choosing the other paper updates the sheet; no paper choice on the single card) · blocked by T-187 and T-188
+- T-176 [client] (sonnet) Exports: vector PDF with optional 3 mm bleed, PNG at 300 DPI, SVG (QR-4); a 4 × 6 in single card (Letter is T-188/T-189) · not split yet
 - T-177 [client][ds] Print language English/Nepali/both with Devanagari fonts on the print screen only, AD/BS dates (QR-9) · not split yet
 - T-178 [client] Custom labels with Reset to auto, greetings for weddings and birthdays (QR-10) · not split yet
 - T-179 [client] Tag on the card and a numbered series as one multi-page PDF (QR-11) · not split yet
