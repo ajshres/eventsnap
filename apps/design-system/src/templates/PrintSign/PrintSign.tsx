@@ -3,7 +3,7 @@ import { QrCode } from "../../atoms/QrCode/QrCode";
 import type { PrintCardProps } from "../PrintCard/PrintCard";
 import s from "./PrintSign.module.css";
 
-export type PrintSignProps = PrintCardProps & {
+export type PrintSignProps = Omit<PrintCardProps, "paper"> & {
   /** Sheet paper: A4 (default) or US Letter. */
   paper?: "a4" | "letter";
 };

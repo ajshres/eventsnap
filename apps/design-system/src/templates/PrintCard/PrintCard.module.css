@@ -1,8 +1,34 @@
 /* Proportions from print-card.html (420 x 592 px = 105 x 148 mm): frame 3 mm, padding 6 mm, QR 57 mm. */
+/* Per-paper variables: page size, card scale against A6 width (1 = A6), QR about 55% of the short side. PrintCardSheet sets none, so its cards keep the A6 fallbacks. */
 .sheet {
+  --card-w: 105mm;
+  --card-h: 148mm;
+  --card-scale: 1;
+  --card-qr: 57mm;
   page: es-a6;
-  width: 105mm;
-  height: 148mm;
+  width: var(--card-w);
+  height: var(--card-h);
+}
+.sheet[data-paper="4x6"] {
+  --card-w: 101.6mm;
+  --card-h: 152.4mm;
+  --card-scale: 0.968;
+  --card-qr: 55.9mm;
+  page: es-4x6;
+}
+.sheet[data-paper="5x7"] {
+  --card-w: 127mm;
+  --card-h: 177.8mm;
+  --card-scale: 1.21;
+  --card-qr: 69.9mm;
+  page: es-5x7;
+}
+.sheet[data-paper="a5"] {
+  --card-w: 148mm;
+  --card-h: 210mm;
+  --card-scale: 1.41;
+  --card-qr: 81.4mm;
+  page: es-a5;
 }
 .root {
   box-sizing: border-box;
@@ -10,35 +36,35 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--es-space-3-5);
+  gap: calc(var(--es-space-3-5) * var(--card-scale, 1));
   width: 100%;
   height: 100%;
-  padding: 6mm;
-  border: 3mm solid var(--es-print-card-accent, var(--es-color-border-brand));
+  padding: calc(6mm * var(--card-scale, 1));
+  border: calc(3mm * var(--card-scale, 1)) solid var(--es-print-card-accent, var(--es-color-border-brand));
   background: var(--es-color-bg-surface);
   color: var(--es-color-text-primary);
   text-align: center;
 }
 .qr {
-  width: 57mm;
-  height: 57mm;
+  width: var(--card-qr, 57mm);
+  height: var(--card-qr, 57mm);
 }
 .headline {
   font-family: var(--es-type-h3-family);
-  font-size: var(--es-type-h3-size);
+  font-size: calc(var(--es-type-h3-size) * var(--card-scale, 1));
   line-height: var(--es-type-h3-line-height);
   font-weight: var(--es-type-h3-weight);
 }
 .eventLine {
-  font-size: var(--es-type-body-sm-size);
+  font-size: calc(var(--es-type-body-sm-size) * var(--card-scale, 1));
   letter-spacing: 0.1em;
   color: var(--es-color-text-muted);
 }
 .instruction {
-  font-size: var(--es-type-body-sm-size);
+  font-size: calc(var(--es-type-body-sm-size) * var(--card-scale, 1));
   color: var(--es-color-text-body);
 }
 .url {
-  font-size: var(--es-type-body-sm-size);
+  font-size: calc(var(--es-type-body-sm-size) * var(--card-scale, 1));
   font-weight: var(--es-font-weight-semibold);
 }

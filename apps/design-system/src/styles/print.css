@@ -4,6 +4,18 @@
   size: 105mm 148mm;
   margin: 0;
 }
+@page es-4x6 {
+  size: 4in 6in;
+  margin: 0;
+}
+@page es-5x7 {
+  size: 5in 7in;
+  margin: 0;
+}
+@page es-a5 {
+  size: 148mm 210mm;
+  margin: 0;
+}
 @page es-letter {
   size: 8.5in 11in;
   margin: 0;

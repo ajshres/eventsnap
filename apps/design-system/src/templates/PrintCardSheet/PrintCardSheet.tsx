@@ -2,7 +2,7 @@ import { CardFace } from "../PrintCard/CardFace";
 import type { PrintCardProps } from "../PrintCard/PrintCard";
 import s from "./PrintCardSheet.module.css";
 
-export type PrintCardSheetProps = PrintCardProps & {
+export type PrintCardSheetProps = Omit<PrintCardProps, "paper"> & {
   /** Sheet paper: A4 (default) or US Letter. */
   paper?: "a4" | "letter";
 };

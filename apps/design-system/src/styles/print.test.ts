@@ -206,4 +206,17 @@ describe('print.css page sizes', () => {
     });
     expect(margin).toMatch(/^0(in|mm|px)?$/);
   });
+
+  it.each([
+    ['es-4x6', '4in 6in'],
+    ['es-5x7', '5in 7in'],
+    ['es-a5', '148mm 210mm'],
+  ])('prints %s sheets on %s with no page margin', (name, size) => {
+    expect(pageSize(name)).toBe(size);
+    let margin: string | undefined;
+    root.walkAtRules('page', (at: AtRule) => {
+      if (at.params.trim() === name) at.walkDecls('margin', (d) => void (margin = d.value.trim()));
+    });
+    expect(margin).toMatch(/^0(in|mm|px)?$/);
+  });
 });

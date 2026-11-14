@@ -31,6 +31,25 @@ describe("PrintCard", () => {
     expect(container.querySelectorAll("[data-print-sheet]")).toHaveLength(1);
   });
 
+  it("defaults to the a6 paper", () => {
+    const { container } = render(<PrintCard {...props} />);
+    const sheets = container.querySelectorAll("[data-print-sheet]");
+    expect(sheets).toHaveLength(1);
+    expect(sheets[0]).toHaveAttribute("data-paper", "a6");
+  });
+
+  it.each(["4x6", "5x7", "a5"] as const)("prints on %s paper with the same content", (paper) => {
+    const { container } = render(<PrintCard {...props} paper={paper} />);
+    const sheets = container.querySelectorAll("[data-print-sheet]");
+    expect(sheets).toHaveLength(1);
+    expect(sheets[0]).toHaveAttribute("data-paper", paper);
+    expect(screen.getAllByRole("img", { name: props.qrLabel })).toHaveLength(1);
+    expect(screen.getByText(props.headline)).toBeInTheDocument();
+    expect(screen.getByText(props.eventLine)).toBeInTheDocument();
+    expect(screen.getByText(props.instruction)).toBeInTheDocument();
+    expect(screen.getByText(props.shortUrl)).toBeInTheDocument();
+  });
+
   it("is exported from the design system index", () => {
     expect(designSystem.PrintCard).toBe(PrintCard);
   });
