@@ -1,7 +1,7 @@
 # Tasks
 
 Rules: permanent IDs (`T-NNN`, never reused), one line per task:
-`T-NNN [area] (size › verifier) what · reqs · seams · blocked by`. Sizes and the TDD, verify and retry loop are in root `CLAUDE.md`. Tasks under "Later" are split and sized before work starts. A task moves to Done only after its tests, type check and build pass and its verifier says `pass`. Keep the last 20 Done; move older ones to `docs/archive/tasks/done-YYYY-MM.md`. Run logs: `docs/runs/T-NNN.md`. Next ID: **T-173**.
+`T-NNN [area] (size › verifier) what · reqs · seams · blocked by`. Sizes and the TDD, verify and retry loop are in root `CLAUDE.md`. Tasks under "Later" are split and sized before work starts. A task moves to Done only after its tests, type check and build pass and its verifier says `pass`. Keep the last 20 Done; move older ones to `docs/archive/tasks/done-YYYY-MM.md`. Run logs: `docs/runs/T-NNN.md`. Next ID: **T-180**.
 
 Areas: `[ds]` design system · `[client]` · `[guest]` · `[api]` · `[api-client]` · `[infra]` · `[docs]`
 Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
@@ -15,6 +15,14 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ## Todo
 
+### Print QR (C5; was T-074, user bug: "Print QR shows an empty page")
+- T-173 [ds] (sonnet › sonnet) Print templates `PrintCard` (P1, A6 table card), `PrintSign` (P2, A4 welcome sign), `PrintStickers` (P3, A4 sheet of 5 × 5 cm stickers), sized in mm from `print-card.html`, `print-sign.html`, `print-stickers.html`; props `qrValue`, `qrLabel`, `headline`, `eventLine`, `instruction`, `shortUrl`, `accentColor?` (frame only, QR-2); QR at least 5 cm on the card and 10 cm on the sign (QR-5); each sheet carries `data-print-sheet` and a named `@page` (A6 or A4, no margin); a design-system print rule hides everything but the sheet when printing · C5, P1–P3, QR-2, QR-3, QR-5 · seams: props and what renders (text, QR label, a print sheet per page); stories for each
+- T-174 [ds] (haiku › sonnet) `OptionCardGroup` molecule: a radio group of cards with a title and a description (`legend`, `name`, `options: {value, title, description}[]`, `value`, `onChange`), keyboard and screen-reader behaviour of a native radio group; selected card styled like `print-qr.html` Layout buttons · C5 · seams: props, role radio, checked state, onChange on click and arrow keys; story
+- T-175 [client] (sonnet › sonnet) C5 Print QR page at `/events/:id/print` (replaces the placeholder): event name in the header, Layout picker (Table card, Welcome sign, Stickers) with `OptionCardGroup`, live preview of the chosen template with the event's real `guestUrl` and accent colour, auto English labels (QR-10 auto headline, event name and date, "Open your phone camera and point it here."), Print button (`window.print()`), Test link opening the guest page in a new tab (QR-6), size tip (QR-5); English text keys · C5, QR-3, QR-5, QR-6 · seams: page test through the router (chosen layout's preview shows the guest URL and labels; Print calls window.print; Test link href is guestUrl) · blocked by T-173, T-174
+- T-176 [client] (sonnet) Exports: vector PDF with optional 3 mm bleed, PNG at 300 DPI, SVG (QR-4); Letter and 4 × 6 in sizes · not split yet
+- T-177 [client][ds] Print language English/Nepali/both with Devanagari fonts on the print screen only, AD/BS dates (QR-9) · not split yet
+- T-178 [client] Custom labels with Reset to auto, greetings for weddings and birthdays (QR-10) · not split yet
+- T-179 [client] Tag on the card and a numbered series as one multi-page PDF (QR-11) · not split yet
 ### From the end-of-batch review (since cbdc8a7)
 
 ### Wave 0: foundations (no dependencies)
@@ -34,7 +42,7 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ### Later: phase 1 (split before starting)
 - T-073 [api][client][ds] Event picture and thumbnail, or one of 6 sample pictures · FR-C13
-- T-074 [client][ds] Print QR: templates, exports, size guidance, labels, tags and series · C5, P1–P4, QR-3 to QR-11 · includes T-020
+- T-074 [client][ds] Print QR: split into T-173 to T-179 (kept for history; do not start)
 - T-075 [api] Expiry job and reminder emails · BR-7, BR-13, FR-C9 · includes T-018
 - T-076 [client] Storage meter and expiry countdown · FR-C9
 - T-077 [api][client] Admin: list events and tenants, edit entitlements, disable an event, audit log · FR-C11, SEC-11
