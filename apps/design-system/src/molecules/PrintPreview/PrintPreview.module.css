@@ -10,4 +10,6 @@
   flex: none;
   width: max-content;
   transform-origin: top left;
+  outline: 1px solid var(--es-color-border-default);
+  outline-offset: -1px;
 }

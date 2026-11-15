@@ -38,6 +38,8 @@ Changes to `@eventsnap/design-system`, following [Keep a Changelog](https://keep
 
 ### Changed
 
+- `PrintPreview` draws a thin page-edge outline (1px `--es-color-border-default`, drawn inside the sheet frame so the preview region does not clip it) around the scaled sheet on screen so a centred card on A4 or Letter does not float in empty space; removed in print (T-195)
+
 ### Fixed
 
 - Printing a page with a print sheet no longer prints blank (T-180)

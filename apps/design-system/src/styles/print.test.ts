@@ -196,6 +196,20 @@ describe('print.css, for the screen preview of a sheet', () => {
   });
 });
 
+describe('print.css, the screen page edge of a preview', () => {
+  it('removes the preview outline and shadow in print so the printed page has no edge', () => {
+    // !important: PrintPreview's module CSS sets the edge with equal specificity and loads later.
+    const important: Record<string, string> = {};
+    for (const r of printRules().filter((r) => r.selector.includes('data-print-preview'))) {
+      r.walkDecls((d) => {
+        if (d.important) important[d.prop] = d.value.trim();
+      });
+    }
+    expect(important['box-shadow']).toBe('none');
+    expect(important.outline).toBe('none');
+  });
+});
+
 describe('print.css page sizes', () => {
   it('prints es-a6 sheets on 105mm by 148mm and es-a4 sheets on A4', () => {
     expect(pageSize('es-a6')).toBe('105mm 148mm');

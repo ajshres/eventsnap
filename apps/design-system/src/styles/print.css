@@ -52,8 +52,10 @@
   [data-print-sheet] {
     position: static;
   }
-  /* PrintPreview scales the sheet on screen only; print uses full size. */
+  /* PrintPreview scales the sheet and draws its page edge on screen only; print uses full size with no edge. !important: the module's .scaled outline has equal specificity and loads later. */
   [data-print-preview] {
     transform: none !important;
+    box-shadow: none !important;
+    outline: none !important;
   }
 }

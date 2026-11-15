@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import postcss from "postcss";
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as pkg from "../../index";
@@ -112,5 +115,29 @@ describe("PrintPreview", () => {
 
   it("is exported from the package index", () => {
     expect((pkg as Record<string, unknown>).PrintPreview).toBe(PrintPreview);
+  });
+});
+
+describe("PrintPreview page edge on screen", () => {
+  it("draws a visible edge around the sheet frame from design tokens", () => {
+    const css = postcss.parse(
+      readFileSync(resolve(process.cwd(), "src/molecules/PrintPreview/PrintPreview.module.css"), "utf8"),
+    );
+    const shadows: string[] = [];
+    const outlines: string[] = [];
+    const offsets: string[] = [];
+    css.walkRules(/^\.scaled$/, (rule) =>
+      rule.walkDecls((d) => {
+        if (d.prop === "box-shadow") shadows.push(d.value);
+        if (d.prop === "outline") outlines.push(d.value);
+        if (d.prop === "outline-offset") offsets.push(d.value.trim());
+      }),
+    );
+    // The region clips overflow, so the edge must be drawn inside the sheet frame.
+    const insetShadow = shadows.some((v) => /\binset\b/.test(v) && /var\(--es-/.test(v));
+    const insideOutline =
+      outlines.some((v) => !/^\s*(none|0)\s*$/.test(v) && /var\(--es-/.test(v)) &&
+      offsets.some((v) => /^-/.test(v));
+    expect(insetShadow || insideOutline).toBe(true);
   });
 });
