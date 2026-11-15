@@ -63,6 +63,19 @@ services:
       - "1025:1025"
     restart: unless-stopped
 
+  # Local stand-in for Cognito (ADR 0019): issues ID tokens with Cognito-shaped claims.
+  # Issuer id "cognito", so the issuer string is http://localhost:8090/cognito (the Host header of the request decides the iss).
+  oidc:
+    image: ghcr.io/navikt/mock-oauth2-server:2.1.11
+    environment:
+      SERVER_PORT: "8080"
+      JSON_CONFIG_PATH: /config/oidc.json
+    volumes:
+      - ./infra/local/oidc.json:/config/oidc.json:ro
+    ports:
+      - "8090:8080"
+    restart: unless-stopped
+
   # Go API, run as a plain HTTP server with hot reload (air). Production runs the same code on Lambda.
   api:
     build:
@@ -74,6 +87,8 @@ services:
       s3-init:
         condition: service_completed_successfully
       mailpit:
+        condition: service_started
+      oidc:
         condition: service_started
     environment:
       APP_ENV: local
@@ -92,6 +107,10 @@ services:
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_FROM: ${SMTP_FROM:-EventSnap <no-reply@eventsnap.local>}
       CLIENT_URL: ${CLIENT_URL:-http://localhost:5173}
+      # Must equal the iss in tokens, which the browser gets as localhost:8090. Keys are fetched inside Docker from oidc:8080.
+      OIDC_ISSUER: ${OIDC_ISSUER:-http://localhost:8090/cognito}
+      OIDC_JWKS_URL: ${OIDC_JWKS_URL:-http://oidc:8080/cognito/jwks}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-eventsnap-local}
     volumes:
       - ./services/api:/app
       - go-mod-cache:/go/pkg/mod
@@ -108,6 +127,8 @@ services:
       - api
     environment:
       API_PROXY_TARGET: http://api:8080
+      VITE_OIDC_AUTHORITY: ${OIDC_ISSUER:-http://localhost:8090/cognito}
+      VITE_OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-eventsnap-local}
     # The apps use the prebuilt design system (apps/design-system/dist), so build it once before they start.
     command: ["sh", "-c", "pnpm install && pnpm build:ds && pnpm -r --parallel dev"]
     volumes:
