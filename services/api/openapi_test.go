@@ -252,3 +252,14 @@ func TestAdminOperationsDeclareTheirErrorResponses(t *testing.T) {
 		})
 	}
 }
+
+func TestErrorCodeEnumIncludesEmailRequired(t *testing.T) {
+	doc := loadSpec(t)
+	code := doc.Components.Schemas["Error"].Value.Properties["code"].Value
+	for _, v := range code.Enum {
+		if v == "email_required" {
+			return
+		}
+	}
+	t.Fatal(`Error.code enum missing "email_required" (ADR 0019)`)
+}

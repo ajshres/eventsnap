@@ -37,6 +37,7 @@ const (
 	NotUploaded        Code = "not_uploaded"
 	UploadInProgress   Code = "upload_in_progress"
 	EditConflict       Code = "edit_conflict"
+	EmailRequired      Code = "email_required"
 )
 
 // Error is an application error. Message is safe to show to users.

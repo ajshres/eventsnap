@@ -56,6 +56,7 @@ func TestCodeStringValues(t *testing.T) {
 		{apperr.EventDisabled, "event_disabled"},
 		{apperr.FileTypeNotAllowed, "file_type_not_allowed"},
 		{apperr.NotUploaded, "not_uploaded"},
+		{apperr.EmailRequired, "email_required"},
 	}
 	for _, c := range cases {
 		if string(c.code) != c.want {

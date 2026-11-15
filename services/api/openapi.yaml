@@ -10,7 +10,7 @@ components:
     bearer:
       type: http
       scheme: bearer
-      description: Host JWT (or dev token locally).
+      description: "Cognito ID token (ADR 0019). Locally (APP_ENV=local) the fixed dev tokens of ADR 0012 are also accepted."
     deviceToken:
       type: apiKey
       in: header
@@ -128,6 +128,7 @@ components:
             - not_uploaded
             - upload_in_progress
             - edit_conflict
+            - email_required
         message: { type: string }
         attemptsLeft:
           type: integer
