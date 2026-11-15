@@ -124,6 +124,20 @@ describe("PrintQrPage (C5)", () => {
     expect(screen.getAllByRole("img")).toHaveLength(4);
   });
 
+  it("describes each layout with a hint that matches its paper choices", async () => {
+    setup();
+    await screen.findByText(NAME);
+    const hints: [RegExp, string][] = [
+      [/^Table cards, 4 per sheet/, "Cut into four cards"],
+      [/^Table card(?!s)/, "One card, A6 to A5 or on office paper"],
+      [/^Welcome sign/, "A4, Letter or poster size"],
+      [/^Stickers/, "5 x 5 cm sheet"],
+    ];
+    for (const [name, hint] of hints) {
+      expect(await layout(name)).toHaveAccessibleDescription(hint);
+    }
+  });
+
   it("shows the print sheet inside a region named Preview", async () => {
     vi.stubGlobal(
       "ResizeObserver",
