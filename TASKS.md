@@ -1,7 +1,7 @@
 # Tasks
 
 Rules: permanent IDs (`T-NNN`, never reused), one line per task:
-`T-NNN [area] (size › verifier) what · reqs · seams · blocked by`. Sizes and the TDD, verify and retry loop are in root `CLAUDE.md`. Tasks under "Later" are split and sized before work starts. A task moves to Done only after its tests, type check and build pass and its verifier says `pass`. Keep the last 20 Done; move older ones to `docs/archive/tasks/done-YYYY-MM.md`. Run logs: `docs/runs/T-NNN.md`. Next ID: **T-204**.
+`T-NNN [area] (size › verifier) what · reqs · seams · blocked by`. Sizes and the TDD, verify and retry loop are in root `CLAUDE.md`. Tasks under "Later" are split and sized before work starts. A task moves to Done only after its tests, type check and build pass and its verifier says `pass`. Keep the last 20 Done; move older ones to `docs/archive/tasks/done-YYYY-MM.md`. Run logs: `docs/runs/T-NNN.md`. Next ID: **T-212**.
 
 Areas: `[ds]` design system · `[client]` · `[guest]` · `[api]` · `[api-client]` · `[infra]` · `[docs]`
 Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
@@ -14,6 +14,16 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 - T-017 [api] Replaced by T-038 to T-043 (kept for history; do not start)
 
 ## Todo
+
+### Real sign-in (T-082 split; FR-C1, FR-C2, FR-C12, TR-5, ADR 0019; owner: "Google, Facebook and Outlook sign-up and sign-in only")
+
+- T-205 [api] (haiku › sonnet) Spec: error code `email_required` (403) in the error enum and `apperr`; bearer scheme description says it is the Cognito ID token (dev tokens only locally) · FR-C2, ADR 0019 · seams: openapi_test (error enum covers apperr codes), spec validates
+- T-206 [api] (opus › opus) `accounts.ResolveIdentity(ctx, Identity{Issuer, Subject, Provider, Email, EmailVerified})` → `auth.Principal`: known identity → its user; else a trusted verified email (Google email_verified, Facebook, Outlook) matching a user → link the identity; else create user + personal tenant (Free); no trusted email → `email_required`; role admin only from the allowlist; two concurrent first sign-ins with one email create one user (unique email); `Repo` user-by-identity, user-by-email, add-identity in memory and mongo · ADR 0019, MT-1, SEC-6 · opus: account takeover and races · seams: accounts tests, repo contract tests (memory, mongo)
+- T-207 [api] (sonnet › opus) `auth` OIDC adapter: validate the ID token (JWKS cached, refetch on unknown kid; RS256 only; iss, aud, token_use=id, exp/nbf 60 s skew), map claims (`identities[0].providerName` → provider) to `Identity`, resolve through T-206; config `OIDC_ISSUER`, `OIDC_CLIENT_ID` (dev/prod fail to start without them); local chains dev tokens then OIDC · ADR 0019, ADR 0012, TR-5 · opus: token validation · seams: auth tests with a local RSA key and httptest JWKS (good token, wrong iss/aud/alg/kid/expired/access token), config tests, one httpapi test with an OIDC token · blocked by T-205, T-206
+- T-208 [infra] (sonnet › sonnet) Local stand-in issuer: `mock-oauth2-server` (pinned) in docker-compose with Cognito-shaped claims (email, email_verified, identities providerName Google/Facebook/Outlook, token_use=id), API env `OIDC_ISSUER`/`OIDC_CLIENT_ID`, client env `VITE_OIDC_AUTHORITY`/`VITE_OIDC_CLIENT_ID`; README-local section · ADR 0019 · check: `make up`, discovery and JWKS reachable from the API container, a token from it accepted by `/api/me` (after T-207) · blocked by none
+- T-209 [client] (sonnet › sonnet) Sign-in with `oidc-client-ts`: buttons "Continue with Google", "Continue with Facebook", "Continue with Outlook" start the code + PKCE redirect with `identity_provider`; `/auth/callback` finishes it and goes to the dashboard; API calls send the ID token; silent renew; sign out clears and logs out; `email_required` shows "Your Facebook account has no email. Continue with Google or Outlook instead."; dev buttons stay in dev builds · FR-C1, ADR 0019 · seams: auth/session tests with a fake UserManager, SignInPage test, callback page test · blocked by T-205
+- T-210 [infra] Real Cognito user pool, app client, hosted domain and Google, Meta and Outlook app registrations, as a `/wizard` with T-091 · not split yet
+- T-211 [client] Live end-to-end sign-in against the local stand-in issuer (Playwright or a CDP script): sign in, see dashboard, sign out · after T-207, T-208, T-209 · not split yet
 
 ### Admin accounts and plans (FR-C11, ADR 0018; owner request: "admin should be able to see all accounts and set limits per account")
 
@@ -46,12 +56,12 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 - T-074 [client][ds] Print QR: split into T-173 to T-179 (kept for history; do not start)
 - T-075 [api] Expiry job and reminder emails · BR-7, BR-13, FR-C9 · includes T-018
 - T-076 [client] Storage meter and expiry countdown · FR-C9
-- T-077 [api][client] Admin: list events and tenants, edit entitlements, disable an event, audit log · FR-C11, SEC-11
+- T-077 [api][client] Admin: list all events, disable an event (tenants and entitlements done in T-197 to T-202; audit log T-203) · FR-C11, SEC-11
 - T-078 [api][guest][client] Report and takedown · SEC-7
 - T-079 [api] Rate limits on guest endpoints · SEC-4
 - T-080 [guest] Browser downsizing with wasm-vips in a Web Worker, with fallback · TR-16, FR-G5, BR-3
 - T-081 [api][guest] Multipart uploads for videos with resume after a dropped part · FR-G7, TR-17
-- T-082 [api][client] Real sign-in with Cognito (Google, Facebook, Microsoft), identity linking, email verification · FR-C1, FR-C2, FR-C12, TR-5
+- T-082 [api][client] Real sign-in: split into T-204 to T-211 (kept for history; do not start)
 - T-083 [api][client] Delete account (all events and files) · FR-C10, SEC-9
 - T-084 [api] Phase 0 scripts: create an event by hand, download all files of an event
 - T-085 [guest] Playwright guest flow on a mobile viewport · TR-14
@@ -196,3 +206,4 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 - T-202 [client] (sonnet › sonnet) Edit account limits page `/admin/accounts/:tenantId`: plan choice Free, Pro, Premium, Custom (`OptionCardGroup`); picking a plan fills the nine values from `GET /api/admin/plans`; editing any value switches to Custom; number fields with units (events, photos and videos per guest per event, photo and video MB, storage GB, retention and window days, live wall) and range errors; Save sends `PATCH`, then returns to the list with the new values; the Account page names Pro, Premium and Custom · FR-C11, ADR 0018 · seams: page test (preset fills values, edit switches to Custom, save sends the right body, server 400 shown) · blocked by T-201 · /admin/accounts/:tenantId: plan cards Free/Pro/Premium/Custom from /api/admin/plans, preset fills nine fields, editing switches to Custom, ADR 0018 range errors, PATCH {plan} or {plan:custom, entitlements}, server error alert, back to list; Account page names Pro/Premium/Custom; 123 client tests, typecheck, lint, build; live PATCH check; verifier sonnet: pass
 - T-194 [client] (haiku › sonnet) Print QR layout hints match the new paper choices: Table card "One card, A6 to A5 or on office paper", Welcome sign "A4, Letter or poster size" (today they still say "A6 or 4 × 6 in" and "A4 or Letter") · C5 · seams: page test on the hint texts · cardHint 'One card, A6 to A5 or on office paper', signHint 'A4, Letter or poster size'; 124 client tests, lint; verifier sonnet: pass
 - T-195 [ds] (sonnet › sonnet) `PrintPreview` shows the page edge on screen (a thin outline or shadow around the sheet) so a centred card on A4 or Letter does not look like it floats in empty space; nothing changes in print · C5 · seams: print.test.ts (no outline in print), story; screenshot check · PrintPreview frame outline 1px border-default, offset -1px (inside the clip); print resets outline and box-shadow with !important; live screen edge visible; print A4/Letter card and 4-per-sheet 1 page, no edge; 404 ds tests; verifier sonnet: fail (outer shadow clipped), fail (print reset lost cascade), pass
+- T-204 [docs] (orchestrator) ADR 0019 sign-in with Google, Facebook, Outlook through Cognito; glossary Identity · FR-C1, FR-C2, TR-5 · check: ADR index links 0019 · ADR 0019 (providers, email trust, linking, email_required, OIDC adapter, local stand-in, oidc-client-ts); glossary Identity; index links 0019

@@ -20,6 +20,7 @@ Current decisions only. A superseded ADR moves to `docs/archive/adr/` and is rem
 | [0016](0016-email-over-smtp.md) | Email goes out over SMTP everywhere (Mailpit, Gmail, SES) | Accepted |
 | [0017](0017-zip-background-job-cleanup-and-email.md) | Download all (ZIP): background job, polled, cleaned up after a day | Accepted |
 | [0018](0018-plans-and-admin-entitlements.md) | Plans Free, Pro, Premium and admin-edited entitlements | Accepted |
+| [0019](0019-sign-in-google-facebook-outlook.md) | Sign-in with Google, Facebook and Outlook through Cognito | Accepted |
 
 ## Template
 
