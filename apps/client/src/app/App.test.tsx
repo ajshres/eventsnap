@@ -118,7 +118,7 @@ describe("client app sign-in", () => {
     setup({ devSignIn: false });
     expect(await screen.findByRole("button", { name: /Google/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /Facebook/ })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /Microsoft/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Continue with Outlook" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Sign in as admin" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Sign in as client" })).toBeNull();
   });

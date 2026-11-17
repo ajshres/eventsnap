@@ -49,7 +49,11 @@
     "devClient": "Sign in as client",
     "google": "Continue with Google",
     "facebook": "Continue with Facebook",
-    "microsoft": "Continue with Microsoft",
+    "microsoft": "Continue with Outlook",
+    "emailRequired": "Your Facebook account has no email. Continue with Google or Outlook instead.",
+    "callbackError": "We could not finish signing you in. Please try again.",
+    "backToSignIn": "Back to sign in",
+    "finishing": "Signing you in...",
     "legal": "By continuing you agree to the Terms and Privacy Policy. We never post to your accounts. Your guests never need to sign in."
   },
   "dashboard": {

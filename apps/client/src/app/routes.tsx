@@ -13,6 +13,7 @@ import { LimitPage } from "../pages/LimitPage";
 import { HealthPage } from "../pages/HealthPage";
 import { NewEventPage } from "../pages/NewEventPage";
 import { PrintQrPage } from "../pages/PrintQrPage";
+import { AuthCallbackPage } from "../pages/AuthCallbackPage";
 import { SignInPage } from "../pages/SignInPage";
 
 export function createAppRouter({ devSignIn, initialEntries }: { devSignIn: boolean; initialEntries?: string[] }) {
@@ -25,6 +26,7 @@ export function createAppRouter({ devSignIn, initialEntries }: { devSignIn: bool
       ),
       children: [
         { path: "/sign-in", element: <SignInPage devSignIn={devSignIn} /> },
+        { path: "/auth/callback", element: <AuthCallbackPage /> },
         {
           path: "/",
           element: (
