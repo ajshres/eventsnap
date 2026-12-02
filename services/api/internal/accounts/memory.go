@@ -2,6 +2,7 @@ package accounts
 
 import (
 	"context"
+	"errors"
 	"sort"
 	"sync"
 
@@ -12,12 +13,14 @@ type memoryRepo struct {
 	mu      sync.Mutex
 	tenants map[string]Tenant
 	users   map[string]User
+	// identities maps issuer+"\x00"+subject to a user ID.
+	identities map[string]string
 }
 
 // NewMemoryRepo returns an in-memory Repo, safe for concurrent use.
 // Values are copied in and out.
 func NewMemoryRepo() Repo {
-	return &memoryRepo{tenants: map[string]Tenant{}, users: map[string]User{}}
+	return &memoryRepo{tenants: map[string]Tenant{}, users: map[string]User{}, identities: map[string]string{}}
 }
 
 func (m *memoryRepo) GetTenant(_ context.Context, id string) (Tenant, error) {
@@ -70,8 +73,59 @@ func (m *memoryRepo) EnsureUser(_ context.Context, u User) (User, error) {
 	if cur, ok := m.users[u.ID]; ok {
 		return cur, nil
 	}
+	if cur, ok := m.userByEmail(u.Email); ok {
+		return cur, nil
+	}
 	m.users[u.ID] = u
 	return u, nil
+}
+
+// userByEmail finds a user by email, ignoring case; the caller holds mu.
+func (m *memoryRepo) userByEmail(email string) (User, bool) {
+	email = normalizeEmail(email)
+	if email == "" {
+		return User{}, false
+	}
+	for _, u := range m.users {
+		if normalizeEmail(u.Email) == email {
+			return u, true
+		}
+	}
+	return User{}, false
+}
+
+func identityKey(issuer, subject string) string { return issuer + "\x00" + subject }
+
+func (m *memoryRepo) UserByIdentity(_ context.Context, issuer, subject string) (User, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if u, ok := m.users[m.identities[identityKey(issuer, subject)]]; ok {
+		return u, nil
+	}
+	return User{}, apperr.New(apperr.NotFound, "user not found")
+}
+
+func (m *memoryRepo) UserByEmail(_ context.Context, email string) (User, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if u, ok := m.userByEmail(email); ok {
+		return u, nil
+	}
+	return User{}, apperr.New(apperr.NotFound, "user not found")
+}
+
+func (m *memoryRepo) AddIdentity(_ context.Context, userID string, id Identity) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if _, ok := m.users[userID]; !ok {
+		return apperr.New(apperr.NotFound, "user not found")
+	}
+	key := identityKey(id.Issuer, id.Subject)
+	if cur, ok := m.identities[key]; ok && cur != userID {
+		return errors.New("accounts: identity already linked to another user")
+	}
+	m.identities[key] = userID
+	return nil
 }
 
 func (m *memoryRepo) ListTenants(_ context.Context) ([]Tenant, error) {

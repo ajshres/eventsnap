@@ -8,7 +8,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ## In progress
 
-- T-206 [api] (opus › opus) `accounts.ResolveIdentity(ctx, Identity{Issuer, Subject, Provider, Email, EmailVerified})` → `auth.Principal`: known identity → its user; else a trusted verified email (Google email_verified, Facebook, Outlook) matching a user → link the identity; else create user + personal tenant (Free); no trusted email → `email_required`; role admin only from the allowlist; two concurrent first sign-ins with one email create one user (unique email); `Repo` user-by-identity, user-by-email, add-identity in memory and mongo · ADR 0019, MT-1, SEC-6 · opus: account takeover and races · seams: accounts tests, repo contract tests (memory, mongo)
 
 ## Blocked
 
@@ -77,6 +76,7 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ## Done
 
+- T-206 [api] (opus › opus) `accounts.ResolveIdentity(ctx, Identity{Issuer, Subject, Provider, Email, EmailVerified})` → `auth.Principal`: known identity → its user; else a trusted verified email (Google email_verified, Facebook, Outlook) matching a user → link the identity; else create user + personal tenant (Free); no trusted email → `email_required`; role admin only from the allowlist; two concurrent first sign-ins with one email create one user (unique email); `Repo` user-by-identity, user-by-email, add-identity in memory and mongo · ADR 0019, MT-1, SEC-6 · opus: account takeover and races · seams: accounts tests, repo contract tests (memory, mongo) · ResolveIdentity + identity.go; Repo user-by-identity/email/add-identity in memory and mongo (unique email_lower index); unverified Google email never links; Mongo contract passes against local rs0; WithAdmins wiring left to T-207; verifier opus: pass
 - T-209 [client] (sonnet › sonnet) Sign-in with `oidc-client-ts`: buttons "Continue with Google", "Continue with Facebook", "Continue with Outlook" start the code + PKCE redirect with `identity_provider`; `/auth/callback` finishes it and goes to the dashboard; API calls send the ID token; silent renew; sign out clears and logs out; `email_required` shows "Your Facebook account has no email. Continue with Google or Outlook instead."; dev buttons stay in dev builds · FR-C1, ADR 0019 · seams: auth/session tests with a fake UserManager, SignInPage test, callback page test · blocked by T-205 · oidc-client-ts session (code + PKCE, identity_provider, ID-token bearer, silent renew, sign out), /auth/callback, email_required message, dev buttons dev-only; Google/Facebook mapping untested (minor); verifier sonnet: pass
 - T-184 [ds] (owner) Thumbnail: clicking the check circle toggles selection, with a pointer cursor · owner change · ds tests 355, ds typecheck
 - T-012 [ds] (haiku › sonnet) Design-system text as props: already true (UsageMeter takes a translated `label`; no design-system component renders built-in text) · ADR 0007 · check: grep finds no hard-coded visible text or aria-label default in `apps/design-system/src` outside stories, tests and foundations (2026-11-12)

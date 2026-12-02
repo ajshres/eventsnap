@@ -65,9 +65,17 @@ type Repo interface {
 	// EnsureTenant stores t if absent and returns the stored record; an existing one is never overwritten.
 	EnsureTenant(ctx context.Context, t Tenant) (Tenant, error)
 	// EnsureUser stores u if absent and returns the stored record; an existing one is never overwritten.
+	// One email, one user: when another user already holds u's email (any case), nothing is stored and
+	// that user is returned. Safe under concurrent calls.
 	EnsureUser(ctx context.Context, u User) (User, error)
 	// ListTenants returns every personal (client) tenant, sorted by ID.
 	ListTenants(ctx context.Context) ([]Tenant, error)
+	// UserByIdentity returns the user holding the sign-in identity (issuer, subject).
+	UserByIdentity(ctx context.Context, issuer, subject string) (User, error)
+	// UserByEmail returns the user with this email, compared case-insensitively.
+	UserByEmail(ctx context.Context, email string) (User, error)
+	// AddIdentity links a sign-in identity to a user; linking it again is a no-op.
+	AddIdentity(ctx context.Context, userID string, id Identity) error
 }
 
 // EventCounter reports how many active events a tenant has.
@@ -80,11 +88,18 @@ type Service struct {
 	repo    Repo
 	counter EventCounter
 	now     func() time.Time
+	admins  map[string]bool
+	newID   func() string
 }
 
-// New returns a Service.
-func New(repo Repo, counter EventCounter, now func() time.Time) *Service {
-	return &Service{repo: repo, counter: counter, now: now}
+// New returns a Service. By default no one is an admin through
+// ResolveIdentity and new IDs are random hex.
+func New(repo Repo, counter EventCounter, now func() time.Time, opts ...Option) *Service {
+	s := &Service{repo: repo, counter: counter, now: now, admins: map[string]bool{}, newID: randomID}
+	for _, o := range opts {
+		o(s)
+	}
+	return s
 }
 
 func isNotFound(err error) bool { return apperr.CodeOf(err) == apperr.NotFound }

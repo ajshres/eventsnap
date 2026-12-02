@@ -22,6 +22,16 @@ type ensurer interface {
 	EnsureUser(ctx context.Context, u accounts.User) (accounts.User, error)
 }
 
+// Identity lookups the port must offer (ADR 0019, T-206). Email is compared
+// case-insensitively. Not found is apperr.NotFound. EnsureUser with an ID that
+// is absent but an email (any case) already held by another user stores
+// nothing and returns the existing user: one email, one user.
+type identityRepo interface {
+	UserByIdentity(ctx context.Context, issuer, subject string) (accounts.User, error)
+	UserByEmail(ctx context.Context, email string) (accounts.User, error)
+	AddIdentity(ctx context.Context, userID string, id accounts.Identity) error
+}
+
 // RunRepoContract runs the contract against a fresh repo per subtest.
 func RunRepoContract(t *testing.T, newRepo func(t *testing.T) accounts.Repo) {
 	ctx := context.Background()
@@ -158,6 +168,107 @@ func RunRepoContract(t *testing.T, newRepo func(t *testing.T) accounts.Repo) {
 		}
 		if len(got) != 2 || ids["t1"] != "free" || ids["t2"] != "pro" {
 			t.Errorf("ListTenants = %+v, want only t1 (free) and t2 (pro)", got)
+		}
+	})
+
+	idFresh := func(t *testing.T) (accounts.Repo, ensurer, identityRepo) {
+		r, e := fresh(t)
+		ir, ok := r.(identityRepo)
+		if !ok {
+			t.Fatalf("accounts.Repo %T lacks UserByIdentity/UserByEmail/AddIdentity", r)
+		}
+		return r, e, ir
+	}
+
+	t.Run("a user is found by a linked identity, and unknown identities are NotFound", func(t *testing.T) {
+		_, e, ir := idFresh(t)
+		if _, err := e.EnsureUser(ctx, accounts.User{ID: "u1", TenantID: "t1", Email: "a@x.test"}); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := ir.UserByIdentity(ctx, "iss", "sub-1"); apperr.CodeOf(err) != apperr.NotFound {
+			t.Fatalf("before link err = %v, want NotFound", err)
+		}
+		if err := ir.AddIdentity(ctx, "u1", accounts.Identity{Issuer: "iss", Subject: "sub-1", Provider: "Google"}); err != nil {
+			t.Fatal(err)
+		}
+		got, err := ir.UserByIdentity(ctx, "iss", "sub-1")
+		if err != nil || got.ID != "u1" {
+			t.Fatalf("got %+v, err %v", got, err)
+		}
+		if _, err := ir.UserByIdentity(ctx, "other-iss", "sub-1"); apperr.CodeOf(err) != apperr.NotFound {
+			t.Fatalf("other issuer err = %v, want NotFound", err)
+		}
+		if _, err := ir.UserByIdentity(ctx, "iss", "sub-2"); apperr.CodeOf(err) != apperr.NotFound {
+			t.Fatalf("other subject err = %v, want NotFound", err)
+		}
+	})
+
+	t.Run("a user holds several identities", func(t *testing.T) {
+		_, e, ir := idFresh(t)
+		if _, err := e.EnsureUser(ctx, accounts.User{ID: "u1", TenantID: "t1", Email: "a@x.test"}); err != nil {
+			t.Fatal(err)
+		}
+		for _, id := range []accounts.Identity{{Issuer: "iss", Subject: "g", Provider: "Google"}, {Issuer: "iss", Subject: "o", Provider: "Outlook"}} {
+			if err := ir.AddIdentity(ctx, "u1", id); err != nil {
+				t.Fatal(err)
+			}
+		}
+		for _, sub := range []string{"g", "o"} {
+			if got, err := ir.UserByIdentity(ctx, "iss", sub); err != nil || got.ID != "u1" {
+				t.Fatalf("sub %s: got %+v, err %v", sub, got, err)
+			}
+		}
+	})
+
+	t.Run("UserByEmail ignores case and surrounding spaces in the query", func(t *testing.T) {
+		_, e, ir := idFresh(t)
+		if _, err := e.EnsureUser(ctx, accounts.User{ID: "u1", TenantID: "t1", Email: "ann@x.test"}); err != nil {
+			t.Fatal(err)
+		}
+		got, err := ir.UserByEmail(ctx, " ANN@X.test ")
+		if err != nil || got.ID != "u1" {
+			t.Fatalf("got %+v, err %v", got, err)
+		}
+		if _, err := ir.UserByEmail(ctx, "bob@x.test"); apperr.CodeOf(err) != apperr.NotFound {
+			t.Fatalf("err = %v, want NotFound", err)
+		}
+	})
+
+	t.Run("one email, one user: EnsureUser with another id and the same email returns the existing user", func(t *testing.T) {
+		r, e, _ := idFresh(t)
+		if _, err := e.EnsureUser(ctx, accounts.User{ID: "u1", TenantID: "t1", Email: "ann@x.test"}); err != nil {
+			t.Fatal(err)
+		}
+		got, err := e.EnsureUser(ctx, accounts.User{ID: "u2", TenantID: "t2", Email: "ANN@x.test"})
+		if err != nil || got.ID != "u1" {
+			t.Fatalf("got %+v, err %v, want the existing u1", got, err)
+		}
+		if _, err := r.GetUser(ctx, "u2"); apperr.CodeOf(err) != apperr.NotFound {
+			t.Fatalf("u2 stored despite duplicate email: err = %v", err)
+		}
+	})
+
+	t.Run("20 concurrent EnsureUser calls with one email and different ids create one user", func(t *testing.T) {
+		_, e, _ := idFresh(t)
+		var wg sync.WaitGroup
+		ids := make([]string, 20)
+		for i := 0; i < 20; i++ {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				got, err := e.EnsureUser(ctx, accounts.User{ID: string(rune('a' + i)), TenantID: "t", Email: "same@x.test"})
+				if err != nil {
+					t.Error(err)
+					return
+				}
+				ids[i] = got.ID
+			}()
+		}
+		wg.Wait()
+		for i, id := range ids {
+			if id != ids[0] {
+				t.Fatalf("caller %d saw user %q, caller 0 saw %q", i, id, ids[0])
+			}
 		}
 	})
 }

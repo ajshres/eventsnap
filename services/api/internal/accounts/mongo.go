@@ -8,6 +8,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 
+	"eventsnap/api/internal/apperr"
 	"eventsnap/api/internal/auth"
 	"eventsnap/api/internal/mongostore"
 )
@@ -51,17 +52,27 @@ func (d tenantDoc) tenant() Tenant {
 	}
 }
 
+// userDoc is a users document. EmailLower holds the lowercased email under
+// a unique index (one email, one user); it is omitted when the email is empty.
+// Identities ([{issuer, subject, provider}]) are written only by AddIdentity.
 type userDoc struct {
 	ID          string    `bson:"_id"`
 	TenantID    string    `bson:"tenant_id"`
 	Email       string    `bson:"email"`
+	EmailLower  string    `bson:"email_lower,omitempty"`
 	DisplayName string    `bson:"display_name"`
 	Role        string    `bson:"role"`
 	CreatedAt   time.Time `bson:"created_at"`
 }
 
+type identityDoc struct {
+	Issuer   string `bson:"issuer"`
+	Subject  string `bson:"subject"`
+	Provider string `bson:"provider"`
+}
+
 func toUserDoc(u User) userDoc {
-	return userDoc{ID: u.ID, TenantID: u.TenantID, Email: u.Email, DisplayName: u.DisplayName, Role: string(u.Role), CreatedAt: u.CreatedAt}
+	return userDoc{ID: u.ID, TenantID: u.TenantID, Email: u.Email, EmailLower: normalizeEmail(u.Email), DisplayName: u.DisplayName, Role: string(u.Role), CreatedAt: u.CreatedAt}
 }
 
 func (d userDoc) user() User {
@@ -73,8 +84,30 @@ type mongoRepo struct {
 }
 
 // NewMongoRepo returns a Repo backed by the tenants and users collections of db.
+// It backfills email_lower on users written before it existed, then ensures
+// the unique indexes on email_lower and on (identities.issuer, identities.subject).
 func NewMongoRepo(db *mongo.Database) (Repo, error) {
-	return &mongoRepo{tenants: db.Collection("tenants"), users: db.Collection("users")}, nil
+	m := &mongoRepo{tenants: db.Collection("tenants"), users: db.Collection("users")}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	backfill := mongo.Pipeline{{{Key: "$set", Value: bson.M{"email_lower": bson.M{"$toLower": bson.M{"$trim": bson.M{"input": "$email"}}}}}}}
+	if _, err := m.users.UpdateMany(ctx, bson.M{"email_lower": bson.M{"$exists": false}, "email": bson.M{"$type": "string", "$gt": ""}}, backfill); err != nil {
+		return nil, err
+	}
+	err := mongostore.EnsureIndexes(m.users,
+		mongo.IndexModel{
+			Keys:    bson.D{{Key: "email_lower", Value: 1}},
+			Options: options.Index().SetUnique(true).SetPartialFilterExpression(bson.M{"email_lower": bson.M{"$type": "string"}}),
+		},
+		mongo.IndexModel{
+			Keys:    bson.D{{Key: "identities.issuer", Value: 1}, {Key: "identities.subject", Value: 1}},
+			Options: options.Index().SetUnique(true).SetPartialFilterExpression(bson.M{"identities.subject": bson.M{"$exists": true}}),
+		},
+	)
+	if err != nil {
+		return nil, err
+	}
+	return m, nil
 }
 
 func (m *mongoRepo) GetTenant(ctx context.Context, id string) (Tenant, error) {
@@ -98,26 +131,44 @@ func (m *mongoRepo) GetUser(ctx context.Context, id string) (User, error) {
 	return d.user(), nil
 }
 
+// PutUser upserts the user's fields, keeping its linked identities.
 func (m *mongoRepo) PutUser(ctx context.Context, u User) error {
-	_, err := m.users.ReplaceOne(ctx, bson.M{"_id": u.ID}, toUserDoc(u), options.Replace().SetUpsert(true))
+	set, err := fieldsWithoutID(toUserDoc(u))
+	if err != nil {
+		return err
+	}
+	update := bson.M{"$set": set}
+	if normalizeEmail(u.Email) == "" {
+		update["$unset"] = bson.M{"email_lower": ""}
+	}
+	_, err = m.users.UpdateOne(ctx, bson.M{"_id": u.ID}, update, options.UpdateOne().SetUpsert(true))
 	return err
+}
+
+// fieldsWithoutID marshals doc and drops its _id.
+func fieldsWithoutID(doc any) (bson.D, error) {
+	raw, err := bson.Marshal(doc)
+	if err != nil {
+		return nil, err
+	}
+	var fields bson.D
+	if err := bson.Unmarshal(raw, &fields); err != nil {
+		return nil, err
+	}
+	out := bson.D{}
+	for _, f := range fields {
+		if f.Key != "_id" {
+			out = append(out, f)
+		}
+	}
+	return out, nil
 }
 
 // ensure inserts doc if absent and decodes the stored document into out.
 func ensure(ctx context.Context, c *mongo.Collection, id string, doc any, out any) error {
-	raw, err := bson.Marshal(doc)
+	set, err := fieldsWithoutID(doc)
 	if err != nil {
 		return err
-	}
-	var fields bson.D
-	if err := bson.Unmarshal(raw, &fields); err != nil {
-		return err
-	}
-	set := bson.D{}
-	for _, f := range fields {
-		if f.Key != "_id" {
-			set = append(set, f)
-		}
 	}
 	opts := options.FindOneAndUpdate().SetUpsert(true).SetReturnDocument(options.After)
 	return c.FindOneAndUpdate(ctx, bson.M{"_id": id}, bson.M{"$setOnInsert": set}, opts).Decode(out)
@@ -131,12 +182,66 @@ func (m *mongoRepo) EnsureTenant(ctx context.Context, t Tenant) (Tenant, error) 
 	return d.tenant(), nil
 }
 
+// EnsureUser inserts u unless its ID exists. When the unique email_lower index
+// rejects it, another user holds the email and that user is returned.
 func (m *mongoRepo) EnsureUser(ctx context.Context, u User) (User, error) {
+	for attempt := 0; ; attempt++ {
+		var d userDoc
+		err := ensure(ctx, m.users, u.ID, toUserDoc(u), &d)
+		if err == nil {
+			return d.user(), nil
+		}
+		if !mongo.IsDuplicateKeyError(err) || attempt > 0 {
+			return User{}, err
+		}
+		// A duplicate on email_lower: the holder of the email wins. A duplicate
+		// on _id (a concurrent upsert of the same ID) is retried once.
+		if normalizeEmail(u.Email) != "" {
+			if cur, err := m.UserByEmail(ctx, u.Email); err == nil {
+				return cur, nil
+			} else if !isNotFound(err) {
+				return User{}, err
+			}
+		}
+	}
+}
+
+func (m *mongoRepo) findUser(ctx context.Context, filter bson.M) (User, error) {
 	var d userDoc
-	if err := ensure(ctx, m.users, u.ID, toUserDoc(u), &d); err != nil {
-		return User{}, err
+	if err := m.users.FindOne(ctx, filter).Decode(&d); err != nil {
+		return User{}, mongostore.NotFoundIfNoDocuments(err, "user not found")
 	}
 	return d.user(), nil
+}
+
+func (m *mongoRepo) UserByIdentity(ctx context.Context, issuer, subject string) (User, error) {
+	return m.findUser(ctx, bson.M{"identities": bson.M{"$elemMatch": bson.M{"issuer": issuer, "subject": subject}}})
+}
+
+func (m *mongoRepo) UserByEmail(ctx context.Context, email string) (User, error) {
+	email = normalizeEmail(email)
+	if email == "" {
+		return User{}, apperr.New(apperr.NotFound, "user not found")
+	}
+	return m.findUser(ctx, bson.M{"email_lower": email})
+}
+
+// AddIdentity links id to the user. Linking the same identity again is a
+// no-op; the unique index refuses an identity linked to another user.
+func (m *mongoRepo) AddIdentity(ctx context.Context, userID string, id Identity) error {
+	key := bson.M{"issuer": id.Issuer, "subject": id.Subject}
+	res, err := m.users.UpdateOne(ctx,
+		bson.M{"_id": userID, "identities": bson.M{"$not": bson.M{"$elemMatch": key}}},
+		bson.M{"$push": bson.M{"identities": identityDoc{Issuer: id.Issuer, Subject: id.Subject, Provider: id.Provider}}})
+	if err != nil {
+		return err
+	}
+	if res.MatchedCount == 1 {
+		return nil
+	}
+	// Nothing matched: the user is missing, or already holds the identity.
+	_, err = m.GetUser(ctx, userID)
+	return err
 }
 
 func (m *mongoRepo) ListTenants(ctx context.Context) ([]Tenant, error) {
