@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"eventsnap/api/internal/accounts"
-	"eventsnap/api/internal/auth"
 	"eventsnap/api/internal/config"
 	"eventsnap/api/internal/events"
 	"eventsnap/api/internal/guests"
@@ -93,7 +92,7 @@ func Build(cfg config.Config) (http.Handler, error) {
 	}
 	mailer := notify.NewSMTP(notify.SMTPConfig{Host: cfg.SMTPHost, Port: cfg.SMTPPort, From: cfg.SMTPFrom, User: cfg.SMTPUser, Password: cfg.SMTPPassword})
 	var evs *events.Service
-	acc := accounts.New(r.accounts, lateCounter{&evs}, now)
+	acc := accounts.New(r.accounts, lateCounter{&evs}, now, accounts.WithAdmins(cfg.AdminEmails))
 	evs = events.New(r.events, acc, now, nil)
 	gst := guests.New(r.guests, evs, acc, now)
 	store := uploads.NewS3Storage(cfg.Uploads)
@@ -106,7 +105,7 @@ func Build(cfg config.Config) (http.Handler, error) {
 		zips.WithNotifier(mailer, acc.OwnerEmail, cfg.ClientURL))
 	return httpapi.New(httpapi.Deps{
 		Config:   cfg,
-		Auth:     auth.New(cfg.AppEnv, cfg.AdminEmails),
+		Auth:     authenticator(cfg, acc),
 		Accounts: acc, Events: evs, Guests: gst, Uploads: upl, Zips: zp,
 		MongoPing: mongoPing,
 	}), nil

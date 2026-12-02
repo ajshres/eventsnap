@@ -41,6 +41,8 @@ func TestLoadAppEnv(t *testing.T) {
 		t.Run(env+" succeeds", func(t *testing.T) {
 			t.Setenv("APP_ENV", env)
 			t.Setenv("MONGO_URI", "mongodb://x/y")
+			t.Setenv("OIDC_ISSUER", "https://issuer.example")
+			t.Setenv("OIDC_CLIENT_ID", "client-1")
 			cfg, err := config.Load()
 			if err != nil {
 				t.Fatalf("unexpected error: %v", err)
@@ -55,6 +57,8 @@ func TestLoadAppEnv(t *testing.T) {
 func TestLoadProdHasNoDevAdminDefault(t *testing.T) {
 	t.Setenv("APP_ENV", "prod")
 	t.Setenv("MONGO_URI", "mongodb://x/y")
+	t.Setenv("OIDC_ISSUER", "https://issuer.example")
+	t.Setenv("OIDC_CLIENT_ID", "client-1")
 	t.Setenv("ADMIN_EMAILS", "")
 	os.Unsetenv("ADMIN_EMAILS")
 	cfg, err := config.Load()
@@ -71,6 +75,8 @@ func TestLoadMongoURI(t *testing.T) {
 		t.Run(env+" without MONGO_URI is an error naming it", func(t *testing.T) {
 			t.Setenv("APP_ENV", env)
 			t.Setenv("MONGO_URI", "")
+			t.Setenv("OIDC_ISSUER", "https://issuer.example")
+			t.Setenv("OIDC_CLIENT_ID", "client-1")
 			_, err := config.Load()
 			if err == nil || !strings.Contains(err.Error(), "MONGO_URI") {
 				t.Fatalf("err = %v, want an error naming MONGO_URI", err)
@@ -94,6 +100,8 @@ func TestLoadMongoURI(t *testing.T) {
 		t.Run(env+" keeps a set MONGO_URI", func(t *testing.T) {
 			t.Setenv("APP_ENV", env)
 			t.Setenv("MONGO_URI", "mongodb://db.example:27017/x")
+			t.Setenv("OIDC_ISSUER", "https://issuer.example")
+			t.Setenv("OIDC_CLIENT_ID", "client-1")
 			cfg, err := config.Load()
 			if err != nil {
 				t.Fatalf("unexpected error: %v", err)
@@ -132,6 +140,8 @@ func TestLoadSMTP(t *testing.T) {
 	t.Run("reads every SMTP variable", func(t *testing.T) {
 		t.Setenv("APP_ENV", "prod")
 		t.Setenv("MONGO_URI", "mongodb://x/y")
+		t.Setenv("OIDC_ISSUER", "https://issuer.example")
+		t.Setenv("OIDC_CLIENT_ID", "client-1")
 		t.Setenv("SMTP_HOST", "smtp.gmail.com")
 		t.Setenv("SMTP_PORT", "587")
 		t.Setenv("SMTP_USER", "me@gmail.com")

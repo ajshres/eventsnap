@@ -26,6 +26,10 @@ type Config struct {
 	Uploads      uploads.Config
 	// TrustProxy makes the API use the last non-empty X-Forwarded-For hop (the one the trusted proxy appends) as the client IP.
 	TrustProxy bool
+	// OIDC settings for verifying sign-in ID tokens. Issuer and client ID are required for dev and prod; the JWKS URL is optional.
+	OIDCIssuer   string
+	OIDCClientID string
+	OIDCJWKSURL  string
 }
 
 func env(key, fallback string) string {
@@ -71,6 +75,16 @@ func Load() (Config, error) {
 	if mongoURI == "" && appEnv != "local" {
 		return Config{}, fmt.Errorf("MONGO_URI is required for APP_ENV=%s", appEnv)
 	}
+	oidcIssuer := os.Getenv("OIDC_ISSUER")
+	oidcClientID := os.Getenv("OIDC_CLIENT_ID")
+	if appEnv != "local" {
+		if oidcIssuer == "" {
+			return Config{}, fmt.Errorf("OIDC_ISSUER is required for APP_ENV=%s", appEnv)
+		}
+		if oidcClientID == "" {
+			return Config{}, fmt.Errorf("OIDC_CLIENT_ID is required for APP_ENV=%s", appEnv)
+		}
+	}
 	smtpPort, err := strconv.Atoi(env("SMTP_PORT", "1025"))
 	if err != nil {
 		return Config{}, fmt.Errorf("SMTP_PORT must be a number: %w", err)
@@ -88,6 +102,9 @@ func Load() (Config, error) {
 		ClientURL:    strings.TrimRight(env("CLIENT_URL", "http://localhost:5173"), "/"),
 		AdminEmails:  adminEmails(appEnv),
 		TrustProxy:   env("TRUST_PROXY", "false") == "true",
+		OIDCIssuer:   oidcIssuer,
+		OIDCClientID: oidcClientID,
+		OIDCJWKSURL:  os.Getenv("OIDC_JWKS_URL"),
 		Uploads: uploads.Config{
 			Bucket:           env("S3_BUCKET", "eventsnap-media"),
 			Region:           env("S3_REGION", "garage"),
