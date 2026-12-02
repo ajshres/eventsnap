@@ -8,6 +8,7 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ## In progress
 
+- T-207 [api] (sonnet › opus) `auth` OIDC adapter: validate the ID token (JWKS cached, refetch on unknown kid; RS256 only; iss, aud, token_use=id, exp/nbf 60 s skew), map claims (`identities[0].providerName` → provider) to `Identity`, resolve through T-206; config `OIDC_ISSUER`, `OIDC_CLIENT_ID`, optional `OIDC_JWKS_URL` (keys fetched there when set, else from discovery; `iss` still compared to `OIDC_ISSUER`; T-208 needs it locally) (dev/prod fail to start without issuer and client id); local chains dev tokens then OIDC · ADR 0019, ADR 0012, TR-5 · opus: token validation · seams: auth tests with a local RSA key and httptest JWKS (good token, wrong iss/aud/alg/kid/expired/access token), config tests, one httpapi test with an OIDC token · blocked by T-205, T-206
 
 ## Blocked
 
@@ -17,7 +18,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ### Real sign-in (T-082 split; FR-C1, FR-C2, FR-C12, TR-5, ADR 0019; owner: "Google, Facebook and Outlook sign-up and sign-in only")
 
-- T-207 [api] (sonnet › opus) `auth` OIDC adapter: validate the ID token (JWKS cached, refetch on unknown kid; RS256 only; iss, aud, token_use=id, exp/nbf 60 s skew), map claims (`identities[0].providerName` → provider) to `Identity`, resolve through T-206; config `OIDC_ISSUER`, `OIDC_CLIENT_ID`, optional `OIDC_JWKS_URL` (keys fetched there when set, else from discovery; `iss` still compared to `OIDC_ISSUER`; T-208 needs it locally) (dev/prod fail to start without issuer and client id); local chains dev tokens then OIDC · ADR 0019, ADR 0012, TR-5 · opus: token validation · seams: auth tests with a local RSA key and httptest JWKS (good token, wrong iss/aud/alg/kid/expired/access token), config tests, one httpapi test with an OIDC token · blocked by T-205, T-206
 - T-210 [infra] Real Cognito user pool, app client, hosted domain and Google, Meta and Outlook app registrations, as a `/wizard` with T-091 · not split yet
 - T-211 [client] Live end-to-end sign-in against the local stand-in issuer (Playwright or a CDP script): sign in, see dashboard, sign out · after T-207, T-208, T-209 · not split yet
 
