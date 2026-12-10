@@ -123,6 +123,20 @@ func (a *api) startSession(slug, dev string) {
 	a.mustStatus(a.guest(dev, "POST", pubPath(slug, "/session"), `{"displayName":"Asha"}`), 200)
 }
 
+// lastOriginalKey is the key of the most recent presign for an original file;
+// a photo also presigns a thumbnail key, which this skips.
+func (a *api) lastOriginalKey() string {
+	a.t.Helper()
+	calls := a.store.Presigns()
+	for i := len(calls) - 1; i >= 0; i-- {
+		if strings.HasSuffix(calls[i].Key, "/original") {
+			return calls[i].Key
+		}
+	}
+	a.t.Fatalf("no original presign in %v", calls)
+	return ""
+}
+
 func (a *api) beginPhoto(slug, dev string) map[string]any {
 	a.t.Helper()
 	return a.mustStatus(a.guest(dev, "POST", pubPath(slug, "/uploads"),
@@ -138,11 +152,7 @@ func TestFullUploadFlowUpdatesAllowance(t *testing.T) {
 	if tk["maxBytes"] != float64(15*mib) {
 		t.Fatalf("ticket = %v", tk)
 	}
-	calls := a.store.Presigns()
-	if len(calls) != 1 {
-		t.Fatalf("presigns = %v", calls)
-	}
-	a.store.Put(calls[0].Key, jpegBytes(1000), "image/jpeg")
+	a.store.Put(a.lastOriginalKey(), jpegBytes(1000), "image/jpeg")
 	r := a.mustStatus(a.guest(d, "POST", pubPath(slug, "/uploads/"+tk["uploadId"].(string)+"/complete"), ""), 200)
 	if allowance(t, r)["photosLeft"] != float64(19) {
 		t.Fatalf("complete = %s", r.body)
@@ -173,7 +183,7 @@ func TestCompleteBeforePutIsNotUploadedAndOtherDeviceCannotComplete(t *testing.T
 	tk := a.beginPhoto(slug, d)
 	path := pubPath(slug, "/uploads/"+tk["uploadId"].(string)+"/complete")
 	a.wantError(a.guest(d, "POST", path, ""), 422, "not_uploaded")
-	a.store.Put(a.store.Presigns()[0].Key, bytes.Repeat([]byte{0}, 1), "image/jpeg")
+	a.store.Put(a.lastOriginalKey(), bytes.Repeat([]byte{0}, 1), "image/jpeg")
 	a.wantError(a.guest(other, "POST", path, ""), 404, "not_found")
 }
 
@@ -285,5 +295,33 @@ func TestWrongPinCarriesAttemptsLeftOnlyOnPinInvalid(t *testing.T) {
 	a.wantError(r, 422, "pin_invalid")
 	if got := r.json(t)["attemptsLeft"]; got != float64(4) {
 		t.Fatalf("attemptsLeft = %v, want 4: %s", got, r.body)
+	}
+}
+
+func TestBeginResponseHasThumbTicketForPhotoOnly(t *testing.T) {
+	a := newAPI(t)
+	slug, _ := a.newEvent("")
+	d := devTok(1)
+	a.startSession(slug, d)
+
+	photo := a.beginPhoto(slug, d)
+	th, ok := photo["thumb"].(map[string]any)
+	if !ok {
+		t.Fatalf("photo ticket has no thumb object: %v", photo)
+	}
+	if u, _ := th["url"].(string); u == "" {
+		t.Errorf("thumb.url missing: %v", th)
+	}
+	if f, _ := th["fields"].(map[string]any); len(f) == 0 {
+		t.Errorf("thumb.fields missing: %v", th)
+	}
+	if th["maxBytes"] != float64(200*1024) {
+		t.Errorf("thumb.maxBytes = %v, want %d", th["maxBytes"], 200*1024)
+	}
+
+	video := a.mustStatus(a.guest(d, "POST", pubPath(slug, "/uploads"),
+		`{"kind":"video","contentType":"video/mp4","sizeBytes":1000}`), 200).json(t)
+	if _, has := video["thumb"]; has {
+		t.Errorf("video ticket has a thumb key: %v", video)
 	}
 }

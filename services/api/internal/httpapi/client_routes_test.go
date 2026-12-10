@@ -173,8 +173,7 @@ func TestEventShowsPhotoVideoAndGuestCounts(t *testing.T) {
 	complete := func(dev, body, contentType string, data []byte) {
 		a.startSession(slug, dev)
 		tk := a.mustStatus(a.guest(dev, "POST", pubPath(slug, "/uploads"), body), 200).json(t)
-		calls := a.store.Presigns()
-		a.store.Put(calls[len(calls)-1].Key, data, contentType)
+		a.store.Put(a.lastOriginalKey(), data, contentType)
 		a.mustStatus(a.guest(dev, "POST", pubPath(slug, "/uploads/"+tk["uploadId"].(string)+"/complete"), ""), 200)
 	}
 	photo := `{"kind":"photo","contentType":"image/jpeg","sizeBytes":1000}`

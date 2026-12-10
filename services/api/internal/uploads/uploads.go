@@ -166,6 +166,21 @@ type Ticket struct {
 	Fields    map[string]string
 	ExpiresAt time.Time
 	MaxBytes  int64
+	Thumb     *ThumbTicket // photos only
+}
+
+// ThumbTicket is the presigned POST for the browser-made JPEG thumbnail.
+type ThumbTicket struct {
+	URL      string
+	Fields   map[string]string
+	MaxBytes int64
+}
+
+// thumbMaxBytes caps a gallery thumbnail upload (ADR 0022).
+const thumbMaxBytes = int64(200 * 1024)
+
+func thumbKey(tenantID, eventID, uploadID string) string {
+	return fmt.Sprintf("thumbs/tenants/%s/events/%s/%s.jpg", tenantID, eventID, uploadID)
 }
 
 // Service is safe for concurrent use.
@@ -265,6 +280,14 @@ func (s *Service) Begin(ctx context.Context, slug, deviceToken string, in BeginI
 	if err != nil {
 		return Ticket{}, err
 	}
+	var thumb *ThumbTicket
+	if in.Kind == KindPhoto {
+		tp, err := s.storage.PresignPost(ctx, thumbKey(ev.TenantID, ev.ID, id), "image/jpeg", thumbMaxBytes, ticketTTL)
+		if err != nil {
+			return Ticket{}, err
+		}
+		thumb = &ThumbTicket{URL: tp.URL, Fields: tp.Fields, MaxBytes: thumbMaxBytes}
+	}
 	err = s.repo.Insert(ctx, Upload{
 		ID: id, TenantID: ev.TenantID, EventID: ev.ID, DeviceToken: deviceToken,
 		Kind: in.Kind, Key: key, ContentType: in.ContentType, DeclaredBytes: in.SizeBytes,
@@ -273,7 +296,7 @@ func (s *Service) Begin(ctx context.Context, slug, deviceToken string, in BeginI
 	if err != nil {
 		return Ticket{}, err
 	}
-	return Ticket{UploadID: id, URL: p.URL, Fields: p.Fields, ExpiresAt: s.now().Add(ticketTTL), MaxBytes: maxBytes}, nil
+	return Ticket{UploadID: id, URL: p.URL, Fields: p.Fields, ExpiresAt: s.now().Add(ticketTTL), MaxBytes: maxBytes, Thumb: thumb}, nil
 }
 
 func statusError(st events.PublicStatus) error {

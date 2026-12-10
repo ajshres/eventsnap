@@ -126,6 +126,13 @@ type uploadTicketDTO struct {
 	Fields    map[string]string `json:"fields"`
 	ExpiresAt string            `json:"expiresAt"`
 	MaxBytes  int64             `json:"maxBytes"`
+	Thumb     *thumbTicketDTO   `json:"thumb,omitempty"`
+}
+
+type thumbTicketDTO struct {
+	URL      string            `json:"url"`
+	Fields   map[string]string `json:"fields"`
+	MaxBytes int64             `json:"maxBytes"`
 }
 
 type uploadDTO struct {
@@ -215,10 +222,14 @@ func (s *server) beginUpload(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, uploadTicketDTO{
+	dto := uploadTicketDTO{
 		UploadID: t.UploadID, URL: t.URL, Fields: t.Fields,
 		ExpiresAt: t.ExpiresAt.UTC().Format(time.RFC3339), MaxBytes: t.MaxBytes,
-	})
+	}
+	if t.Thumb != nil {
+		dto.Thumb = &thumbTicketDTO{URL: t.Thumb.URL, Fields: t.Thumb.Fields, MaxBytes: t.Thumb.MaxBytes}
+	}
+	writeJSON(w, http.StatusOK, dto)
 }
 
 func (s *server) completeUpload(w http.ResponseWriter, r *http.Request) {

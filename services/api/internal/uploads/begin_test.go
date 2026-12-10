@@ -118,11 +118,17 @@ func TestBeginPhotoReturnsTicketAndRecordsPendingUpload(t *testing.T) {
 	}
 	wantKey := "tenants/t1/events/e1/" + tk.UploadID + "/original"
 	ps := h.storage.Presigns()
-	if len(ps) != 1 {
-		t.Fatalf("want 1 presign, got %d", len(ps))
+	var orig *uploads.PresignCall
+	for i := range ps {
+		if ps[i].Key == wantKey {
+			orig = &ps[i]
+		}
 	}
-	if ps[0].Key != wantKey || ps[0].ContentType != "image/jpeg" || ps[0].MaxBytes != 15*mib {
-		t.Errorf("presign = %+v, want key %q, image/jpeg, %d", ps[0], wantKey, 15*mib)
+	if orig == nil {
+		t.Fatalf("no presign for key %q, got %+v", wantKey, ps)
+	}
+	if orig.ContentType != "image/jpeg" || orig.MaxBytes != 15*mib {
+		t.Errorf("presign = %+v, want key %q, image/jpeg, %d", *orig, wantKey, 15*mib)
 	}
 	up, err := h.repo.Get(context.Background(), "e1", tk.UploadID)
 	if err != nil {
@@ -283,4 +289,59 @@ func TestBeginChecksEventStatusBeforeSize(t *testing.T) {
 	h.events.status = events.PublicClosed
 	_, err := h.begin(uploads.KindPhoto, "image/jpeg", 100*mib)
 	wantCode(t, err, apperr.WindowClosed)
+}
+
+func TestBeginPhotoAlsoIssuesThumbTicketForTheThumbKey(t *testing.T) {
+	h := newHarness()
+	tk, err := h.begin(uploads.KindPhoto, "image/heic", 3*mib)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tk.Thumb == nil {
+		t.Fatal("photo ticket has no Thumb")
+	}
+	if tk.Thumb.URL == "" || len(tk.Thumb.Fields) == 0 {
+		t.Errorf("incomplete thumb ticket: %+v", tk.Thumb)
+	}
+	if want := int64(200 * 1024); tk.Thumb.MaxBytes != want {
+		t.Errorf("Thumb.MaxBytes = %d, want %d", tk.Thumb.MaxBytes, want)
+	}
+	wantOrig := "tenants/t1/events/e1/" + tk.UploadID + "/original"
+	wantThumb := "thumbs/tenants/t1/events/e1/" + tk.UploadID + ".jpg"
+	var orig, thumb *uploads.PresignCall
+	ps := h.storage.Presigns()
+	for i := range ps {
+		switch ps[i].Key {
+		case wantOrig:
+			orig = &ps[i]
+		case wantThumb:
+			thumb = &ps[i]
+		}
+	}
+	if thumb == nil {
+		t.Fatalf("no presign for key %q, got %+v", wantThumb, ps)
+	}
+	if thumb.ContentType != "image/jpeg" || thumb.MaxBytes != 200*1024 {
+		t.Errorf("thumb presign = %+v, want image/jpeg, %d", *thumb, 200*1024)
+	}
+	if orig == nil || orig.ContentType != "image/heic" || orig.MaxBytes != 15*mib {
+		t.Errorf("original presign = %+v, want key %q, image/heic, %d", orig, wantOrig, 15*mib)
+	}
+	if tk.MaxBytes != 15*mib || tk.URL == "" {
+		t.Errorf("original ticket changed: %+v", tk)
+	}
+}
+
+func TestBeginVideoHasNoThumbTicketAndOnePresign(t *testing.T) {
+	h := newHarness()
+	tk, err := h.begin(uploads.KindVideo, "video/mp4", 10*mib)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tk.Thumb != nil {
+		t.Errorf("video ticket has Thumb %+v, want nil", tk.Thumb)
+	}
+	if ps := h.storage.Presigns(); len(ps) != 1 {
+		t.Errorf("want 1 presign for a video, got %+v", ps)
+	}
 }

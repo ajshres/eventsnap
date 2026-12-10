@@ -11,8 +11,7 @@ func (a *api) seedReadyPhoto(slug, dev string) string {
 	a.t.Helper()
 	a.startSession(slug, dev)
 	tk := a.beginPhoto(slug, dev)
-	calls := a.store.Presigns()
-	a.store.Put(calls[len(calls)-1].Key, jpegBytes(1000), "image/jpeg")
+	a.store.Put(a.lastOriginalKey(), jpegBytes(1000), "image/jpeg")
 	id := tk["uploadId"].(string)
 	a.mustStatus(a.guest(dev, "POST", pubPath(slug, "/uploads/"+id+"/complete"), ""), 200)
 	return id
