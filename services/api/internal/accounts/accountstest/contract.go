@@ -3,6 +3,8 @@ package accountstest
 
 import (
 	"context"
+	"fmt"
+	"reflect"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -168,6 +170,108 @@ func RunRepoContract(t *testing.T, newRepo func(t *testing.T) accounts.Repo) {
 		}
 		if len(got) != 2 || ids["t1"] != "free" || ids["t2"] != "pro" {
 			t.Errorf("ListTenants = %+v, want only t1 (free) and t2 (pro)", got)
+		}
+	})
+
+	seedSearch := func(t *testing.T, r accounts.Repo, owners [][2]string) {
+		t.Helper()
+		for i, o := range owners { // o = {email, displayName}
+			tid, uid := fmt.Sprintf("t%02d", i), fmt.Sprintf("u%02d", i)
+			if err := r.PutTenant(ctx, accounts.Tenant{ID: tid, Type: "personal", OwnerUserID: uid, Plan: "free"}); err != nil {
+				t.Fatal(err)
+			}
+			if err := r.PutUser(ctx, accounts.User{ID: uid, TenantID: tid, Email: o[0], DisplayName: o[1]}); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	tenantIDs := func(ts []accounts.Tenant) []string {
+		out := []string{}
+		for _, x := range ts {
+			out = append(out, x.ID)
+		}
+		return out
+	}
+
+	t.Run("SearchTenants matches part of the owner email, any case", func(t *testing.T) {
+		r, _ := fresh(t)
+		seedSearch(t, r, [][2]string{{"Maya@Example.test", "M"}, {"bob@other.test", "B"}})
+		got, total, err := r.SearchTenants(ctx, accounts.TenantQuery{Q: "aYa@exam", Page: 1, PageSize: 10})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if total != 1 || !reflect.DeepEqual(tenantIDs(got), []string{"t00"}) {
+			t.Errorf("got %v total %d, want [t00] total 1", tenantIDs(got), total)
+		}
+	})
+
+	t.Run("SearchTenants matches part of the owner display name, any case", func(t *testing.T) {
+		r, _ := fresh(t)
+		seedSearch(t, r, [][2]string{{"a@x.test", "Sita Rai"}, {"b@x.test", "Ram Thapa"}})
+		got, total, err := r.SearchTenants(ctx, accounts.TenantQuery{Q: "ITA r", Page: 1, PageSize: 10})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if total != 1 || !reflect.DeepEqual(tenantIDs(got), []string{"t00"}) {
+			t.Errorf("got %v total %d, want [t00] total 1", tenantIDs(got), total)
+		}
+	})
+
+	t.Run("SearchTenants with no match returns nothing and total 0", func(t *testing.T) {
+		r, _ := fresh(t)
+		seedSearch(t, r, [][2]string{{"a@x.test", "A"}})
+		got, total, err := r.SearchTenants(ctx, accounts.TenantQuery{Q: "zzz", Page: 1, PageSize: 10})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(got) != 0 || total != 0 {
+			t.Errorf("got %v total %d, want none", tenantIDs(got), total)
+		}
+	})
+
+	t.Run("SearchTenants takes regex characters literally", func(t *testing.T) {
+		r, _ := fresh(t)
+		seedSearch(t, r, [][2]string{{"abc@x.test", "N"}, {"a.c@x.test", "N"}})
+		got, total, err := r.SearchTenants(ctx, accounts.TenantQuery{Q: "a.c", Page: 1, PageSize: 10})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if total != 1 || !reflect.DeepEqual(tenantIDs(got), []string{"t01"}) {
+			t.Errorf("got %v total %d, want only t01 (a.c@x.test)", tenantIDs(got), total)
+		}
+	})
+
+	t.Run("SearchTenants without Q returns only personal tenants ordered by owner email ignoring case", func(t *testing.T) {
+		r, e := fresh(t)
+		seedSearch(t, r, [][2]string{{"Zed@x.test", ""}, {"adam@x.test", ""}, {"Bob@x.test", ""}})
+		if _, err := e.EnsureTenant(ctx, accounts.Tenant{ID: "tp", Type: "platform", Plan: "platform"}); err != nil {
+			t.Fatal(err)
+		}
+		got, total, err := r.SearchTenants(ctx, accounts.TenantQuery{Page: 1, PageSize: 10})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if want := []string{"t01", "t02", "t00"}; total != 3 || !reflect.DeepEqual(tenantIDs(got), want) {
+			t.Errorf("got %v total %d, want %v total 3", tenantIDs(got), total, want)
+		}
+	})
+
+	t.Run("SearchTenants pages: page 2 of 5 rows by 2, and a page past the end keeps the total", func(t *testing.T) {
+		r, _ := fresh(t)
+		seedSearch(t, r, [][2]string{{"e@x.test", ""}, {"d@x.test", ""}, {"c@x.test", ""}, {"b@x.test", ""}, {"a@x.test", ""}})
+		got, total, err := r.SearchTenants(ctx, accounts.TenantQuery{Page: 2, PageSize: 2})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if want := []string{"t02", "t01"}; total != 5 || !reflect.DeepEqual(tenantIDs(got), want) {
+			t.Errorf("page 2 = %v total %d, want %v total 5", tenantIDs(got), total, want)
+		}
+		got, total, err = r.SearchTenants(ctx, accounts.TenantQuery{Page: 9, PageSize: 2})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(got) != 0 || total != 5 {
+			t.Errorf("past the end = %v total %d, want none and total 5", tenantIDs(got), total)
 		}
 	})
 

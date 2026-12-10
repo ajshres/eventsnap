@@ -52,13 +52,13 @@ func (s *server) listPlans(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) listTenants(w http.ResponseWriter, r *http.Request) {
-	list, err := s.accounts.ListTenants(r.Context(), principal(r))
+	page, err := s.accounts.ListTenants(r.Context(), principal(r), accounts.TenantQuery{})
 	if err != nil {
 		writeError(w, err)
 		return
 	}
-	out := make([]adminTenantDTO, 0, len(list))
-	for _, t := range list {
+	out := make([]adminTenantDTO, 0, len(page.Items))
+	for _, t := range page.Items {
 		out = append(out, toAdminTenant(t))
 	}
 	writeJSON(w, http.StatusOK, out)

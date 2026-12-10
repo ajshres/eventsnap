@@ -3,6 +3,7 @@ package accounts
 import (
 	"context"
 	"fmt"
+	"unicode/utf8"
 
 	"eventsnap/api/internal/apperr"
 	"eventsnap/api/internal/auth"
@@ -25,24 +26,34 @@ func requireAdmin(p auth.Principal) error {
 	return nil
 }
 
-// ListTenants lists every client tenant with owner email and active events. Admin only.
-func (s *Service) ListTenants(ctx context.Context, p auth.Principal) ([]TenantSummary, error) {
+// ListTenants returns one page of client tenants, filtered by q, with owner email and active
+// events. Admin only. Page defaults to 1 and PageSize to 25 (at most 100); Q is at most 100 runes.
+func (s *Service) ListTenants(ctx context.Context, p auth.Principal, q TenantQuery) (TenantPage, error) {
 	if err := requireAdmin(p); err != nil {
-		return nil, err
+		return TenantPage{}, err
 	}
-	tenants, err := s.repo.ListTenants(ctx)
+	if q.Page == 0 {
+		q.Page = 1
+	}
+	if q.PageSize == 0 {
+		q.PageSize = 25
+	}
+	if q.Page < 1 || q.PageSize < 1 || q.PageSize > 100 || utf8.RuneCountInString(q.Q) > 100 {
+		return TenantPage{}, apperr.New(apperr.InvalidRequest, "invalid search or paging")
+	}
+	tenants, total, err := s.repo.SearchTenants(ctx, q)
 	if err != nil {
-		return nil, err
+		return TenantPage{}, err
 	}
 	out := make([]TenantSummary, 0, len(tenants))
 	for _, t := range tenants {
 		sum, err := s.summarize(ctx, t)
 		if err != nil {
-			return nil, err
+			return TenantPage{}, err
 		}
 		out = append(out, sum)
 	}
-	return out, nil
+	return TenantPage{Items: out, Total: total, Page: q.Page, PageSize: q.PageSize}, nil
 }
 
 func (s *Service) summarize(ctx context.Context, t Tenant) (TenantSummary, error) {

@@ -56,6 +56,21 @@ type Me struct {
 	EventsUsed int
 }
 
+// TenantQuery is a search and a page request over client tenants.
+type TenantQuery struct {
+	Q        string
+	Page     int
+	PageSize int
+}
+
+// TenantPage is one page of tenant summaries and the total number of matches.
+type TenantPage struct {
+	Items    []TenantSummary
+	Total    int
+	Page     int
+	PageSize int
+}
+
 // Repo is the storage port for tenants and users. Not found is apperr.NotFound.
 type Repo interface {
 	GetTenant(ctx context.Context, id string) (Tenant, error)
@@ -70,6 +85,10 @@ type Repo interface {
 	EnsureUser(ctx context.Context, u User) (User, error)
 	// ListTenants returns every personal (client) tenant, sorted by ID.
 	ListTenants(ctx context.Context) ([]Tenant, error)
+	// SearchTenants returns one page of personal tenants whose owner's email or display name contains
+	// q (case-insensitive, literal), ordered by owner email (case-insensitive) then tenant ID, plus the
+	// total number of matches. Page is 1-based; Page and PageSize must already be valid.
+	SearchTenants(ctx context.Context, q TenantQuery) ([]Tenant, int, error)
 	// UserByIdentity returns the user holding the sign-in identity (issuer, subject).
 	UserByIdentity(ctx context.Context, issuer, subject string) (User, error)
 	// UserByEmail returns the user with this email, compared case-insensitively.

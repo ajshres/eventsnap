@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"sort"
+	"strings"
 	"sync"
 
 	"eventsnap/api/internal/apperr"
@@ -139,4 +140,46 @@ func (m *memoryRepo) ListTenants(_ context.Context) ([]Tenant, error) {
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
 	return out, nil
+}
+
+func (m *memoryRepo) SearchTenants(_ context.Context, q TenantQuery) ([]Tenant, int, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	needle := strings.ToLower(q.Q)
+	type row struct {
+		t     Tenant
+		email string
+	}
+	rows := []row{}
+	for _, t := range m.tenants {
+		if t.Type != "personal" {
+			continue
+		}
+		owner := m.users[t.OwnerUserID]
+		email := strings.ToLower(owner.Email)
+		if needle != "" && !strings.Contains(email, needle) && !strings.Contains(strings.ToLower(owner.DisplayName), needle) {
+			continue
+		}
+		rows = append(rows, row{t, email})
+	}
+	sort.Slice(rows, func(i, j int) bool {
+		if rows[i].email != rows[j].email {
+			return rows[i].email < rows[j].email
+		}
+		return rows[i].t.ID < rows[j].t.ID
+	})
+	total := len(rows)
+	start := (q.Page - 1) * q.PageSize
+	if start > total {
+		start = total
+	}
+	end := start + q.PageSize
+	if end > total {
+		end = total
+	}
+	out := make([]Tenant, 0, end-start)
+	for _, r := range rows[start:end] {
+		out = append(out, r.t)
+	}
+	return out, total, nil
 }

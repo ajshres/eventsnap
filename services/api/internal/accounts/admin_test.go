@@ -3,6 +3,7 @@ package accounts_test
 import (
 	"context"
 	"fmt"
+	"strings"
 	"testing"
 
 	"eventsnap/api/internal/accounts"
@@ -167,10 +168,11 @@ func TestSetEntitlementsGuards(t *testing.T) {
 func TestListTenantsShowsOnlyClientTenantsWithOwnerAndUsage(t *testing.T) {
 	ctx := context.Background()
 	svc := seeded(t)
-	got, err := svc.ListTenants(ctx, admin)
+	page, err := svc.ListTenants(ctx, admin, accounts.TenantQuery{})
 	if err != nil {
 		t.Fatal(err)
 	}
+	got := page.Items
 	if len(got) != 1 {
 		t.Fatalf("ListTenants = %+v, want only the client tenant", got)
 	}
@@ -182,7 +184,7 @@ func TestListTenantsShowsOnlyClientTenantsWithOwnerAndUsage(t *testing.T) {
 
 func TestListTenantsForbiddenForNonAdmin(t *testing.T) {
 	svc := seeded(t)
-	if _, err := svc.ListTenants(context.Background(), client); apperr.CodeOf(err) != apperr.Forbidden {
+	if _, err := svc.ListTenants(context.Background(), client, accounts.TenantQuery{}); apperr.CodeOf(err) != apperr.Forbidden {
 		t.Errorf("err = %v, want forbidden", err)
 	}
 }
@@ -196,5 +198,77 @@ func TestSetEntitlementsPresetPlanWithCustomValuesIsInvalid(t *testing.T) {
 	}
 	if stored, _ := svc.Entitlements(ctx, "t-dev-client"); stored != freeSeed {
 		t.Errorf("tenant changed to %+v", stored)
+	}
+}
+
+func seedClients(t *testing.T, n int) (*accounts.Service, accounts.Repo) {
+	t.Helper()
+	svc, repo := newSvc(t)
+	ctx := context.Background()
+	for i := 0; i < n; i++ {
+		tid, uid := fmt.Sprintf("t-%02d", i), fmt.Sprintf("u-%02d", i)
+		if err := repo.PutTenant(ctx, accounts.Tenant{ID: tid, Type: "personal", OwnerUserID: uid, Plan: "free"}); err != nil {
+			t.Fatal(err)
+		}
+		if err := repo.PutUser(ctx, accounts.User{ID: uid, TenantID: tid, Email: fmt.Sprintf("user%02d@x.test", i)}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return svc, repo
+}
+
+func TestListTenantsPagesWithDefaultsAndTotal(t *testing.T) {
+	ctx := context.Background()
+	svc, _ := seedClients(t, 30)
+	p1, err := svc.ListTenants(ctx, admin, accounts.TenantQuery{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p1.Total != 30 || p1.Page != 1 || p1.PageSize != 25 || len(p1.Items) != 25 {
+		t.Fatalf("page 1 = total %d page %d size %d items %d", p1.Total, p1.Page, p1.PageSize, len(p1.Items))
+	}
+	if p1.Items[0].OwnerEmail != "user00@x.test" {
+		t.Errorf("first owner = %q, want user00@x.test", p1.Items[0].OwnerEmail)
+	}
+	p2, err := svc.ListTenants(ctx, admin, accounts.TenantQuery{Page: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p2.Total != 30 || p2.Page != 2 || p2.PageSize != 25 || len(p2.Items) != 5 {
+		t.Fatalf("page 2 = total %d page %d size %d items %d", p2.Total, p2.Page, p2.PageSize, len(p2.Items))
+	}
+	if p2.Items[0].OwnerEmail != "user25@x.test" {
+		t.Errorf("page 2 first owner = %q, want user25@x.test", p2.Items[0].OwnerEmail)
+	}
+}
+
+func TestListTenantsSearchFiltersAndCountsMatches(t *testing.T) {
+	svc, _ := seedClients(t, 30)
+	got, err := svc.ListTenants(context.Background(), admin, accounts.TenantQuery{Q: "USER1", PageSize: 5})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Total != 10 || len(got.Items) != 5 || got.PageSize != 5 {
+		t.Fatalf("got total %d items %d size %d, want 10/5/5", got.Total, len(got.Items), got.PageSize)
+	}
+}
+
+func TestListTenantsRejectsBadPagingAndLongSearch(t *testing.T) {
+	svc, _ := seedClients(t, 1)
+	cases := map[string]accounts.TenantQuery{
+		"page below 1":       {Page: -1},
+		"pageSize below 1":   {PageSize: -1},
+		"pageSize above 100": {PageSize: 101},
+		"q over 100 runes":   {Q: strings.Repeat("é", 101)},
+	}
+	for name, q := range cases {
+		t.Run(name, func(t *testing.T) {
+			if _, err := svc.ListTenants(context.Background(), admin, q); apperr.CodeOf(err) != apperr.InvalidRequest {
+				t.Errorf("err = %v, want invalid_request", err)
+			}
+		})
+	}
+	if _, err := svc.ListTenants(context.Background(), admin, accounts.TenantQuery{PageSize: 100, Q: strings.Repeat("é", 100)}); err != nil {
+		t.Errorf("limits themselves must be accepted: %v", err)
 	}
 }

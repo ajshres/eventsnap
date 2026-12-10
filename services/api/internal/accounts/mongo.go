@@ -2,6 +2,7 @@ package accounts
 
 import (
 	"context"
+	"regexp"
 	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -258,4 +259,55 @@ func (m *mongoRepo) ListTenants(ctx context.Context) ([]Tenant, error) {
 		out = append(out, d.tenant())
 	}
 	return out, nil
+}
+
+func (m *mongoRepo) SearchTenants(ctx context.Context, q TenantQuery) ([]Tenant, int, error) {
+	pipe := mongo.Pipeline{
+		{{Key: "$match", Value: bson.M{"type": "personal"}}},
+		{{Key: "$lookup", Value: bson.M{"from": m.users.Name(), "localField": "owner_user_id", "foreignField": "_id", "as": "owner"}}},
+		{{Key: "$set", Value: bson.M{"owner": bson.M{"$first": "$owner"}}}},
+	}
+	if q.Q != "" {
+		re := bson.Regex{Pattern: regexp.QuoteMeta(q.Q), Options: "i"}
+		pipe = append(pipe, bson.D{{Key: "$match", Value: bson.M{"$or": bson.A{
+			bson.M{"owner.email": re}, bson.M{"owner.display_name": re},
+		}}}})
+	}
+	pipe = append(pipe,
+		bson.D{{Key: "$set", Value: bson.M{"sort_email": bson.M{"$toLower": bson.M{"$ifNull": bson.A{"$owner.email", ""}}}}}},
+		bson.D{{Key: "$facet", Value: bson.M{
+			"items": bson.A{
+				bson.M{"$sort": bson.D{{Key: "sort_email", Value: 1}, {Key: "_id", Value: 1}}},
+				bson.M{"$skip": (q.Page - 1) * q.PageSize},
+				bson.M{"$limit": q.PageSize},
+				bson.M{"$project": bson.M{"owner": 0, "sort_email": 0}},
+			},
+			"total": bson.A{bson.M{"$count": "n"}},
+		}}},
+	)
+	cur, err := m.tenants.Aggregate(ctx, pipe)
+	if err != nil {
+		return nil, 0, err
+	}
+	var res []struct {
+		Items []tenantDoc `bson:"items"`
+		Total []struct {
+			N int `bson:"n"`
+		} `bson:"total"`
+	}
+	if err := cur.All(ctx, &res); err != nil {
+		return nil, 0, err
+	}
+	if len(res) == 0 {
+		return []Tenant{}, 0, nil
+	}
+	total := 0
+	if len(res[0].Total) > 0 {
+		total = res[0].Total[0].N
+	}
+	out := make([]Tenant, 0, len(res[0].Items))
+	for _, d := range res[0].Items {
+		out = append(out, d.tenant())
+	}
+	return out, total, nil
 }
