@@ -214,7 +214,10 @@
     "hidden": "Hidden",
     "altPhoto": "Guest photo",
     "altVideo": "Guest video",
+    "selectAll": "Select all ({{count}})",
+    "selectNone": "Select none",
     "downloadAll": "Download all (ZIP)",
+    "downloadSelected": "Download selected ({{count}})",
     "zip": {
       "preparing_one": "Preparing your ZIP · {{count}} file",
       "preparing_other": "Preparing your ZIP · {{count}} files",

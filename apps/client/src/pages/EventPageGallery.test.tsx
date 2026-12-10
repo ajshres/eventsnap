@@ -52,7 +52,8 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
 type Page = { items: unknown[]; nextCursor?: string };
-type Opts = { pages?: Record<string, Page> };
+type ZipJob = { id: string; status: string; fileCount: number; totalBytes: number; pollAfterMs: number; url?: string };
+type Opts = { pages?: Record<string, Page>; zip?: { start: ZipJob; polls: ZipJob[]; failStarts?: number } };
 
 const DEFAULT_PAGES: Record<string, Page> = {
   "": { items: [up("u1"), up("u2", { hidden: true }), up("u3"), up("u4", { kind: "video" })] },
@@ -62,6 +63,8 @@ function setup(opts: Opts = {}) {
   const pages = opts.pages ?? DEFAULT_PAGES;
   const calls: string[] = [];
   const listQueries: URLSearchParams[] = [];
+  const zipBodies: string[] = [];
+  let pollIndex = 0;
   const fakeFetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const req = new Request(input, init);
     const url = new URL(req.url, "http://localhost");
@@ -75,6 +78,16 @@ function setup(opts: Opts = {}) {
       const page = pages[url.searchParams.get("cursor") ?? ""] ?? { items: [] };
       const items = kind ? (page.items as { kind: string }[]).filter((i) => i.kind === kind) : page.items;
       return json({ items, ...(page.nextCursor ? { nextCursor: page.nextCursor } : {}) });
+    }
+    if (opts.zip && path === "/api/events/e1/zip" && req.method === "POST") {
+      zipBodies.push(await req.text());
+      pollIndex = 0;
+      if (zipBodies.length <= (opts.zip.failStarts ?? 0)) return json({ code: "internal", message: "boom" }, 500);
+      return json(opts.zip.start, 202);
+    }
+    if (opts.zip && path === "/api/events/e1/zip/j1" && req.method === "GET") {
+      const polls = opts.zip.polls;
+      return json(polls[Math.min(pollIndex++, polls.length - 1)]);
     }
     if (path.startsWith("/api/events/e1/uploads/")) {
       if (req.method === "GET" && path.endsWith("/download")) {
@@ -100,7 +113,7 @@ function setup(opts: Opts = {}) {
       <RouterProvider router={createAppRouter({ devSignIn: true, initialEntries: ["/events/e1"] })} />
     </AppProviders>,
   );
-  return { calls, listQueries };
+  return { calls, listQueries, zipBodies };
 }
 
 const checkboxes = () => screen.findAllByRole("checkbox");
@@ -229,6 +242,94 @@ describe("EventPage gallery (C4)", () => {
     expect(btn("Load more")).not.toBeInTheDocument();
   });
 
+  it("toggles between Select all (3) and Select none, selecting and clearing every shown upload", async () => {
+    setup({ pages: { "": { items: [up("u1"), up("u2"), up("u3")] } } });
+    const selectAll = await screen.findByRole("button", { name: "Select all (3)" });
+    expect(screen.queryByText("3 selected")).not.toBeInTheDocument();
+
+    await userEvent.click(selectAll);
+    for (const box of await checkboxes()) expect(box).toBeChecked();
+    expect(screen.getByText("3 selected")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Select none" }));
+    for (const box of screen.getAllByRole("checkbox")) expect(box).not.toBeChecked();
+    expect(screen.queryByText("3 selected")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Select all (3)" })).toBeInTheDocument();
+  });
+
+  describe("select all with filters and Load more", () => {
+    const MIXED = { "": { items: [up("u1"), up("u2"), up("u3", { kind: "video" })] } };
+    const filterTo = async (name: string, count: number) => {
+      await userEvent.selectOptions(screen.getByRole("combobox"), name);
+      await waitFor(() => expect(screen.getAllByRole("checkbox")).toHaveLength(count));
+    };
+
+    it("under the Photos filter Select all counts and selects only the shown photos; the selection survives going back to All", async () => {
+      setup({ pages: MIXED });
+      await checkboxes();
+      await filterTo("Photos", 2);
+      await userEvent.click(screen.getByRole("button", { name: "Select all (2)" }));
+      expect(screen.getByText("2 selected")).toBeInTheDocument();
+
+      await filterTo("All", 3);
+      const boxes = screen.getAllByRole("checkbox");
+      expect(boxes[0]).toBeChecked();
+      expect(boxes[1]).toBeChecked();
+      expect(boxes[2]).not.toBeChecked();
+      expect(screen.getByText("2 selected")).toBeInTheDocument();
+      await userEvent.click(screen.getByRole("button", { name: "Select all (3)" }));
+      expect(screen.getByText("3 selected")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Select none" })).toBeInTheDocument();
+    });
+
+    it("Select none under the Photos filter clears only the shown selection and keeps the hidden-from-view video selected", async () => {
+      setup({ pages: MIXED });
+      await checkboxes();
+      await userEvent.click(screen.getByRole("button", { name: "Select all (3)" }));
+      expect(screen.getByText("3 selected")).toBeInTheDocument();
+
+      await filterTo("Photos", 2);
+      expect(screen.getByText("2 selected")).toBeInTheDocument();
+      await userEvent.click(screen.getByRole("button", { name: "Select none" }));
+      expect(screen.queryByText(/\d+ selected/)).not.toBeInTheDocument();
+      expect(btn("Delete")).not.toBeInTheDocument();
+
+      await filterTo("All", 3);
+      const boxes = screen.getAllByRole("checkbox");
+      expect(boxes[0]).not.toBeChecked();
+      expect(boxes[1]).not.toBeChecked();
+      expect(boxes[2]).toBeChecked();
+      expect(screen.getByText("1 selected")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Select all (3)" })).toBeInTheDocument();
+    });
+
+    it("Load more does not select the newly loaded uploads and Select all then counts every loaded upload", async () => {
+      setup({
+        pages: {
+          "": { items: [up("u1"), up("u2")], nextCursor: "c2" },
+          c2: { items: [up("u3"), up("u4"), up("u5")] },
+        },
+      });
+      await userEvent.click(await screen.findByRole("button", { name: "Select all (2)" }));
+      expect(screen.getByText("2 selected")).toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole("button", { name: "Load more" }));
+      await waitFor(() => expect(screen.getAllByRole("checkbox")).toHaveLength(5));
+      const boxes = screen.getAllByRole("checkbox");
+      expect(boxes[0]).toBeChecked();
+      expect(boxes[1]).toBeChecked();
+      for (const box of boxes.slice(2)) expect(box).not.toBeChecked();
+      expect(screen.getByText("2 selected")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Select all (5)" })).toBeInTheDocument();
+    });
+  });
+
+  it("disables the select toggle when the gallery is empty", async () => {
+    setup({ pages: { "": { items: [] } } });
+    await screen.findByText("No uploads yet.");
+    expect(screen.getByRole("button", { name: /^Select all/ })).toBeDisabled();
+  });
+
   it("keeps Download all (ZIP) visible but disabled when the gallery is empty", async () => {
     const { calls } = setup({ pages: { "": { items: [] } } });
     await screen.findByRole("button", { name: "Download all (ZIP)" });
@@ -236,5 +337,121 @@ describe("EventPage gallery (C4)", () => {
     expect(zip).toBeDisabled();
     await userEvent.click(zip);
     expect(calls).toEqual([]);
+  });
+
+  describe("Download selected (ZIP of the selection)", () => {
+    const job = (over: Partial<ZipJob>): ZipJob => ({
+      id: "j1", status: "pending", fileCount: 2, totalBytes: 200, pollAfterMs: 10, ...over,
+    });
+    const THREE = { "": { items: [up("u1"), up("u2"), up("u3", { kind: "video" })] } };
+
+    it("with two of three selected, Download selected (2) sends exactly those ids, shows the preparing notice, then navigates once", async () => {
+      const assign = vi.fn();
+      vi.stubGlobal("location", { ...globalThis.location, origin: globalThis.location.origin, assign });
+      const { zipBodies } = setup({
+        pages: THREE,
+        zip: {
+          start: job({}),
+          polls: [job({ status: "running" }), job({ status: "running" }), job({ status: "ready", url: "http://cdn/sel.zip" })],
+        },
+      });
+      await selectFirst(2);
+      await userEvent.click(screen.getByRole("button", { name: "Download selected (2)" }));
+      expect(await screen.findByText("Preparing your ZIP · 2 files")).toBeInTheDocument();
+      await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
+      expect(assign).toHaveBeenCalledWith("http://cdn/sel.zip");
+      expect(zipBodies).toHaveLength(1);
+      expect(JSON.parse(zipBodies[0]!)).toEqual({ uploadIds: ["u1", "u2"] });
+    });
+
+    it("with exactly one selected, shows Download and no Download selected button", async () => {
+      setup({ pages: THREE });
+      await selectFirst(1);
+      expect(btn("Download")).toBeInTheDocument();
+      expect(btn(/Download selected/)).not.toBeInTheDocument();
+    });
+
+    it("with nothing selected, there is no Download selected button", async () => {
+      setup({ pages: THREE });
+      await checkboxes();
+      expect(btn(/Download selected/)).not.toBeInTheDocument();
+    });
+
+    it("never sends selected ids that the current filter hides", async () => {
+      const { zipBodies } = setup({
+        pages: THREE,
+        zip: { start: job({}), polls: [job({ status: "running" })] },
+      });
+      await checkboxes();
+      await userEvent.click(screen.getByRole("button", { name: "Select all (3)" }));
+      await userEvent.selectOptions(screen.getByRole("combobox"), "Photos");
+      await waitFor(() => expect(screen.getAllByRole("checkbox")).toHaveLength(2));
+      await userEvent.click(screen.getByRole("button", { name: "Download selected (2)" }));
+      await waitFor(() => expect(zipBodies).toHaveLength(1));
+      expect(JSON.parse(zipBodies[0]!)).toEqual({ uploadIds: ["u1", "u2"] });
+    });
+
+    it("Download all (ZIP) still sends no body after a selection was downloaded", async () => {
+      const { zipBodies } = setup({
+        pages: THREE,
+        zip: { start: job({}), polls: [job({ status: "ready", url: "http://cdn/sel.zip" })] },
+      });
+      vi.stubGlobal("location", { ...globalThis.location, origin: globalThis.location.origin, assign: vi.fn() });
+      await selectFirst(2);
+      await userEvent.click(screen.getByRole("button", { name: "Download selected (2)" }));
+      await waitFor(() => expect(zipBodies).toHaveLength(1));
+      await userEvent.click(screen.getByRole("button", { name: "Download all (ZIP)" }));
+      await waitFor(() => expect(zipBodies).toHaveLength(2));
+      expect(zipBodies[1]).toBe("");
+    });
+
+    describe("Try again after a failed ZIP", () => {
+      const failed = job({ status: "failed" });
+      const retry = () => screen.findByRole("button", { name: "Try again" });
+
+      it("after a failed selected download, Try again re-sends the same ids", async () => {
+        const { zipBodies } = setup({ pages: THREE, zip: { start: job({}), polls: [failed] } });
+        await selectFirst(2);
+        await userEvent.click(screen.getByRole("button", { name: "Download selected (2)" }));
+        await userEvent.click(await retry());
+        await waitFor(() => expect(zipBodies).toHaveLength(2));
+        expect(JSON.parse(zipBodies[0]!)).toEqual({ uploadIds: ["u1", "u2"] });
+        expect(zipBodies[1]).toBe(zipBodies[0]);
+      });
+
+      it("after a failed Download all (ZIP), Try again still sends no body", async () => {
+        const { zipBodies } = setup({ pages: THREE, zip: { start: job({}), polls: [failed] } });
+        await checkboxes();
+        await userEvent.click(screen.getByRole("button", { name: "Download all (ZIP)" }));
+        await userEvent.click(await retry());
+        await waitFor(() => expect(zipBodies).toHaveLength(2));
+        expect(zipBodies).toEqual(["", ""]);
+      });
+
+      it("Download all (ZIP) after a failed selection forgets the selection, so its Try again sends no body", async () => {
+        const { zipBodies } = setup({ pages: THREE, zip: { start: job({}), polls: [failed] } });
+        await selectFirst(2);
+        await userEvent.click(screen.getByRole("button", { name: "Download selected (2)" }));
+        await retry();
+        await userEvent.click(screen.getByRole("button", { name: "Download all (ZIP)" }));
+        await waitFor(() => expect(zipBodies).toHaveLength(2));
+        expect(zipBodies[1]).toBe("");
+        await userEvent.click(await retry());
+        await waitFor(() => expect(zipBodies).toHaveLength(3));
+        expect(zipBodies[2]).toBe("");
+      });
+
+      it("when the start request itself fails for a selection, Try again re-sends the same ids", async () => {
+        const { zipBodies } = setup({
+          pages: THREE,
+          zip: { start: job({}), polls: [job({ status: "running" })], failStarts: 1 },
+        });
+        await selectFirst(2);
+        await userEvent.click(screen.getByRole("button", { name: "Download selected (2)" }));
+        await userEvent.click(await retry());
+        await waitFor(() => expect(zipBodies).toHaveLength(2));
+        expect(zipBodies[1]).toBe(JSON.stringify({ uploadIds: ["u1", "u2"] }));
+      });
+    });
   });
 });

@@ -14,10 +14,12 @@ function job(status: string, pollAfterMs: number, over: Record<string, unknown> 
 
 function setup(responses: Response[]) {
   const requests: { method: string; path: string }[] = [];
+  const bodies: string[] = [];
   const queue = [...responses];
   const fetchImpl = (async (input: Request) => {
     const url = new URL(input.url);
     requests.push({ method: input.method, path: url.pathname });
+    if (input.method === "POST") bodies.push(await input.clone().text());
     return queue.length > 1 ? queue.shift()! : queue[0]!.clone();
   }) as unknown as typeof fetch;
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
@@ -28,7 +30,7 @@ function setup(responses: Response[]) {
       createElement(ApiProvider, { client: makeApiClient(() => "tok", fetchImpl), children }),
     );
   const gets = () => requests.filter((r) => r.method === "GET" && r.path === "/api/events/e1/zip/j1").length;
-  return { requests, wrapper, gets };
+  return { requests, bodies, wrapper, gets };
 }
 
 beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }));
@@ -171,5 +173,20 @@ describe("useZipDownload", () => {
     expect(assign).toHaveBeenCalledTimes(1);
     expect(assign).toHaveBeenCalledWith("https://files.test/all.zip");
     expect(result.current.state).toEqual({ kind: "idle" });
+  });
+
+  it("start(uploadIds) POSTs the selection as JSON, then downloads as before", async () => {
+    const ready = job("ready", 10, { url: "https://files.test/some.zip" });
+    const { wrapper, bodies } = setup([json(job("pending", 10, { fileCount: 2 }), 202), json(ready)]);
+    const { result } = renderHook(() => useZipDownload("e1"), { wrapper });
+    await act(async () => {
+      result.current.start(["a", "c"]);
+    });
+    expect(JSON.parse(bodies[0]!)).toEqual({ uploadIds: ["a", "c"] });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000);
+    });
+    expect(assign).toHaveBeenCalledTimes(1);
+    expect(assign).toHaveBeenCalledWith("https://files.test/some.zip");
   });
 });

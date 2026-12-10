@@ -6,10 +6,11 @@ import { useApi } from "./client";
 export function useStartZip(eventId: string) {
   const api = useApi();
   return useMutation({
-    mutationFn: async () =>
+    mutationFn: async (uploadIds?: string[]) =>
       unwrap(
         await api.POST("/api/events/{eventId}/zip", {
           params: { path: { eventId } },
+          ...(uploadIds ? { body: { uploadIds } } : {}),
         }),
       ) as Schemas["ZipJob"],
   });
@@ -92,10 +93,15 @@ export function useZipDownload(eventId: string) {
         }
       : { kind: "idle" };
 
-  const start = () => {
+  const lastIds = useRef<string[] | undefined>(undefined);
+
+  const start = (uploadIds?: string[]) => {
+    lastIds.current = uploadIds;
     setJobId(undefined);
-    startZip.mutate(undefined, { onSuccess: (job) => setJobId(job.id) });
+    startZip.mutate(uploadIds, { onSuccess: (job) => setJobId(job.id) });
   };
 
-  return { state, start };
+  const retry = () => start(lastIds.current);
+
+  return { state, start, retry };
 }

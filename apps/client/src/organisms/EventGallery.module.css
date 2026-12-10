@@ -25,3 +25,9 @@
   display: flex;
   justify-content: center;
 }
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--es-space-3);
+}

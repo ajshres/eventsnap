@@ -28,6 +28,17 @@ export function EventGallery({ eventId }: { eventId: string }) {
   const chosen = all.filter((u) => selected.has(u.id));
   const allHidden = chosen.length > 0 && chosen.every((u) => u.hidden);
 
+  const allSelected = all.length > 0 && all.every((u) => selected.has(u.id));
+  const toggleAll = () =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      for (const u of all) {
+        if (allSelected) next.delete(u.id);
+        else next.add(u.id);
+      }
+      return next;
+    });
+
   const toggle = (id: string, on: boolean) =>
     setSelected((prev) => {
       const next = new Set(prev);
@@ -68,9 +79,14 @@ export function EventGallery({ eventId }: { eventId: string }) {
         selectedIds={selected}
         onSelectedChange={toggle}
         actions={
-          <Button variant="primary" disabled={items.length === 0} loading={zip.state.kind === "preparing"} onClick={zip.start}>
-            {t("gallery.downloadAll")}
-          </Button>
+          <div className={s.actions}>
+            <Button variant="secondary" disabled={all.length === 0} onClick={toggleAll}>
+              {allSelected ? t("gallery.selectNone") : t("gallery.selectAll", { count: all.length })}
+            </Button>
+            <Button variant="primary" disabled={items.length === 0} loading={zip.state.kind === "preparing"} onClick={() => zip.start()}>
+              {t("gallery.downloadAll")}
+            </Button>
+          </div>
         }
       />
       {zip.state.kind === "preparing" && (
@@ -83,7 +99,7 @@ export function EventGallery({ eventId }: { eventId: string }) {
           tone="warning"
           title={t("gallery.zip.failedTitle")}
           action={
-            <Button variant="secondary" onClick={zip.start}>
+            <Button variant="secondary" onClick={() => zip.retry()}>
               {t("gallery.zip.retry")}
             </Button>
           }
@@ -98,6 +114,15 @@ export function EventGallery({ eventId }: { eventId: string }) {
             <Button variant="secondary" loading={setHidden.isPending} onClick={() => void applyHidden()}>
               {allHidden ? t("gallery.unhide") : t("gallery.hide")}
             </Button>
+            {chosen.length >= 2 && (
+              <Button
+                variant="secondary"
+                loading={zip.state.kind === "preparing"}
+                onClick={() => zip.start(chosen.map((u) => u.id))}
+              >
+                {t("gallery.downloadSelected", { count: chosen.length })}
+              </Button>
+            )}
             {chosen.length === 1 && (
               <Button variant="secondary" onClick={() => download.mutate(chosen[0]!.id)}>
                 {t("gallery.download")}
