@@ -80,6 +80,7 @@
   /* ---- Spacing scale (4px grid; 1 = 4px) ---- */
   --es-space-0: 0;
   --es-space-0-5: 2px;
+  --es-space-0-75: 3px;
   --es-space-1: 4px;
   --es-space-1-5: 6px;
   --es-space-2: 8px;

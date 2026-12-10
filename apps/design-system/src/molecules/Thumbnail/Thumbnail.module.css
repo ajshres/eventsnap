@@ -2,7 +2,7 @@
   position: relative;
   aspect-ratio: 1 / 1;
   overflow: hidden;
-  border-radius: var(--es-radius-2);
+  border-radius: var(--es-thumbnail-radius);
   background: var(--es-color-bg-subtle);
 }
 .tile[data-selected] {

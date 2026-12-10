@@ -28,6 +28,7 @@ const labels = {
 const meta = {
   title: "Organisms/GalleryGrid",
   component: GalleryGrid,
+  parameters: { layout: "padded" },
   args: {
     items: photos,
     filter: "all",
@@ -63,3 +64,31 @@ export const Mixed: Story = { args: { items: mixed } };
 export const Selected: Story = { args: { items: mixed, selectedIds: new Set(["p1", "p3", "p5"]) } };
 export const WithHidden: Story = { args: { items: withHidden } };
 export const Empty: Story = { args: { items: [] } };
+
+const many: GalleryItem[] = Array.from({ length: 30 }, (_, i) => ({
+  ...photos[i % photos.length],
+  id: `m${i}`,
+  alt: `Photo ${i + 1}`,
+}));
+export const ManyPhotos: Story = { args: { items: many } };
+export const Gutter3px: Story = { args: { items: many } };
+export const NoGutter: Story = {
+  args: { items: many },
+  decorators: [
+    (Story) => (
+      <div style={{ "--es-gallery-grid-gap": "0px" } as React.CSSProperties}>
+        <Story />
+      </div>
+    ),
+  ],
+};
+export const Narrow360: Story = {
+  args: { items: many },
+  decorators: [
+    (Story) => (
+      <div style={{ width: 360 }}>
+        <Story />
+      </div>
+    ),
+  ],
+};

@@ -25,4 +25,7 @@
   --es-input-radius: var(--es-radius-3);
   --es-input-radius-touch: var(--es-radius-4);
   --es-input-radius-compact: var(--es-radius-2);
+  --es-gallery-grid-row-height: 200px;
+  --es-gallery-grid-gap: var(--es-space-0-75);
+  --es-thumbnail-radius: 0;
 }
