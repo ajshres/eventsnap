@@ -71,6 +71,16 @@ type finishedDeleter interface {
 	MarkDeletedFinished(ctx context.Context, tenantID, eventID, uploadID string) (uploads.Upload, error)
 }
 
+// Port method asserted here beyond today's uploads.Repo (T-231):
+//
+//	SetThumbKey(ctx, eventID, uploadID, key string) error
+//
+// Stores the gallery thumbnail's object key on the upload, readable through Get.
+// NotFound for an unknown upload or another event; nothing is changed then.
+type thumbSetter interface {
+	SetThumbKey(ctx context.Context, eventID, uploadID, key string) error
+}
+
 // RunRepoContract runs the contract against a fresh repo per subtest.
 func RunRepoContract(t *testing.T, newRepo func(t *testing.T) uploads.Repo) {
 	ctx := context.Background()
@@ -118,6 +128,41 @@ func RunRepoContract(t *testing.T, newRepo func(t *testing.T) uploads.Repo) {
 		got, _ = r.Get(ctx, "e1", "u1")
 		if got.SizeBytes != 42 {
 			t.Errorf("size overwritten: %d", got.SizeBytes)
+		}
+	})
+
+	t.Run("SetThumbKey persists the key, readable through Get and kept by MarkReady", func(t *testing.T) {
+		r, tr := fresh(t)
+		ts, ok := r.(thumbSetter)
+		if !ok {
+			t.Fatalf("uploads.Repo %T lacks SetThumbKey", r)
+		}
+		if err := ts.SetThumbKey(ctx, "e1", "u1", "thumbs/k.jpg"); err != nil {
+			t.Fatalf("SetThumbKey: %v", err)
+		}
+		if _, err := tr.MarkReady(ctx, "e1", "u1", 5); err != nil {
+			t.Fatal(err)
+		}
+		got, err := r.Get(ctx, "e1", "u1")
+		if err != nil || got.ThumbKey != "thumbs/k.jpg" {
+			t.Errorf("Get = %+v, %v; want ThumbKey thumbs/k.jpg", got, err)
+		}
+	})
+
+	t.Run("SetThumbKey on an unknown upload or other event is NotFound and changes nothing", func(t *testing.T) {
+		r, _ := fresh(t)
+		ts, ok := r.(thumbSetter)
+		if !ok {
+			t.Fatalf("uploads.Repo %T lacks SetThumbKey", r)
+		}
+		if err := ts.SetThumbKey(ctx, "e2", "u1", "x"); apperr.CodeOf(err) != apperr.NotFound {
+			t.Errorf("other event err = %v, want NotFound", err)
+		}
+		if err := ts.SetThumbKey(ctx, "e1", "nope", "x"); apperr.CodeOf(err) != apperr.NotFound {
+			t.Errorf("unknown err = %v, want NotFound", err)
+		}
+		if got, _ := r.Get(ctx, "e1", "u1"); got.ThumbKey != "" {
+			t.Errorf("ThumbKey = %q, want empty", got.ThumbKey)
 		}
 	})
 

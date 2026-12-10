@@ -25,13 +25,14 @@ type uploadDoc struct {
 	Status        string    `bson:"status"`
 	CreatedAt     time.Time `bson:"createdAt"`
 	ClaimedAt     time.Time `bson:"claimedAt,omitempty"`
+	ThumbKey      string    `bson:"thumbKey,omitempty"`
 }
 
 func toDoc(u Upload) uploadDoc {
 	return uploadDoc{ID: u.ID, TenantID: u.TenantID, EventID: u.EventID, DeviceToken: u.DeviceToken,
 		Kind: string(u.Kind), Key: u.Key, ContentType: u.ContentType, DeclaredBytes: u.DeclaredBytes,
 		SizeBytes: u.SizeBytes, Status: string(u.Status), CreatedAt: u.CreatedAt.Truncate(time.Millisecond),
-		ClaimedAt: truncMs(u.ClaimedAt)}
+		ClaimedAt: truncMs(u.ClaimedAt), ThumbKey: u.ThumbKey}
 }
 
 // truncMs drops sub-millisecond precision (Mongo stores milliseconds); zero stays zero.
@@ -45,7 +46,7 @@ func truncMs(t time.Time) time.Time {
 func (d uploadDoc) upload() Upload {
 	return Upload{ID: d.ID, TenantID: d.TenantID, EventID: d.EventID, DeviceToken: d.DeviceToken,
 		Kind: Kind(d.Kind), Key: d.Key, ContentType: d.ContentType, DeclaredBytes: d.DeclaredBytes,
-		SizeBytes: d.SizeBytes, Status: Status(d.Status), CreatedAt: d.CreatedAt, ClaimedAt: d.ClaimedAt}
+		SizeBytes: d.SizeBytes, Status: Status(d.Status), CreatedAt: d.CreatedAt, ClaimedAt: d.ClaimedAt, ThumbKey: d.ThumbKey}
 }
 
 type mongoRepo struct {
@@ -150,6 +151,15 @@ func (m *mongoRepo) Unclaim(ctx context.Context, eventID, uploadID string, claim
 
 func (m *mongoRepo) MarkReady(ctx context.Context, eventID, uploadID string, size int64) (bool, error) {
 	return m.finish(ctx, eventID, uploadID, bson.D{eq("status", string(StatusReady)), eq("sizeBytes", size)})
+}
+
+func (m *mongoRepo) SetThumbKey(ctx context.Context, eventID, uploadID, key string) error {
+	res, err := m.col.UpdateOne(ctx, idFilter(eventID, uploadID),
+		bson.D{{Key: "$set", Value: bson.D{eq("thumbKey", key)}}})
+	if err != nil {
+		return err
+	}
+	return mongostore.MatchedOrNotFound(res, "upload not found")
 }
 
 func (m *mongoRepo) MarkDeleted(ctx context.Context, eventID, uploadID string) (bool, error) {

@@ -105,6 +105,19 @@ func (r *memoryRepo) MarkReady(_ context.Context, eventID, uploadID string, size
 	return r.transition(eventID, uploadID, StatusReady, size)
 }
 
+func (r *memoryRepo) SetThumbKey(_ context.Context, eventID, uploadID, key string) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	k := repoKey(eventID, uploadID)
+	u, ok := r.uploads[k]
+	if !ok {
+		return apperr.New(apperr.NotFound, "upload not found")
+	}
+	u.ThumbKey = key
+	r.uploads[k] = u
+	return nil
+}
+
 func (r *memoryRepo) MarkDeleted(_ context.Context, eventID, uploadID string) (bool, error) {
 	return r.transition(eventID, uploadID, StatusDeleted, 0)
 }

@@ -78,6 +78,7 @@ type Upload struct {
 	Status                             Status
 	CreatedAt                          time.Time
 	ClaimedAt                          time.Time // set while completing
+	ThumbKey                           string    // gallery thumbnail object key; empty when none
 }
 
 // Repo stores uploads. Get returns a NotFound apperr when the upload does not exist.
@@ -97,6 +98,9 @@ type Repo interface {
 	// reports true only for the call that made the move; NotFound when the upload
 	// does not exist.
 	MarkReady(ctx context.Context, eventID, uploadID string, size int64) (bool, error)
+	// SetThumbKey records the gallery thumbnail's object key. NotFound when the upload
+	// does not exist in that event.
+	SetThumbKey(ctx context.Context, eventID, uploadID, key string) error
 	// MarkDeleted moves a pending or completing upload to deleted, with the same conditional rule.
 	MarkDeleted(ctx context.Context, eventID, uploadID string) (bool, error)
 	// MarkHidden flips a ready upload to hidden (hidden=true) or a hidden one back to
@@ -441,7 +445,34 @@ func (s *Service) Complete(ctx context.Context, slug, deviceToken, uploadID stri
 		return Upload{}, apperr.New(apperr.NotFound, "upload not found")
 	}
 	up.Status, up.SizeBytes = StatusReady, obj.Size
+	if up.Kind == KindPhoto {
+		up.ThumbKey = s.acceptThumbnail(fctx, ev.TenantID, ev.ID, uploadID)
+	}
 	return up, nil
+}
+
+// acceptThumbnail records the browser-made thumbnail when it is a small JPEG and drops
+// it otherwise. It never fails Complete: any error leaves the upload without a thumbnail.
+func (s *Service) acceptThumbnail(ctx context.Context, tenantID, eventID, uploadID string) string {
+	key := thumbKey(tenantID, eventID, uploadID)
+	obj, err := s.storage.Head(ctx, key)
+	if err != nil {
+		return ""
+	}
+	if obj.Size <= thumbMaxBytes {
+		head, err := s.storage.ReadHead(ctx, key, 3)
+		if err != nil {
+			return ""
+		}
+		if matchesType("image/jpeg", head) {
+			if err := s.repo.SetThumbKey(ctx, eventID, uploadID, key); err != nil {
+				return ""
+			}
+			return key
+		}
+	}
+	_ = s.storage.Delete(ctx, key)
+	return ""
 }
 
 // awaitHolder re-reads an upload another Complete holds, with doubling backoff,
