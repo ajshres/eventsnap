@@ -8,6 +8,7 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ## In progress
 
+- T-220 [ds] (sonnet › sonnet) Gallery list as a justified-row mosaic (owner: artifact 'Gallery Mosaic'; same look as wedtrove): `GalleryGrid` becomes flex-wrap rows of equal square tiles, target row height 200px, gutter 3px, tile radius 0, last row not stretched, always at least 2 per row on narrow containers; new tokens `--es-space-0-75: 3px` (base), `--es-gallery-grid-row-height: 200px`, `--es-gallery-grid-gap: var(--es-space-0-75)`, `--es-thumbnail-radius: 0` (component tokens), so a gutter of 0 is a one-line token change; no prop, selection, filter, badge or test change · FR-C7, C4 · proof (CSS only, no new behaviour): existing ds tests pass unchanged, a story per gutter (3px, 0px) and per container width, `pnpm --filter @eventsnap/design-system typecheck test`, `make ds`, `pnpm typecheck`, and a rendered screenshot of the story · blocked by none
 
 ## Blocked
 
