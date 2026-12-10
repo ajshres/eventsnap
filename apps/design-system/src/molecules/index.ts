@@ -13,3 +13,4 @@ export * from "./ColorSwatchPicker/ColorSwatchPicker";
 export * from "./Thumbnail/Thumbnail";
 export * from "./OptionCardGroup/OptionCardGroup";
 export * from "./PrintPreview/PrintPreview";
+export * from "./Pagination/Pagination";
