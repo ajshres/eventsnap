@@ -95,7 +95,7 @@ components:
         sizeBytes: { type: integer, format: int64 }
         createdAt: { type: string, format: date-time }
         hidden: { type: boolean }
-        thumbUrl: { type: string, description: 'Signed GET URL, valid for 15 minutes. The photo itself until thumbnails exist (TR-8).' }
+        thumbUrl: { type: string, description: 'Signed GET URL, valid for 15 minutes. A signed link to the thumbnail when the upload has one, otherwise the original photo. Videos have no thumbnail.' }
         url: { type: string, description: 'Signed GET URL, valid for 15 minutes.' }
     Error:
       type: object
@@ -319,6 +319,15 @@ components:
         fields: { type: object, additionalProperties: { type: string } }
         expiresAt: { type: string, format: date-time }
         maxBytes: { type: integer, format: int64 }
+        thumb: { $ref: '#/components/schemas/ThumbTicket' }
+    ThumbTicket:
+      type: object
+      description: 'Photos only. Presigned POST for a 512 px JPEG thumbnail: content type image/jpeg, at most 200 KB. Optional to post; the upload is complete without it.'
+      required: [url, fields, maxBytes]
+      properties:
+        url: { type: string }
+        fields: { type: object, additionalProperties: { type: string } }
+        maxBytes: { type: integer, format: int64 }
     Upload:
       type: object
       required: [uploadId, kind, sizeBytes, contentType, allowance]
@@ -515,7 +524,7 @@ paths:
     get:
       operationId: listUploads
       summary: List an event's uploads
-      description: Newest first; ready and hidden uploads only. URLs are signed and valid for 15 minutes. thumbUrl is the photo itself until thumbnails exist (TR-8). Another tenant's event, or an unknown one, is 404.
+      description: Newest first; ready and hidden uploads only. URLs are signed and valid for 15 minutes. thumbUrl is a signed link to the thumbnail when the upload has one, otherwise the original photo; videos have no thumbnail. Another tenant's event, or an unknown one, is 404.
       security: [{ bearer: [] }]
       parameters:
         - { name: kind, in: query, required: false, schema: { type: string, enum: [photo, video] } }
