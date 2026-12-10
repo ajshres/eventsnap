@@ -405,6 +405,20 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
+  /api/admin/tenants/{tenantId}:
+    parameters: [{ $ref: '#/components/parameters/TenantId' }]
+    get:
+      operationId: getTenant
+      summary: Get one client tenant
+      description: 'FR-C11, ADR 0018. One client (personal) tenant as the admin sees it. An unknown id and the platform tenant return not_found (404). Admin role only.'
+      security: [{ bearer: [] }]
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { $ref: '#/components/schemas/AdminTenant' } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /api/admin/tenants/{tenantId}/entitlements:
     parameters: [{ $ref: '#/components/parameters/TenantId' }]
     patch:
