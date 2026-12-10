@@ -16,7 +16,7 @@ import (
 	"eventsnap/api/internal/zips"
 )
 
-// Requirements: FR-C7, ADR 0017.
+// Requirements: FR-C7, ADR 0020.
 //
 // Interface these tests define (package zips):
 //
@@ -40,6 +40,10 @@ func (l listUploads) ListFinished(context.Context, string, string) ([]uploads.Up
 		return l.list, nil
 	}
 	return l.list, l.err
+}
+
+func (l listUploads) ListByIDs(_ context.Context, tenantID, eventID string, ids []string) ([]uploads.Upload, error) {
+	return byIDs(l.list, tenantID, eventID, ids), l.err
 }
 
 // recStorage records Upload calls and the job status seen while uploading.

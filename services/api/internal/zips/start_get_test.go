@@ -14,7 +14,7 @@ import (
 	"eventsnap/api/internal/zips"
 )
 
-// Requirements: FR-C7, SEC-1, ADR 0013, ADR 0017.
+// Requirements: FR-C7, SEC-1, ADR 0013, ADR 0020.
 //
 // Interface these tests define (package zips):
 //
@@ -40,6 +40,26 @@ type fakeUploads struct{ list []uploads.Upload }
 
 func (f fakeUploads) ListFinished(context.Context, string, string) ([]uploads.Upload, error) {
 	return f.list, nil
+}
+
+// ListByIDs is the lookup StartSelected validates ids with: the uploads of this tenant's event
+// among ids, in any status; ids that match none are left out.
+func (f fakeUploads) ListByIDs(_ context.Context, tenantID, eventID string, ids []string) ([]uploads.Upload, error) {
+	return byIDs(f.list, tenantID, eventID, ids), nil
+}
+
+func byIDs(all []uploads.Upload, tenantID, eventID string, ids []string) []uploads.Upload {
+	want := map[string]bool{}
+	for _, id := range ids {
+		want[id] = true
+	}
+	var out []uploads.Upload
+	for _, u := range all {
+		if u.TenantID == tenantID && u.EventID == eventID && want[u.ID] {
+			out = append(out, u)
+		}
+	}
+	return out
 }
 
 type recordRunner struct {

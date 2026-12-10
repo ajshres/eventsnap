@@ -52,6 +52,7 @@ func (s *Service) store(ctx context.Context, job Job) error {
 	if err != nil {
 		return err
 	}
+	list = chosen(list, job.UploadIDs)
 	pr, pw := io.Pipe()
 	go func() { pw.CloseWithError(s.write(ctx, pw, list)) }()
 	err = s.storage.Upload(ctx, Key(job.TenantID, job.EventID, job.ID), pr, "application/zip")

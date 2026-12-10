@@ -14,7 +14,7 @@ import (
 	"eventsnap/api/internal/zips"
 )
 
-// Requirements: FR-C7, ADR 0017, ADR 0016.
+// Requirements: FR-C7, ADR 0020, ADR 0016.
 //
 // Interface these tests define (package zips):
 //

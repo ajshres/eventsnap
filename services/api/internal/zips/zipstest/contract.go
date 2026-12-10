@@ -3,6 +3,8 @@ package zipstest
 
 import (
 	"context"
+	"fmt"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -224,6 +226,226 @@ func RunRepoContract(t *testing.T, newRepo func(*testing.T) zips.Repo) {
 		r := newRepo(t)
 		if _, err := r.ClaimNotify(ctx, "e1", "nope"); apperr.CodeOf(err) != apperr.NotFound {
 			t.Fatalf("ClaimNotify unknown err = %v, want NotFound", err)
+		}
+	})
+
+	sel := func(id, event, key string) zips.Job {
+		j := job(id, "t1", event)
+		j.SelectionKey = key
+		if key != "" {
+			j.UploadIDs = []string{"u-" + key}
+		}
+		return j
+	}
+	finish := func(r zips.Repo, event, id string) {
+		r.Transition(ctx, event, id, zips.StatusPending, zips.StatusFailed, time.Time{})
+	}
+	staleBefore := at.Add(-15 * time.Minute)
+
+	t.Run("active for selection matches the event and the selection key only", func(t *testing.T) {
+		r := newRepo(t)
+		r.Insert(ctx, sel("whole", "e1", ""))
+		r.Insert(ctx, sel("picked", "e1", "k1"))
+		if j, ok, err := r.ActiveForSelection(ctx, "e1", ""); err != nil || !ok || j.ID != "whole" {
+			t.Fatalf("empty key = %+v, %v, %v; want whole", j, ok, err)
+		}
+		if j, ok, err := r.ActiveForSelection(ctx, "e1", "k1"); err != nil || !ok || j.ID != "picked" {
+			t.Fatalf("k1 = %+v, %v, %v; want picked", j, ok, err)
+		}
+		if _, ok, _ := r.ActiveForSelection(ctx, "e1", "k2"); ok {
+			t.Fatal("another selection matched")
+		}
+		if _, ok, _ := r.ActiveForSelection(ctx, "e2", "k1"); ok {
+			t.Fatal("another event matched")
+		}
+		if _, ok, _ := r.ActiveForSelection(ctx, "e2", ""); ok {
+			t.Fatal("another event matched the whole-event key")
+		}
+		finish(r, "e1", "picked")
+		if _, ok, _ := r.ActiveForSelection(ctx, "e1", "k1"); ok {
+			t.Fatal("a finished job matched")
+		}
+		r.Transition(ctx, "e1", "whole", zips.StatusPending, zips.StatusRunning, time.Time{})
+		if j, ok, _ := r.ActiveForSelection(ctx, "e1", ""); !ok || j.ID != "whole" {
+			t.Fatalf("running whole = %+v, %v", j, ok)
+		}
+		r.Transition(ctx, "e1", "whole", zips.StatusRunning, zips.StatusReady, time.Time{})
+		if _, ok, _ := r.ActiveForSelection(ctx, "e1", ""); ok {
+			t.Fatal("a ready job matched")
+		}
+	})
+
+	t.Run("list active returns the pending and running jobs of that event only", func(t *testing.T) {
+		r := newRepo(t)
+		if l, err := r.ListActive(ctx, "e1"); err != nil || len(l) != 0 {
+			t.Fatalf("empty ListActive = %v, %v", l, err)
+		}
+		r.Insert(ctx, sel("a", "e1", "ka"))
+		r.Insert(ctx, sel("b", "e1", "kb"))
+		r.Insert(ctx, sel("c", "e1", "kc"))
+		r.Insert(ctx, sel("d", "e1", "kd"))
+		r.Insert(ctx, sel("x", "e2", "kx"))
+		r.Transition(ctx, "e1", "b", zips.StatusPending, zips.StatusRunning, time.Time{})
+		r.Transition(ctx, "e1", "c", zips.StatusPending, zips.StatusRunning, time.Time{})
+		r.Transition(ctx, "e1", "c", zips.StatusRunning, zips.StatusReady, time.Time{})
+		finish(r, "e1", "d")
+		l, err := r.ListActive(ctx, "e1")
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := map[string]bool{}
+		for _, j := range l {
+			got[j.ID] = true
+		}
+		if len(l) != 2 || !got["a"] || !got["b"] {
+			t.Fatalf("ListActive = %+v, want a and b only", l)
+		}
+	})
+
+	t.Run("insert within cap returns the active job of the same selection without inserting", func(t *testing.T) {
+		r := newRepo(t)
+		r.InsertWithinCap(ctx, sel("j1", "e1", "k1"), 3, staleBefore)
+		got, created, err := r.InsertWithinCap(ctx, sel("j2", "e1", "k1"), 3, staleBefore)
+		if err != nil || created || got.ID != "j1" {
+			t.Fatalf("same selection = %+v, %v, %v; want j1, false", got, created, err)
+		}
+		if _, err := r.Get(ctx, "t1", "e1", "j2"); apperr.CodeOf(err) != apperr.NotFound {
+			t.Fatal("duplicate job was stored")
+		}
+		got, created, err = r.InsertWithinCap(ctx, sel("j3", "e1", "k2"), 3, staleBefore)
+		if err != nil || !created || got.ID != "j3" {
+			t.Fatalf("other selection = %+v, %v, %v; want j3, true", got, created, err)
+		}
+		if l, _ := r.ListActive(ctx, "e1"); len(l) != 2 {
+			t.Fatalf("ListActive has %d, want 2", len(l))
+		}
+	})
+
+	t.Run("insert within cap refuses a further selection at the cap", func(t *testing.T) {
+		r := newRepo(t)
+		for i := 0; i < 3; i++ {
+			if _, created, err := r.InsertWithinCap(ctx, sel(fmt.Sprint("j", i), "e1", fmt.Sprint("k", i)), 3, staleBefore); err != nil || !created {
+				t.Fatalf("insert %d = %v, %v", i, created, err)
+			}
+		}
+		_, created, err := r.InsertWithinCap(ctx, sel("over", "e1", "kover"), 3, staleBefore)
+		if apperr.CodeOf(err) != apperr.InvalidRequest || created {
+			t.Fatalf("at cap = %v, %v; want InvalidRequest", created, err)
+		}
+		if err == nil || !strings.Contains(err.Error(), "too many downloads in progress") {
+			t.Fatalf("message = %v", err)
+		}
+		if _, err := r.Get(ctx, "t1", "e1", "over"); apperr.CodeOf(err) != apperr.NotFound {
+			t.Fatal("over-cap job was stored")
+		}
+		if l, _ := r.ListActive(ctx, "e1"); len(l) != 3 {
+			t.Fatalf("ListActive has %d, want 3", len(l))
+		}
+		// the same selection as an existing job still answers with that job at the cap
+		if got, created, err := r.InsertWithinCap(ctx, sel("again", "e1", "k0"), 3, staleBefore); err != nil || created || got.ID != "j0" {
+			t.Fatalf("same selection at cap = %+v, %v, %v; want j0, false", got, created, err)
+		}
+	})
+
+	t.Run("insert within cap does not count stale, finished or other-event jobs", func(t *testing.T) {
+		r := newRepo(t)
+		stale := sel("stale", "e1", "ks")
+		stale.CreatedAt = staleBefore.Add(-time.Minute)
+		r.Insert(ctx, stale)
+		r.Insert(ctx, sel("done", "e1", "kd"))
+		finish(r, "e1", "done")
+		r.Insert(ctx, sel("o1", "e2", "ko1"))
+		r.Insert(ctx, sel("o2", "e2", "ko2"))
+		r.Insert(ctx, sel("o3", "e2", "ko3"))
+		for i := 0; i < 3; i++ {
+			if _, created, err := r.InsertWithinCap(ctx, sel(fmt.Sprint("n", i), "e1", fmt.Sprint("kn", i)), 3, staleBefore); err != nil || !created {
+				t.Fatalf("insert %d = %v, %v; stale, finished and other-event jobs must not count", i, created, err)
+			}
+		}
+		if _, _, err := r.InsertWithinCap(ctx, sel("n3", "e1", "kn3"), 3, staleBefore); apperr.CodeOf(err) != apperr.InvalidRequest {
+			t.Fatalf("fourth fresh job err = %v, want InvalidRequest", err)
+		}
+	})
+
+	t.Run("upload ids and selection key round-trip through insert and get", func(t *testing.T) {
+		r := newRepo(t)
+		a := sel("a", "e1", "k1")
+		a.UploadIDs = []string{"u1", "u2"}
+		r.Insert(ctx, a)
+		b := sel("b", "e1", "k2")
+		b.UploadIDs = []string{"u3"}
+		r.InsertWithinCap(ctx, b, 3, staleBefore)
+		r.Insert(ctx, sel("w", "e1", ""))
+		g, _ := r.Get(ctx, "t1", "e1", "a")
+		if g.SelectionKey != "k1" || len(g.UploadIDs) != 2 || g.UploadIDs[0] != "u1" || g.UploadIDs[1] != "u2" {
+			t.Fatalf("Insert round-trip = %+v", g)
+		}
+		g, _ = r.Get(ctx, "t1", "e1", "b")
+		if g.SelectionKey != "k2" || len(g.UploadIDs) != 1 || g.UploadIDs[0] != "u3" {
+			t.Fatalf("InsertWithinCap round-trip = %+v", g)
+		}
+		g, _ = r.Get(ctx, "t1", "e1", "w")
+		if g.SelectionKey != "" || len(g.UploadIDs) != 0 {
+			t.Fatalf("whole-event job = %+v", g)
+		}
+	})
+
+	t.Run("concurrent insert within cap never exceeds the cap", func(t *testing.T) {
+		r := newRepo(t)
+		var wg sync.WaitGroup
+		var created, refused atomic.Int32
+		for i := 0; i < 12; i++ {
+			wg.Add(1)
+			go func(i int) {
+				defer wg.Done()
+				_, ok, err := r.InsertWithinCap(ctx, sel(fmt.Sprint("j", i), "e1", fmt.Sprint("k", i)), 3, staleBefore)
+				switch {
+				case err == nil && ok:
+					created.Add(1)
+				case apperr.CodeOf(err) == apperr.InvalidRequest:
+					refused.Add(1)
+				default:
+					t.Errorf("unexpected result %v, %v", ok, err)
+				}
+			}(i)
+		}
+		wg.Wait()
+		if created.Load() != 3 || refused.Load() != 9 {
+			t.Fatalf("created %d, refused %d; want 3 and 9", created.Load(), refused.Load())
+		}
+		if l, _ := r.ListActive(ctx, "e1"); len(l) != 3 {
+			t.Fatalf("ListActive has %d, want 3", len(l))
+		}
+	})
+
+	t.Run("concurrent insert within cap of one selection creates one job", func(t *testing.T) {
+		r := newRepo(t)
+		var wg sync.WaitGroup
+		var created atomic.Int32
+		ids := make([]string, 20)
+		for i := 0; i < 20; i++ {
+			wg.Add(1)
+			go func(i int) {
+				defer wg.Done()
+				got, ok, err := r.InsertWithinCap(ctx, sel(fmt.Sprint("j", i), "e1", "same"), 3, staleBefore)
+				if err != nil {
+					t.Errorf("InsertWithinCap: %v", err)
+					return
+				}
+				if ok {
+					created.Add(1)
+				}
+				ids[i] = got.ID
+			}(i)
+		}
+		wg.Wait()
+		if created.Load() != 1 {
+			t.Fatalf("%d calls created a job, want 1", created.Load())
+		}
+		for _, id := range ids {
+			if id != ids[0] {
+				t.Fatalf("callers got different jobs: %v", ids)
+			}
 		}
 	})
 }
