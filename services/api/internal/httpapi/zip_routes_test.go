@@ -76,3 +76,22 @@ func TestZipRoutesRequireSignIn(t *testing.T) {
 	a.wantError(a.do("", "POST", zipPath(id, ""), ""), 401, "unauthenticated")
 	a.wantError(a.do("", "GET", zipPath(id, "/anyjob"), ""), 401, "unauthenticated")
 }
+
+func TestStartZipWithUploadIdsCoversOnlyThoseUploadsAndSecondStartReturnsSameJob(t *testing.T) {
+	a, release := newGatedAPI(t)
+	slug, id := a.newEvent("")
+	first := a.seedReadyPhoto(slug, devTok(1))
+	a.seedReadyPhoto(slug, devTok(2))
+	third := a.seedReadyPhoto(slug, devTok(3))
+	body := `{"uploadIds":["` + first + `","` + third + `"]}`
+
+	job := a.mustStatus(a.do(owner, "POST", zipPath(id, ""), body), 202).json(t)
+	if job["fileCount"] != float64(2) {
+		t.Fatalf("fileCount = %v, want 2 (only the selected uploads)", job["fileCount"])
+	}
+	again := a.mustStatus(a.do(owner, "POST", zipPath(id, ""), body), 202).json(t)
+	if again["id"] != job["id"] {
+		t.Fatalf("second start id = %v, want %v", again["id"], job["id"])
+	}
+	release()
+}

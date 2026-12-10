@@ -1,11 +1,14 @@
 package httpapi
 
 import (
+	"bytes"
+	"io"
 	"net/http"
 	"time"
 
 	"github.com/go-chi/chi/v5"
 
+	"eventsnap/api/internal/apperr"
 	"eventsnap/api/internal/zips"
 )
 
@@ -31,7 +34,28 @@ func toZipJob(j zips.Job) zipJobDTO {
 }
 
 func (s *server) startZip(w http.ResponseWriter, r *http.Request) {
-	j, err := s.zips.Start(r.Context(), principal(r).TenantID, chi.URLParam(r, "eventId"))
+	var body struct {
+		UploadIDs *[]string `json:"uploadIds"`
+	}
+	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBodyBytes))
+	if err != nil {
+		writeError(w, apperr.New(apperr.InvalidRequest, "request body is not valid"))
+		return
+	}
+	if len(bytes.TrimSpace(raw)) > 0 {
+		r.Body = io.NopCloser(bytes.NewReader(raw))
+		if err := decodeJSON(w, r, &body); err != nil {
+			writeError(w, err)
+			return
+		}
+	}
+	tenantID, eventID := principal(r).TenantID, chi.URLParam(r, "eventId")
+	var j zips.Job
+	if body.UploadIDs == nil {
+		j, err = s.zips.Start(r.Context(), tenantID, eventID)
+	} else {
+		j, err = s.zips.StartSelected(r.Context(), tenantID, eventID, *body.UploadIDs)
+	}
 	if err != nil {
 		writeError(w, err)
 		return
