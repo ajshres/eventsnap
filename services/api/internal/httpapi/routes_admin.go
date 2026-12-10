@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"net/http"
+	"strconv"
 
 	"github.com/go-chi/chi/v5"
 
@@ -52,16 +53,38 @@ func (s *server) listPlans(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) listTenants(w http.ResponseWriter, r *http.Request) {
-	page, err := s.accounts.ListTenants(r.Context(), principal(r), accounts.TenantQuery{})
+	if principal(r).Role != "admin" {
+		writeError(w, apperr.New(apperr.Forbidden, "admin role required"))
+		return
+	}
+	query := accounts.TenantQuery{Q: r.URL.Query().Get("q"), Page: 1, PageSize: 25}
+	for name, dst := range map[string]*int{"page": &query.Page, "pageSize": &query.PageSize} {
+		v := r.URL.Query().Get(name)
+		if v == "" {
+			continue
+		}
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 1 {
+			writeError(w, apperr.New(apperr.InvalidRequest, name+" must be a positive integer"))
+			return
+		}
+		*dst = n
+	}
+	page, err := s.accounts.ListTenants(r.Context(), principal(r), query)
 	if err != nil {
 		writeError(w, err)
 		return
 	}
-	out := make([]adminTenantDTO, 0, len(page.Items))
+	items := make([]adminTenantDTO, 0, len(page.Items))
 	for _, t := range page.Items {
-		out = append(out, toAdminTenant(t))
+		items = append(items, toAdminTenant(t))
 	}
-	writeJSON(w, http.StatusOK, out)
+	writeJSON(w, http.StatusOK, struct {
+		Items    []adminTenantDTO `json:"items"`
+		Total    int              `json:"total"`
+		Page     int              `json:"page"`
+		PageSize int              `json:"pageSize"`
+	}{items, page.Total, page.Page, page.PageSize})
 }
 
 // customEntitlementsIn has pointer fields so an absent key is told apart from 0.

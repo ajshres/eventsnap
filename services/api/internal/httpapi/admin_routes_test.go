@@ -29,24 +29,120 @@ func TestAdminPlansListsPresetsForAdminOnly(t *testing.T) {
 	a.wantError(a.do("", "GET", "/api/admin/plans", ""), 401, "unauthenticated")
 }
 
+// seedTwoClients signs in both dev clients (client@ then client2@) and the admin.
+func seedTwoClients(a *api) {
+	a.mustStatus(a.do(client, "GET", "/api/me", ""), 200)
+	a.mustStatus(a.do("dev-client-2", "GET", "/api/me", ""), 200)
+	a.mustStatus(a.do("dev-admin", "GET", "/api/me", ""), 200)
+}
+
+func emails(items []any) []string {
+	out := []string{}
+	for _, it := range items {
+		out = append(out, it.(map[string]any)["ownerEmail"].(string))
+	}
+	return out
+}
+
 func TestAdminTenantsListsClientTenantsWithOwnerAndUsage(t *testing.T) {
 	a := newAPI(t)
 	a.mustStatus(a.do(client, "GET", "/api/me", ""), 200)
 	a.createEvent(client, validEvent)
 	a.mustStatus(a.do("dev-admin", "GET", "/api/me", ""), 200)
 
-	list := a.mustStatus(a.do("dev-admin", "GET", "/api/admin/tenants", ""), 200).jsonList(t)
+	page := a.mustStatus(a.do("dev-admin", "GET", "/api/admin/tenants", ""), 200).json(t)
+	if page["total"] != float64(1) || page["page"] != float64(1) || page["pageSize"] != float64(25) {
+		t.Fatalf("page = %v, want total 1, page 1, pageSize 25", page)
+	}
+	list := page["items"].([]any)
 	if len(list) != 1 {
 		t.Fatalf("tenants = %v, want only the client tenant", list)
 	}
-	tn := list[0]
+	tn := list[0].(map[string]any)
 	if tn["id"] != "t-dev-client" || tn["ownerEmail"] != "client@eventsnap.local" || tn["plan"] != "free" || tn["eventsUsed"] != float64(1) {
 		t.Fatalf("tenant = %v", tn)
 	}
 	if tn["entitlements"].(map[string]any)["maxEvents"] != float64(2) {
 		t.Fatalf("entitlements = %v", tn["entitlements"])
 	}
+}
+
+func TestAdminTenantsQFiltersByOwnerEmailPartCaseInsensitivelyAndTotalCountsMatches(t *testing.T) {
+	a := newAPI(t)
+	seedTwoClients(a)
+
+	page := a.mustStatus(a.do("dev-admin", "GET", "/api/admin/tenants?q=CLIENT2%40", ""), 200).json(t)
+	if got := emails(page["items"].([]any)); len(got) != 1 || got[0] != "client2@eventsnap.local" || page["total"] != float64(1) {
+		t.Fatalf("q=CLIENT2@ -> %v total %v", got, page["total"])
+	}
+	none := a.mustStatus(a.do("dev-admin", "GET", "/api/admin/tenants?q=nobody", ""), 200).json(t)
+	if len(none["items"].([]any)) != 0 || none["total"] != float64(0) {
+		t.Fatalf("q=nobody = %v", none)
+	}
+	all := a.mustStatus(a.do("dev-admin", "GET", "/api/admin/tenants?q=", ""), 200).json(t)
+	if all["total"] != float64(2) {
+		t.Fatalf("empty q = %v, want all", all)
+	}
+}
+
+// Order is lower-cased owner email, so client2@ sorts before client@ ("2" < "@").
+func TestAdminTenantsPagesByPageAndPageSize(t *testing.T) {
+	a := newAPI(t)
+	seedTwoClients(a)
+
+	p2 := a.mustStatus(a.do("dev-admin", "GET", "/api/admin/tenants?page=2&pageSize=1", ""), 200).json(t)
+	got := emails(p2["items"].([]any))
+	if len(got) != 1 || got[0] != "client@eventsnap.local" || p2["total"] != float64(2) || p2["page"] != float64(2) || p2["pageSize"] != float64(1) {
+		t.Fatalf("page 2 = %v", p2)
+	}
+	p1 := a.mustStatus(a.do("dev-admin", "GET", "/api/admin/tenants?page=1&pageSize=1", ""), 200).json(t)
+	if got := emails(p1["items"].([]any)); len(got) != 1 || got[0] != "client2@eventsnap.local" {
+		t.Fatalf("page 1 = %v", p1)
+	}
+}
+
+func TestAdminTenantsPageBeyondTheEndIsEmptyWithRealTotal(t *testing.T) {
+	a := newAPI(t)
+	seedTwoClients(a)
+
+	p := a.mustStatus(a.do("dev-admin", "GET", "/api/admin/tenants?page=9&pageSize=1", ""), 200).json(t)
+	if len(p["items"].([]any)) != 0 || p["total"] != float64(2) || p["page"] != float64(9) {
+		t.Fatalf("past the end = %v", p)
+	}
+}
+
+func TestAdminTenantsLastAllowedPageIsEmptyWithRealTotal(t *testing.T) {
+	a := newAPI(t)
+	seedTwoClients(a)
+	p := a.mustStatus(a.do("dev-admin", "GET", "/api/admin/tenants?page=100000&pageSize=100", ""), 200).json(t)
+	if len(p["items"].([]any)) != 0 || p["total"] != float64(2) || p["page"] != float64(100000) {
+		t.Fatalf("page 100000 = %v", p)
+	}
+}
+
+func TestAdminTenantsBadParamsAreInvalidRequest(t *testing.T) {
+	a := newAPI(t)
+	seedTwoClients(a)
+	for name, query := range map[string]string{
+		"page zero":        "page=0",
+		"pageSize zero":    "pageSize=0",
+		"pageSize 101":     "pageSize=101",
+		"page not numeric": "page=abc",
+		"page above max":   "page=100001",
+		"page int64 max":   "page=9223372036854775807",
+		"q too long":       "q=" + strings.Repeat("a", 101),
+	} {
+		t.Run(name, func(t *testing.T) {
+			a.wantError(a.do("dev-admin", "GET", "/api/admin/tenants?"+query, ""), 400, "invalid_request")
+		})
+	}
+}
+
+func TestAdminTenantsStaysForbiddenForNonAdmin(t *testing.T) {
+	a := newAPI(t)
+	a.mustStatus(a.do(client, "GET", "/api/me", ""), 200)
 	a.wantError(a.do(client, "GET", "/api/admin/tenants", ""), 403, "forbidden")
+	a.wantError(a.do(client, "GET", "/api/admin/tenants?page=0", ""), 403, "forbidden")
 }
 
 func TestAdminPatchEntitlementsPresetShowsOnTenantMe(t *testing.T) {

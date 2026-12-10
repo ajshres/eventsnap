@@ -164,6 +164,15 @@ components:
         plan: { type: string, enum: [free, pro, premium, custom] }
         entitlements: { $ref: '#/components/schemas/Entitlements' }
         eventsUsed: { type: integer, minimum: 0, description: Active event count. }
+    AdminTenantPage:
+      type: object
+      required: [items, total, page, pageSize]
+      description: 'FR-C11, ADR 0018: one page of AdminTenant rows. total counts all matching accounts.'
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/AdminTenant' } }
+        total: { type: integer, minimum: 0, description: 'All matching accounts, not just this page.' }
+        page: { type: integer }
+        pageSize: { type: integer }
     CustomEntitlements:
       type: object
       required: [maxEvents, photosPerGuest, videosPerGuest, photoMaxMb, videoMaxMb, eventCapGb, retentionDays, windowDays, liveWallMax]
@@ -381,14 +390,19 @@ paths:
     get:
       operationId: listTenants
       summary: List client tenants
-      description: 'FR-C11, ADR 0018. Every client (personal) tenant with owner email, plan, entitlements and active event count. Admin role only.'
+      description: 'FR-C11, ADR 0018. One page of client (personal) tenants with owner email, plan, entitlements and active event count. q is a case-insensitive substring of the owner email or display name; empty or omitted means all. Results are ordered by owner email, then id. total counts every matching account, not just the page. A page past the end returns empty items with the real total. page is at most 100000. Out-of-range or too-long parameters return invalid_request (400). Admin role only.'
       security: [{ bearer: [] }]
+      parameters:
+        - { name: q, in: query, required: false, schema: { type: string, maxLength: 100 } }
+        - { name: page, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 100000, default: 1 } }
+        - { name: pageSize, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
       responses:
         '200':
           description: OK
           content:
             application/json:
-              schema: { type: array, items: { $ref: '#/components/schemas/AdminTenant' } }
+              schema: { $ref: '#/components/schemas/AdminTenantPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
   /api/admin/tenants/{tenantId}/entitlements:

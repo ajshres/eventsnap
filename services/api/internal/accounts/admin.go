@@ -26,8 +26,11 @@ func requireAdmin(p auth.Principal) error {
 	return nil
 }
 
+// maxTenantPage bounds page so the Mongo skip (page-1)*pageSize cannot overflow.
+const maxTenantPage = 100000
+
 // ListTenants returns one page of client tenants, filtered by q, with owner email and active
-// events. Admin only. Page defaults to 1 and PageSize to 25 (at most 100); Q is at most 100 runes.
+// events. Admin only. Page defaults to 1 and PageSize to 25 (at most 100); Page is at most 100000; Q is at most 100 runes.
 func (s *Service) ListTenants(ctx context.Context, p auth.Principal, q TenantQuery) (TenantPage, error) {
 	if err := requireAdmin(p); err != nil {
 		return TenantPage{}, err
@@ -38,7 +41,7 @@ func (s *Service) ListTenants(ctx context.Context, p auth.Principal, q TenantQue
 	if q.PageSize == 0 {
 		q.PageSize = 25
 	}
-	if q.Page < 1 || q.PageSize < 1 || q.PageSize > 100 || utf8.RuneCountInString(q.Q) > 100 {
+	if q.Page < 1 || q.Page > maxTenantPage || q.PageSize < 1 || q.PageSize > 100 || utf8.RuneCountInString(q.Q) > 100 {
 		return TenantPage{}, apperr.New(apperr.InvalidRequest, "invalid search or paging")
 	}
 	tenants, total, err := s.repo.SearchTenants(ctx, q)

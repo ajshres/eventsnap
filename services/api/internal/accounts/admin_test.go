@@ -259,6 +259,7 @@ func TestListTenantsRejectsBadPagingAndLongSearch(t *testing.T) {
 		"page below 1":       {Page: -1},
 		"pageSize below 1":   {PageSize: -1},
 		"pageSize above 100": {PageSize: 101},
+		"page above 100000":  {Page: 100001},
 		"q over 100 runes":   {Q: strings.Repeat("é", 101)},
 	}
 	for name, q := range cases {
@@ -270,5 +271,8 @@ func TestListTenantsRejectsBadPagingAndLongSearch(t *testing.T) {
 	}
 	if _, err := svc.ListTenants(context.Background(), admin, accounts.TenantQuery{PageSize: 100, Q: strings.Repeat("é", 100)}); err != nil {
 		t.Errorf("limits themselves must be accepted: %v", err)
+	}
+	if got, err := svc.ListTenants(context.Background(), admin, accounts.TenantQuery{Page: 100000, PageSize: 100}); err != nil || len(got.Items) != 0 {
+		t.Errorf("page 100000 must be accepted and empty: items %v err %v", got.Items, err)
 	}
 }
