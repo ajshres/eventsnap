@@ -8,6 +8,7 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ## In progress
 
+- T-223 [ds] (sonnet › sonnet) `Thumbnail`: while a tile is unselected, hovering it shows the check mark inside the select circle (white check on the dark circle; hover devices only, and keyboard focus on the checkbox shows it too); a selected tile is unchanged (filled circle, check, ring); the check stays hidden on unselected tiles at rest; CSS only in `Thumbnail.module.css`, no prop, markup or test change · owner request, C4 (follows T-220) · proof (CSS only): existing ds tests pass unchanged; screenshots with the mouse really hovering an unselected tile (Chrome DevTools protocol) vs the same tile at rest vs a selected tile; `pnpm --filter @eventsnap/design-system typecheck test`, `make ds`, `pnpm lint` · blocked by none
 
 ## Blocked
 
