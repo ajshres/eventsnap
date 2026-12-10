@@ -59,6 +59,21 @@ func (s *Service) ListTenants(ctx context.Context, p auth.Principal, q TenantQue
 	return TenantPage{Items: out, Total: total, Page: q.Page, PageSize: q.PageSize}, nil
 }
 
+// GetTenant returns one client tenant's summary. Admin only; NotFound for unknown or non-client tenants.
+func (s *Service) GetTenant(ctx context.Context, p auth.Principal, tenantID string) (TenantSummary, error) {
+	if err := requireAdmin(p); err != nil {
+		return TenantSummary{}, err
+	}
+	t, err := s.repo.GetTenant(ctx, tenantID)
+	if err != nil {
+		return TenantSummary{}, err
+	}
+	if t.Type != "personal" {
+		return TenantSummary{}, apperr.New(apperr.NotFound, "tenant not found")
+	}
+	return s.summarize(ctx, t)
+}
+
 func (s *Service) summarize(ctx context.Context, t Tenant) (TenantSummary, error) {
 	sum := TenantSummary{Tenant: t}
 	if u, err := s.repo.GetUser(ctx, t.OwnerUserID); err == nil {

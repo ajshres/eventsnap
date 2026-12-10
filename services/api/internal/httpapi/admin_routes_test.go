@@ -220,3 +220,32 @@ func TestAdminPatchPresetPlanWithValuesIsInvalidRequest(t *testing.T) {
 		t.Fatalf("tenant changed: %v", me)
 	}
 }
+
+func TestAdminTenantGetReturnsTheListShapeForOneClientTenant(t *testing.T) {
+	a := newAPI(t)
+	a.mustStatus(a.do(client, "GET", "/api/me", ""), 200)
+	a.createEvent(client, validEvent)
+	a.mustStatus(a.do("dev-admin", "GET", "/api/me", ""), 200)
+
+	tn := a.mustStatus(a.do("dev-admin", "GET", "/api/admin/tenants/t-dev-client", ""), 200).json(t)
+	if tn["id"] != "t-dev-client" || tn["ownerEmail"] != "client@eventsnap.local" || tn["plan"] != "free" || tn["eventsUsed"] != float64(1) {
+		t.Fatalf("tenant = %v", tn)
+	}
+	if tn["entitlements"].(map[string]any)["maxEvents"] != float64(2) {
+		t.Fatalf("entitlements = %v", tn["entitlements"])
+	}
+}
+
+func TestAdminTenantGetUnknownAndPlatformTenantsAreNotFound(t *testing.T) {
+	a := newAPI(t)
+	a.mustStatus(a.do(client, "GET", "/api/me", ""), 200)
+	a.mustStatus(a.do("dev-admin", "GET", "/api/me", ""), 200)
+	a.wantError(a.do("dev-admin", "GET", "/api/admin/tenants/t-unknown", ""), 404, "not_found")
+	a.wantError(a.do("dev-admin", "GET", "/api/admin/tenants/t-platform", ""), 404, "not_found")
+}
+
+func TestAdminTenantGetIsForbiddenForNonAdmin(t *testing.T) {
+	a := newAPI(t)
+	a.mustStatus(a.do(client, "GET", "/api/me", ""), 200)
+	a.wantError(a.do(client, "GET", "/api/admin/tenants/t-dev-client", ""), 403, "forbidden")
+}

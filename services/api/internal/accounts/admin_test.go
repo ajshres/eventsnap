@@ -276,3 +276,35 @@ func TestListTenantsRejectsBadPagingAndLongSearch(t *testing.T) {
 		t.Errorf("page 100000 must be accepted and empty: items %v err %v", got.Items, err)
 	}
 }
+
+func TestGetTenantAdminGetsSummaryOfClientTenantWithOwnerEmail(t *testing.T) {
+	svc := seeded(t)
+	s, err := svc.GetTenant(context.Background(), admin, "t-dev-client")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.Tenant.ID != "t-dev-client" || s.OwnerEmail != "client@eventsnap.local" || s.EventsUsed != 1 || s.Plan != "free" || s.Tenant.Entitlements != freeSeed {
+		t.Errorf("summary = %+v", s)
+	}
+}
+
+func TestGetTenantUnknownIdIsNotFound(t *testing.T) {
+	svc := seeded(t)
+	if _, err := svc.GetTenant(context.Background(), admin, "t-unknown"); apperr.CodeOf(err) != apperr.NotFound {
+		t.Errorf("err = %v, want not_found", err)
+	}
+}
+
+func TestGetTenantPlatformTenantIsNotFound(t *testing.T) {
+	svc := seeded(t)
+	if _, err := svc.GetTenant(context.Background(), admin, "t-platform"); apperr.CodeOf(err) != apperr.NotFound {
+		t.Errorf("err = %v, want not_found", err)
+	}
+}
+
+func TestGetTenantForbiddenForNonAdmin(t *testing.T) {
+	svc := seeded(t)
+	if _, err := svc.GetTenant(context.Background(), client, "t-dev-client"); apperr.CodeOf(err) != apperr.Forbidden {
+		t.Errorf("err = %v, want forbidden", err)
+	}
+}

@@ -14,6 +14,7 @@ func (s *server) adminRoutes(r chi.Router) {
 	r.Use(s.authenticate)
 	r.Get("/api/admin/plans", s.listPlans)
 	r.Get("/api/admin/tenants", s.listTenants)
+	r.Get("/api/admin/tenants/{tenantId}", s.getTenant)
 	r.Patch("/api/admin/tenants/{tenantId}/entitlements", s.updateTenantEntitlements)
 }
 
@@ -50,6 +51,19 @@ func (s *server) listPlans(w http.ResponseWriter, r *http.Request) {
 		out = append(out, planDTO{p.ID, toEntitlementsDTO(p.Entitlements)})
 	}
 	writeJSON(w, http.StatusOK, out)
+}
+
+func (s *server) getTenant(w http.ResponseWriter, r *http.Request) {
+	if principal(r).Role != "admin" {
+		writeError(w, apperr.New(apperr.Forbidden, "admin role required"))
+		return
+	}
+	sum, err := s.accounts.GetTenant(r.Context(), principal(r), chi.URLParam(r, "tenantId"))
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, toAdminTenant(sum))
 }
 
 func (s *server) listTenants(w http.ResponseWriter, r *http.Request) {
