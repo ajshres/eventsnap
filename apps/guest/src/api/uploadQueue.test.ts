@@ -555,4 +555,173 @@ describe("uploadQueue", () => {
       expect(item.status).toBe("done");
     });
   });
+
+  describe("posts the thumbnail after the original (T-235, ADR 0022)", () => {
+    const thumbTicket = { url: "https://s3.test/thumb-1", fields: { key: "thumb-1" }, maxBytes: 200_000 };
+    const thumbBlob = new Blob(["thumb-bytes"], { type: "image/jpeg" });
+
+    // begin returns a thumb ticket for photos only, as the API does.
+    function thumbApi(log: string[]) {
+      const api = fakeApi();
+      const origBegin = api.begin.bind(api);
+      const origComplete = api.complete.bind(api);
+      api.begin = (async (input?: { kind?: string }) => {
+        const r = await origBegin();
+        return input?.kind === "photo" ? { ...r, thumb: thumbTicket } : r;
+      }) as never;
+      api.complete = async (id: string) => {
+        log.push(`complete:${id}`);
+        return origComplete(id);
+      };
+      return api;
+    }
+
+    // Storage whose thumb post can be made to fail; the thumb post also reports progress 0.3.
+    function thumbStorage(log: string[], thumbFailure?: unknown) {
+      const state = { posts: [] as { key: string; blob: Blob }[] };
+      return {
+        state,
+        async post(ticket: Ticket, blob: Blob, onProgress: (f: number) => void) {
+          state.posts.push({ key: ticket.fields.key, blob });
+          log.push(`post:${ticket.fields.key}`);
+          if (ticket.fields.key === "thumb-1") {
+            onProgress(0.3);
+            if (thumbFailure === "hang") return new Promise<void>(() => {});
+            if (thumbFailure) throw thumbFailure;
+            return;
+          }
+          onProgress(1);
+        },
+      };
+    }
+
+    function make(log: string[], makeThumbnail: (f: Blob) => Promise<Blob | null>, thumbFailure?: unknown, persistence = fakePersistence()) {
+      const api = thumbApi(log);
+      const storage = thumbStorage(log, thumbFailure);
+      const sleeper = fakeSleep();
+      const queue = createUploadQueue({
+        api, storage, persistence, sleep: sleeper.sleep, makeThumbnail, thumbnailTimeoutMs: 5,
+      } as never);
+      return { api, storage, queue, sleeper };
+    }
+
+    it("posts the original first, then the thumbnail to the thumb ticket, both before complete", async () => {
+      const log: string[] = [];
+      const original = file("a.jpg");
+      const made: Blob[] = [];
+      const { storage, queue } = make(log, async (f) => {
+        made.push(f);
+        return thumbBlob;
+      });
+      const idle = untilIdle(queue);
+      await queue.add([original]);
+      await idle;
+
+      expect(log).toEqual(["post:up-1", "post:thumb-1", "complete:up-1"]);
+      expect(storage.state.posts[0].blob).toBe(original);
+      expect(storage.state.posts[1].blob).toBe(thumbBlob);
+      expect(made).toEqual([original]);
+    });
+
+    it.each([
+      { name: "makeThumbnail returns null", thumb: async () => null, thumbFailure: undefined },
+      { name: "makeThumbnail throws", thumb: async () => { throw new Error("decode failed"); }, thumbFailure: undefined },
+      { name: "the thumbnail post fails with a retryable error", thumb: async () => thumbBlob, thumbFailure: { retryable: true } },
+      { name: "the thumbnail post fails with a non-retryable error", thumb: async () => thumbBlob, thumbFailure: { retryable: false, code: "file_too_large" } },
+    ])("still completes the upload once, without retrying the original, when $name", async ({ thumb, thumbFailure }) => {
+      const log: string[] = [];
+      let attempted = 0;
+      const { api, storage, queue, sleeper } = make(log, (async (f: Blob) => {
+        attempted += 1;
+        return (thumb as (f: Blob) => Promise<Blob | null>)(f);
+      }) as never, thumbFailure);
+      const idle = untilIdle(queue);
+      await queue.add([file("a.jpg")]);
+      const [item] = await idle;
+
+      expect(attempted).toBe(1); // the thumbnail was attempted, and its failure was swallowed
+      expect(item.status).toBe("done");
+      expect(item.error).toBeUndefined();
+      expect(item.attempts).toBe(1);
+      expect(sleeper.delays).toEqual([]); // no backoff: the upload was never retried
+      expect(log.filter((l) => l === "complete:up-1")).toHaveLength(1);
+      expect(api.calls.filter((c) => c.startsWith("begin"))).toEqual(["begin:1"]);
+      expect(storage.state.posts.filter((p) => p.key === "up-1")).toHaveLength(1);
+    });
+
+    it.each([
+      { name: "makeThumbnail never settles", thumb: () => new Promise<Blob | null>(() => {}), thumbFailure: undefined },
+      { name: "the thumbnail post never settles", thumb: async () => thumbBlob, thumbFailure: "hang" },
+    ])("completes after the thumbnail timeout, done on attempt 1, when $name", async ({ thumb, thumbFailure }) => {
+      const log: string[] = [];
+      const { queue, sleeper } = make(log, thumb as never, thumbFailure);
+      const idle = untilIdle(queue);
+      await queue.add([file("a.jpg")]);
+      const [item] = await idle;
+
+      expect(item.status).toBe("done");
+      expect(item.attempts).toBe(1);
+      expect(sleeper.delays).toEqual([]);
+      expect(log.filter((l) => l === "complete:up-1")).toHaveLength(1);
+    });
+
+    it("a video has no thumb ticket: makeThumbnail is not called and only the original is posted", async () => {
+      const log: string[] = [];
+      let calls = 0;
+      const { storage, queue } = make(log, async () => {
+        calls += 1;
+        return thumbBlob;
+      });
+      const idle = untilIdle(queue);
+      await queue.add([file("v.mp4", "video/mp4")]);
+      const [item] = await idle;
+
+      expect(calls).toBe(0);
+      expect(storage.state.posts.map((p) => p.key)).toEqual(["up-1"]);
+      expect(item.status).toBe("done");
+    });
+
+    it("keeps one queue item and reports progress of the original only", async () => {
+      const log: string[] = [];
+      const { queue } = make(log, async () => thumbBlob);
+      const seen: number[] = [];
+      let maxItems = 0;
+      queue.subscribe((items) => {
+        maxItems = Math.max(maxItems, items.length);
+        items.forEach((i) => seen.push(i.progress));
+      });
+      const idle = untilIdle(queue);
+      await queue.add([file("a.jpg")]);
+      const items = await idle;
+
+      expect(items).toHaveLength(1);
+      expect(maxItems).toBe(1);
+      expect(items[0].progress).toBe(1);
+      expect(seen).not.toContain(0.3);
+    });
+
+    it("an item restored with uploadId and posted goes straight to complete without making a thumbnail", async () => {
+      const log: string[] = [];
+      let calls = 0;
+      const persistence = fakePersistence({
+        seed: [{
+          id: "r1", name: "a.jpg", kind: "photo", size: 1, contentType: "image/jpeg",
+          status: "queued", progress: 0, attempts: 0, uploadId: "up-9", posted: true,
+        }],
+        seedFiles: ["r1"],
+      });
+      const { storage, queue } = make(log, async () => {
+        calls += 1;
+        return thumbBlob;
+      }, undefined, persistence);
+      const idle = untilIdle(queue);
+      await queue.restore();
+      const [item] = await idle;
+
+      expect(calls).toBe(0);
+      expect(storage.state.posts).toEqual([]);
+      expect(log).toEqual(["complete:up-9"]);
+      expect(item.status).toBe("done");
+    });
+  });
 });

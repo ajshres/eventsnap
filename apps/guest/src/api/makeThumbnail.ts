@@ -21,7 +21,7 @@ async function encode(source: Source, crop: Crop): Promise<Blob | null> {
   return blob && blob.type === "image/jpeg" ? blob : null;
 }
 
-async function viaBitmap(file: File): Promise<Blob | null> {
+async function viaBitmap(file: Blob): Promise<Blob | null> {
   const probe = await createImageBitmap(file);
   const { width, height } = probe;
   probe.close?.();
@@ -46,7 +46,7 @@ async function viaBitmap(file: File): Promise<Blob | null> {
   }
 }
 
-async function viaImage(file: File): Promise<Blob | null> {
+async function viaImage(file: Blob): Promise<Blob | null> {
   const url = URL.createObjectURL(file);
   try {
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
@@ -69,7 +69,7 @@ async function viaImage(file: File): Promise<Blob | null> {
   }
 }
 
-export async function makeThumbnail(file: File): Promise<Blob | null> {
+export async function makeThumbnail(file: Blob): Promise<Blob | null> {
   if (!file.type.startsWith("image/")) return null;
   try {
     return await viaBitmap(file);

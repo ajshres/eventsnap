@@ -28,6 +28,7 @@ export interface QueueApi {
     url: string;
     fields: Record<string, string>;
     maxBytes: number;
+    thumb?: { url: string; fields: Record<string, string>; maxBytes: number };
   }>;
   complete(uploadId: string): Promise<{ allowance: { photosLeft: number; videosLeft: number } }>;
 }
@@ -58,6 +59,10 @@ export interface UploadQueueOptions {
   /** Tries of `complete` alone when the server answers upload_in_progress. */
   maxCompleteAttempts?: number;
   backoffMs?: (attempt: number) => number;
+  /** Best-effort thumbnail for photos; null when none can be made. */
+  makeThumbnail?: (file: Blob) => Promise<Blob | null>;
+  /** Longest the whole thumbnail step may take before the upload moves on (default 10000). */
+  thumbnailTimeoutMs?: number;
 }
 
 const LIMIT_CODES = new Set([
@@ -94,6 +99,7 @@ function newId(): string {
 export function createUploadQueue(opts: UploadQueueOptions) {
   const { api, storage, persistence } = opts;
   const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  const thumbnailTimeoutMs = opts.thumbnailTimeoutMs ?? 10000;
   const maxAttempts = opts.maxAttempts ?? 3;
   const maxCompleteAttempts = opts.maxCompleteAttempts ?? 5;
   const backoffMs = opts.backoffMs ?? ((attempt: number) => 1000 * 2 ** (attempt - 1));
@@ -142,6 +148,26 @@ export function createUploadQueue(opts: UploadQueueOptions) {
       update(item.id, { uploadId, posted: false });
       await storage.post({ url: ticket.url, fields: ticket.fields }, blob, (f) => update(item.id, { progress: f }));
       update(item.id, { posted: true });
+      if (ticket.thumb && opts.makeThumbnail) {
+        const thumb = ticket.thumb;
+        const make = opts.makeThumbnail;
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        try {
+          const step = (async () => {
+            const t = await make(blob);
+            if (t) await storage.post({ url: thumb.url, fields: thumb.fields }, t, () => {});
+          })();
+          step.catch(() => {});
+          const timeout = new Promise<void>((resolve) => {
+            timer = setTimeout(resolve, thumbnailTimeoutMs);
+          });
+          await Promise.race([step, timeout]);
+        } catch {
+          /* best-effort: a thumbnail never fails the upload */
+        } finally {
+          clearTimeout(timer);
+        }
+      }
     }
     for (let tries = 1; ; tries += 1) {
       try {

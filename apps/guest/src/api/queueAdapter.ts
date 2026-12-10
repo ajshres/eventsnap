@@ -1,6 +1,7 @@
 import { createContext, createElement, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from "react";
 import { unwrap } from "@eventsnap/api-client";
 import { useApi, type ApiClient } from "./client";
+import { makeThumbnail } from "./makeThumbnail";
 import { createLocalPersistence } from "./localPersistence";
 import { xhrStorage } from "./storagePost";
 import { createUploadQueue, type QueueApi, type QueueItem, type UploadQueue, type UploadQueueOptions } from "./uploadQueue";
@@ -12,7 +13,13 @@ export function createQueueApi(client: ApiClient, slug: string): QueueApi {
       const t = unwrap(
         await client.POST("/api/public/events/{slug}/uploads", { params: { path: { slug } }, body: input }),
       );
-      return { uploadId: t.uploadId, url: t.url, fields: t.fields, maxBytes: t.maxBytes };
+      return {
+        uploadId: t.uploadId,
+        url: t.url,
+        fields: t.fields,
+        maxBytes: t.maxBytes,
+        ...(t.thumb && { thumb: { url: t.thumb.url, fields: t.thumb.fields, maxBytes: t.thumb.maxBytes } }),
+      };
     },
     async complete(uploadId) {
       const u = unwrap(
@@ -57,6 +64,7 @@ export function useUploadQueue(slug: string): { queue: UploadQueue; items: reado
         api: createQueueApi(client, slug),
         storage: xhrStorage,
         persistence: createLocalPersistence(),
+        makeThumbnail,
       }),
     [injected, client, slug],
   );
