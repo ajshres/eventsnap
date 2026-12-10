@@ -376,8 +376,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Start the event's ZIP download
-         * @description Starts the event's ZIP job, or returns the one already running. The client polls getZip, waiting pollAfterMs between calls. Another tenant's event, or an unknown one, is 404.
+         * Start a ZIP download of the whole event or of chosen uploads
+         * @description Starts a ZIP job for the whole event (no body) or for the chosen uploads (uploadIds), or returns the job already running for the same selection. There is one job per selection, and at most 3 jobs in progress per event. The client polls getZip, waiting pollAfterMs between calls. Another tenant's event, or an unknown one, is 404.
          */
         post: operations["startZip"];
         delete?: never;
@@ -1330,7 +1330,13 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    uploadIds?: string[];
+                };
+            };
+        };
         responses: {
             /** @description Accepted */
             202: {
@@ -1341,7 +1347,7 @@ export interface operations {
                     "application/json": components["schemas"]["ZipJob"];
                 };
             };
-            /** @description The event has nothing to download. */
+            /** @description The request is invalid (empty uploadIds list, more than 1000 ids, an unknown upload id or one from another event), the event or selection has nothing to download, or too many downloads are already in progress (3). */
             400: {
                 headers: {
                     [name: string]: unknown;

@@ -8,7 +8,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ## In progress
 
-- T-216 [api-client] (haiku › sonnet) Regenerate `@eventsnap/api-client` from the T-215 spec · seams: generated types · blocked by T-215
 
 ## Blocked
 
@@ -81,6 +80,7 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ## Done
 
+- T-216 [api-client] (haiku › sonnet) Regenerate `@eventsnap/api-client` from the T-215 spec · seams: generated types · blocked by T-215 · schema.d.ts regenerated: startZip optional requestBody {uploadIds?: string[]}; generate idempotent; typecheck and 11 api-client tests pass; client zip.ts still sends no body; verifier sonnet: pass
 - T-215 [api] (sonnet › sonnet) `startZip` in `openapi.yaml` takes an optional body `{ uploadIds: string[] }` (1 to 1,000); the route decodes it and passes it to T-214; 400 for empty list, too many ids, unknown or foreign id, nothing to download, too many in progress; isolation test covers a body with another tenant's ids · ADR 0020, MT-9 · seams: httptest against the spec · blocked by T-214 · startZip optional body {uploadIds} (absent/null/{} = whole event; present incl. empty -> StartSelected), openapi requestBody 1..1000 ids, 400/404 mapping, isolation (foreign ids same answer as unknown, foreign job 404), spec-vs-service agreement test; 4 slices; verifier sonnet: pass
 - T-214 [api] (sonnet › opus) new `zips.Service.StartSelected(ctx, tenantID, eventID, uploadIDs []string)` (`Start` stays and means the whole event): 1 to 1,000 ids, duplicates dropped, every id must be an upload of that event and tenant (one `invalid_request` message for unknown and foreign), only ready and hidden uploads are zipped, none left = "nothing to download"; a job has a selection key (sorted ids, whole event is its own key), the same key in progress returns that job, at most 3 jobs in progress per event (`invalid_request` "too many downloads in progress"); `Build` zips only the chosen uploads; repo memory + contract (+ mongo); old jobs count as whole event · ADR 0020, FR-C7, SEC-1 · opus: the cap of 3 and one-job-per-key must hold under concurrent starts · seams: `zips.Service` with fake storage, uploads lister and clock; `zipstest` repo contract · blocked by none · StartSelected + selection key + cap of 3 atomic via InsertWithinCap (memory mutex; Mongo transaction + zip_guards), uploads.Service.ListByIDs tenant-scoped, legacy eventId_1 index dropped by NewMongoRepo; 6 slices; verifier opus: pass
 - T-213 [docs] (orchestrator) ADR 0020 download as ZIP of all or selected files; ADR 0017 moved to `docs/archive/adr/` and left the index; ADR index, architecture.md, README-local.md and zips.go comments point to 0020 · proof: `grep -rn 'ADR 0017'` finds only test comments (updated by T-214) 
