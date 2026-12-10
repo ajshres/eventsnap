@@ -214,7 +214,7 @@
     "hidden": "Hidden",
     "altPhoto": "Guest photo",
     "altVideo": "Guest video",
-    "selectAll": "Select all ({{count}})",
+    "selectAll": "Select all",
     "selectNone": "Select none",
     "downloadAll": "Download all (ZIP)",
     "downloadSelected": "Download selected ({{count}})",

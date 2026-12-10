@@ -31,3 +31,8 @@
   flex-wrap: wrap;
   gap: var(--es-space-3);
 }
+
+.toggle {
+  flex: none;
+  inline-size: calc(var(--es-space-16) * 2);
+}

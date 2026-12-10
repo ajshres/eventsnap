@@ -242,9 +242,9 @@ describe("EventPage gallery (C4)", () => {
     expect(btn("Load more")).not.toBeInTheDocument();
   });
 
-  it("toggles between Select all (3) and Select none, selecting and clearing every shown upload", async () => {
+  it("toggles between Select all and Select none, selecting and clearing every shown upload", async () => {
     setup({ pages: { "": { items: [up("u1"), up("u2"), up("u3")] } } });
-    const selectAll = await screen.findByRole("button", { name: "Select all (3)" });
+    const selectAll = await screen.findByRole("button", { name: "Select all" });
     expect(screen.queryByText("3 selected")).not.toBeInTheDocument();
 
     await userEvent.click(selectAll);
@@ -254,7 +254,9 @@ describe("EventPage gallery (C4)", () => {
     await userEvent.click(screen.getByRole("button", { name: "Select none" }));
     for (const box of screen.getAllByRole("checkbox")) expect(box).not.toBeChecked();
     expect(screen.queryByText("3 selected")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Select all (3)" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Select all$/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Select all \(/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Select (all|none).*\d/ })).not.toBeInTheDocument();
   });
 
   describe("select all with filters and Load more", () => {
@@ -264,11 +266,11 @@ describe("EventPage gallery (C4)", () => {
       await waitFor(() => expect(screen.getAllByRole("checkbox")).toHaveLength(count));
     };
 
-    it("under the Photos filter Select all counts and selects only the shown photos; the selection survives going back to All", async () => {
+    it("under the Photos filter Select all selects only the shown photos; the selection survives going back to All", async () => {
       setup({ pages: MIXED });
       await checkboxes();
       await filterTo("Photos", 2);
-      await userEvent.click(screen.getByRole("button", { name: "Select all (2)" }));
+      await userEvent.click(screen.getByRole("button", { name: "Select all" }));
       expect(screen.getByText("2 selected")).toBeInTheDocument();
 
       await filterTo("All", 3);
@@ -277,7 +279,7 @@ describe("EventPage gallery (C4)", () => {
       expect(boxes[1]).toBeChecked();
       expect(boxes[2]).not.toBeChecked();
       expect(screen.getByText("2 selected")).toBeInTheDocument();
-      await userEvent.click(screen.getByRole("button", { name: "Select all (3)" }));
+      await userEvent.click(screen.getByRole("button", { name: "Select all" }));
       expect(screen.getByText("3 selected")).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Select none" })).toBeInTheDocument();
     });
@@ -285,7 +287,7 @@ describe("EventPage gallery (C4)", () => {
     it("Select none under the Photos filter clears only the shown selection and keeps the hidden-from-view video selected", async () => {
       setup({ pages: MIXED });
       await checkboxes();
-      await userEvent.click(screen.getByRole("button", { name: "Select all (3)" }));
+      await userEvent.click(screen.getByRole("button", { name: "Select all" }));
       expect(screen.getByText("3 selected")).toBeInTheDocument();
 
       await filterTo("Photos", 2);
@@ -300,17 +302,17 @@ describe("EventPage gallery (C4)", () => {
       expect(boxes[1]).not.toBeChecked();
       expect(boxes[2]).toBeChecked();
       expect(screen.getByText("1 selected")).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Select all (3)" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Select all" })).toBeInTheDocument();
     });
 
-    it("Load more does not select the newly loaded uploads and Select all then counts every loaded upload", async () => {
+    it("Load more does not select the newly loaded uploads and Select all then selects every loaded upload", async () => {
       setup({
         pages: {
           "": { items: [up("u1"), up("u2")], nextCursor: "c2" },
           c2: { items: [up("u3"), up("u4"), up("u5")] },
         },
       });
-      await userEvent.click(await screen.findByRole("button", { name: "Select all (2)" }));
+      await userEvent.click(await screen.findByRole("button", { name: "Select all" }));
       expect(screen.getByText("2 selected")).toBeInTheDocument();
 
       await userEvent.click(screen.getByRole("button", { name: "Load more" }));
@@ -320,14 +322,16 @@ describe("EventPage gallery (C4)", () => {
       expect(boxes[1]).toBeChecked();
       for (const box of boxes.slice(2)) expect(box).not.toBeChecked();
       expect(screen.getByText("2 selected")).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Select all (5)" })).toBeInTheDocument();
+      await userEvent.click(screen.getByRole("button", { name: "Select all" }));
+      for (const box of screen.getAllByRole("checkbox")) expect(box).toBeChecked();
+      expect(screen.getByText("5 selected")).toBeInTheDocument();
     });
   });
 
   it("disables the select toggle when the gallery is empty", async () => {
     setup({ pages: { "": { items: [] } } });
     await screen.findByText("No uploads yet.");
-    expect(screen.getByRole("button", { name: /^Select all/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Select all" })).toBeDisabled();
   });
 
   it("keeps Download all (ZIP) visible but disabled when the gallery is empty", async () => {
@@ -383,7 +387,7 @@ describe("EventPage gallery (C4)", () => {
         zip: { start: job({}), polls: [job({ status: "running" })] },
       });
       await checkboxes();
-      await userEvent.click(screen.getByRole("button", { name: "Select all (3)" }));
+      await userEvent.click(screen.getByRole("button", { name: "Select all" }));
       await userEvent.selectOptions(screen.getByRole("combobox"), "Photos");
       await waitFor(() => expect(screen.getAllByRole("checkbox")).toHaveLength(2));
       await userEvent.click(screen.getByRole("button", { name: "Download selected (2)" }));

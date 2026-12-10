@@ -80,9 +80,11 @@ export function EventGallery({ eventId }: { eventId: string }) {
         onSelectedChange={toggle}
         actions={
           <div className={s.actions}>
-            <Button variant="secondary" disabled={all.length === 0} onClick={toggleAll}>
-              {allSelected ? t("gallery.selectNone") : t("gallery.selectAll", { count: all.length })}
-            </Button>
+            <div className={s.toggle}>
+              <Button variant="secondary" block disabled={all.length === 0} onClick={toggleAll}>
+                {allSelected ? t("gallery.selectNone") : t("gallery.selectAll")}
+              </Button>
+            </div>
             <Button variant="primary" disabled={items.length === 0} loading={zip.state.kind === "preparing"} onClick={() => zip.start()}>
               {t("gallery.downloadAll")}
             </Button>
