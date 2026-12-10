@@ -30,7 +30,15 @@ export function Thumbnail({
 }: ThumbnailProps) {
   return (
     <div className={s.tile} data-selected={selected || undefined} data-hidden={hidden || undefined}>
-      <img className={s.image} src={src} alt={alt} loading="lazy" decoding="async" />
+      {kind === "video" ? (
+        <span className={s.placeholder} aria-hidden="true">
+          <svg className={s.placeholderMark} viewBox="0 0 24 24">
+            <path d="M6 4l14 8-14 8z" fill="currentColor" />
+          </svg>
+        </span>
+      ) : (
+        <img className={s.image} src={src} alt={alt} loading="lazy" decoding="async" />
+      )}
       {kind === "video" ? (
         <span className={s.badge}>
           <svg className={s.play} width="12" height="12" viewBox="0 0 24 24" aria-hidden="true">

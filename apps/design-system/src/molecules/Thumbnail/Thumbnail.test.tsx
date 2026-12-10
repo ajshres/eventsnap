@@ -17,6 +17,23 @@ describe("Thumbnail", () => {
     expect(screen.getByRole("img", { name: "Cutting the cake" })).toHaveAttribute("src", "/p/1.jpg");
   });
 
+  it("renders a lazy, async-decoded img for a photo", () => {
+    const { container } = render(<Thumbnail {...base} />);
+    const img = container.querySelector("img");
+    expect(img).not.toBeNull();
+    expect(img).toHaveAttribute("src", "/p/1.jpg");
+    expect(img).toHaveAttribute("loading", "lazy");
+    expect(img).toHaveAttribute("decoding", "async");
+  });
+
+  it("renders no img for a video, so its src is never loaded, and keeps badge and checkbox", () => {
+    const { container } = render(<Thumbnail {...base} kind="video" src="/p/1.mp4" durationLabel="0:42" />);
+    expect(container.querySelector("img")).toBeNull();
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+    expect(screen.getByText("0:42")).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Select Cutting the cake" })).toBeInTheDocument();
+  });
+
   it("has a checkbox named by selectLabel that is unchecked when not selected", () => {
     render(<Thumbnail {...base} />);
     expect(screen.getByRole("checkbox", { name: "Select Cutting the cake" })).not.toBeChecked();

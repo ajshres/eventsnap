@@ -96,3 +96,16 @@
   outline: 3px solid var(--es-color-focus-ring);
   outline-offset: -3px;
 }
+.placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--es-color-bg-subtle);
+  color: var(--es-color-text-muted);
+}
+.placeholderMark {
+  width: var(--es-space-10);
+  height: var(--es-space-10);
+}
