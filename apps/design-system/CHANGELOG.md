@@ -6,7 +6,7 @@ Changes to `@eventsnap/design-system`, following [Keep a Changelog](https://keep
 
 ### Added
 
-- `GalleryGrid` and `Thumbnail` become a justified-row mosaic: tiles stay square, rows fill the width with a 3px gutter, a short last row is not stretched, at least 2 tiles per row on narrow containers, square corners; new tokens `--es-space-0-75`, `--es-gallery-grid-row-height`, `--es-gallery-grid-gap`, `--es-thumbnail-radius`; ManyPhotos, Gutter3px, NoGutter and Narrow360 stories (T-220)
+- `GalleryGrid` and `Thumbnail` become a justified-row mosaic: tiles stay square, rows fill the width with a 3px gutter, a short last row is not stretched, at least 2 tiles per row on narrow containers, square corners; new tokens `--es-space-0-75`, `--es-gallery-grid-row-height`, `--es-gallery-grid-gap`, `--es-thumbnail-radius`; ManyPhotos, Gutter3px, NoGutter and Narrow360 stories (T-220, ADR 0021)
 
 - `DataTable` organism: accessible table with `caption`, `columns` (`key`, `header`, `align` "start" | "end"), `rows` and `emptyText`; header row, divider between rows without zebra striping, end-aligned numeric columns, scrolls sideways inside its own box; Accounts and Empty stories (T-200)
 

@@ -21,6 +21,7 @@ Current decisions only. A superseded ADR moves to `docs/archive/adr/` and is rem
 | [0018](0018-plans-and-admin-entitlements.md) | Plans Free, Pro, Premium and admin-edited entitlements | Accepted |
 | [0019](0019-sign-in-google-facebook-outlook.md) | Sign-in with Google, Facebook and Outlook through Cognito | Accepted |
 | [0020](0020-zip-of-all-or-selected-files.md) | Download as ZIP: all files or a selection, background job, polled, cleaned up after a day | Accepted |
+| [0021](0021-gallery-justified-row-mosaic.md) | Host gallery as a justified-row mosaic of equal square tiles | Accepted |
 
 ## Template
 
