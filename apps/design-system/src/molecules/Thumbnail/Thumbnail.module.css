@@ -8,6 +8,22 @@
 .tile[data-selected] {
   box-shadow: inset 0 0 0 var(--es-border-width-thick) var(--es-color-border-brand);
 }
+.tile .check {
+  /* display: none; */
+  opacity: 0.1;
+  transition: opacity 0.25s ease;
+}
+
+.tile:hover .check {
+  /* display: flex; */
+  opacity: 1;
+}
+
+.tile[data-selected] .check {
+  /* display: flex; */
+  opacity: 1;
+}
+
 .image {
   display: block;
   width: 100%;
