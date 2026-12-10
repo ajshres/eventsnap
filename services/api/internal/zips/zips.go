@@ -1,4 +1,4 @@
-// Package zips builds and serves the event's "download all" ZIP (ADR 0017).
+// Package zips builds and serves the event's "download all" ZIP (ADR 0020).
 package zips
 
 import (
@@ -22,7 +22,7 @@ const (
 
 const linkTTL = 15 * time.Minute
 
-// staleAfter is how long a job may stay pending or running before it counts as failed (ADR 0017).
+// staleAfter is how long a job may stay pending or running before it counts as failed (ADR 0020).
 const staleAfter = 15 * time.Minute
 
 func (s *Service) isStale(j Job) bool {
@@ -37,7 +37,7 @@ func (s *Service) failStale(ctx context.Context, j Job) (Job, error) {
 	return s.repo.Get(ctx, j.TenantID, j.EventID, j.ID)
 }
 
-// jobTTL is how long a finished or failed job record is kept (ADR 0017).
+// jobTTL is how long a finished or failed job record is kept (ADR 0020).
 const jobTTL = 24 * time.Hour
 
 // Job is one ZIP build. PollAfterMs is filled by Start and Get; URL and ExpiresAt by Get.
@@ -178,7 +178,7 @@ func Key(tenantID, eventID, jobID string) string {
 	return "zips/" + tenantID + "/" + eventID + "/" + jobID + ".zip"
 }
 
-// Poll rule constants (ADR 0017). Heavy jobs are those over heavyBytes or heavyFiles.
+// Poll rule constants (ADR 0020). Heavy jobs are those over heavyBytes or heavyFiles.
 const (
 	heavyBytes     = 500_000_000
 	heavyFiles     = 500

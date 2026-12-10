@@ -18,9 +18,9 @@ Current decisions only. A superseded ADR moves to `docs/archive/adr/` and is rem
 | [0013](0013-tenant-scoped-repositories.md) | MongoDB behind tenant-scoped repository ports | Accepted |
 | [0014](0014-pin-lockout-device-and-venue-ip.md) | PIN lockout: device 5, IP 20, per event | Accepted |
 | [0016](0016-email-over-smtp.md) | Email goes out over SMTP everywhere (Mailpit, Gmail, SES) | Accepted |
-| [0017](0017-zip-background-job-cleanup-and-email.md) | Download all (ZIP): background job, polled, cleaned up after a day | Accepted |
 | [0018](0018-plans-and-admin-entitlements.md) | Plans Free, Pro, Premium and admin-edited entitlements | Accepted |
 | [0019](0019-sign-in-google-facebook-outlook.md) | Sign-in with Google, Facebook and Outlook through Cognito | Accepted |
+| [0020](0020-zip-of-all-or-selected-files.md) | Download as ZIP: all files or a selection, background job, polled, cleaned up after a day | Accepted |
 
 ## Template
 
