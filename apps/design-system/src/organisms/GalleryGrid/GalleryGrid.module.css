@@ -34,6 +34,10 @@
   min-width: 0;
   flex-grow: 100;
   flex-basis: min(var(--es-gallery-grid-row-height), calc((100cqw - var(--es-gallery-grid-gap)) / 2));
+  /* Square cell: its height follows its width, so off-screen tiles keep their size while the browser skips rendering them. */
+  aspect-ratio: 1 / 1;
+  content-visibility: auto;
+  contain-intrinsic-size: auto var(--es-gallery-grid-row-height);
 }
 .empty {
   margin: 0;

@@ -6,6 +6,7 @@ Changes to `@eventsnap/design-system`, following [Keep a Changelog](https://keep
 
 ### Changed
 
+- `GalleryGrid` cells use `content-visibility: auto` with a square `aspect-ratio`, so tiles far off-screen are not rendered; layout and sizes are unchanged.
 - `Thumbnail` selection circle: on an unselected tile the check mark now shows (white on the dark circle) while the tile is hovered (hover devices only) or its checkbox has keyboard focus; hidden at rest, selected tiles unchanged (T-223)
 
 ### Added
