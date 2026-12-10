@@ -216,7 +216,7 @@ export interface paths {
         };
         /**
          * List an event's uploads
-         * @description Newest first; ready and hidden uploads only. URLs are signed and valid for 15 minutes. thumbUrl is the photo itself until thumbnails exist (TR-8). Another tenant's event, or an unknown one, is 404.
+         * @description Newest first; ready and hidden uploads only. URLs are signed and valid for 15 minutes. thumbUrl is a signed link to the thumbnail when the upload has one, otherwise the original photo; videos have no thumbnail. Another tenant's event, or an unknown one, is 404.
          */
         get: operations["listUploads"];
         put?: never;
@@ -436,7 +436,7 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             hidden: boolean;
-            /** @description Signed GET URL, valid for 15 minutes. The photo itself until thumbnails exist (TR-8). */
+            /** @description Signed GET URL, valid for 15 minutes. A signed link to the thumbnail when the upload has one, otherwise the original photo. Videos have no thumbnail. */
             thumbUrl: string;
             /** @description Signed GET URL, valid for 15 minutes. */
             url: string;
@@ -621,6 +621,16 @@ export interface components {
             };
             /** Format: date-time */
             expiresAt: string;
+            /** Format: int64 */
+            maxBytes: number;
+            thumb?: components["schemas"]["ThumbTicket"];
+        };
+        /** @description Photos only. Presigned POST for a 512 px JPEG thumbnail: content type image/jpeg, at most 200 KB. Optional to post; the upload is complete without it. */
+        ThumbTicket: {
+            url: string;
+            fields: {
+                [key: string]: string;
+            };
             /** Format: int64 */
             maxBytes: number;
         };
