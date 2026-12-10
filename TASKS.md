@@ -8,6 +8,7 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ## In progress
 
+- T-222 [client] (haiku › sonnet) Select all / Select none toggle: labels have no count ('Select all', 'Select none') and the button keeps the same width in both states (wrapper with a fixed inline size, Button `block`, layout CSS only; no className on the design-system Button); en.json keys `gallery.selectAll` and `gallery.selectNone` lose the count · owner request, C4, FR-C7 (follows T-217) · seams: page tests (labels read 'Select all' and 'Select none'; disabled when nothing is shown); width proof: rendered screenshot of both states in the same width · blocked by none
 
 ## Blocked
 
