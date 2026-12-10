@@ -8,6 +8,7 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ## In progress
 
+- T-214 [api] (sonnet › opus) new `zips.Service.StartSelected(ctx, tenantID, eventID, uploadIDs []string)` (`Start` stays and means the whole event): 1 to 1,000 ids, duplicates dropped, every id must be an upload of that event and tenant (one `invalid_request` message for unknown and foreign), only ready and hidden uploads are zipped, none left = "nothing to download"; a job has a selection key (sorted ids, whole event is its own key), the same key in progress returns that job, at most 3 jobs in progress per event (`invalid_request` "too many downloads in progress"); `Build` zips only the chosen uploads; repo memory + contract (+ mongo); old jobs count as whole event · ADR 0020, FR-C7, SEC-1 · opus: the cap of 3 and one-job-per-key must hold under concurrent starts · seams: `zips.Service` with fake storage, uploads lister and clock; `zipstest` repo contract · blocked by none
 
 ## Blocked
 
@@ -26,7 +27,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ### Download selected files (owner: "can I download selected files only? add select All/None"; FR-C7, ADR 0020)
 
-- T-214 [api] (sonnet › opus) `zips.Service.Start(ctx, tenantID, eventID, uploadIDs []string)`: nil = whole event; else 1 to 1,000 ids, duplicates dropped, every id must be an upload of that event and tenant (one `invalid_request` message for unknown and foreign), only ready and hidden uploads are zipped, none left = "nothing to download"; a job has a selection key (sorted ids, whole event is its own key), the same key in progress returns that job, at most 3 jobs in progress per event (`invalid_request` "too many downloads in progress"); `Build` zips only the chosen uploads; repo memory + contract (+ mongo); old jobs count as whole event · ADR 0020, FR-C7, SEC-1 · opus: the cap of 3 and one-job-per-key must hold under concurrent starts · seams: `zips.Service` with fake storage, uploads lister and clock; `zipstest` repo contract · blocked by none
 - T-215 [api] (sonnet › sonnet) `startZip` in `openapi.yaml` takes an optional body `{ uploadIds: string[] }` (1 to 1,000); the route decodes it and passes it to T-214; 400 for empty list, too many ids, unknown or foreign id, nothing to download, too many in progress; isolation test covers a body with another tenant's ids · ADR 0020, MT-9 · seams: httptest against the spec · blocked by T-214
 - T-216 [api-client] (haiku › sonnet) Regenerate `@eventsnap/api-client` from the T-215 spec · seams: generated types · blocked by T-215
 - T-217 [client] (sonnet › sonnet) Gallery: a "Select all" / "Select none" toggle (Button; selects the loaded files under the current filter, label shows the count), "Download selected (N)" in the selection bar for one or more files (one file still downloads directly), `useZipDownload(eventId)` accepts the selected ids; English text keys · ADR 0020, FR-C7, C4 · seams: page tests with a fake API (toggle selects and clears visible files; filter change keeps the toggle correct; Download selected sends exactly the chosen ids and downloads the link when ready) · blocked by T-216
