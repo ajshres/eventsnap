@@ -8,6 +8,7 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ## In progress
 
+- T-216 [api-client] (haiku › sonnet) Regenerate `@eventsnap/api-client` from the T-215 spec · seams: generated types · blocked by T-215
 
 ## Blocked
 
@@ -26,7 +27,6 @@ Requirements: IDs from `prompt.md` / `prd.docx` (PRD v0.8).
 
 ### Download selected files (owner: "can I download selected files only? add select All/None"; FR-C7, ADR 0020)
 
-- T-216 [api-client] (haiku › sonnet) Regenerate `@eventsnap/api-client` from the T-215 spec · seams: generated types · blocked by T-215
 - T-217 [client] (sonnet › sonnet) Gallery: a "Select all" / "Select none" toggle (Button; selects the loaded files under the current filter, label shows the count), "Download selected (N)" in the selection bar for one or more files (one file still downloads directly), `useZipDownload(eventId)` accepts the selected ids; English text keys · ADR 0020, FR-C7, C4 · seams: page tests with a fake API (toggle selects and clears visible files; filter change keeps the toggle correct; Download selected sends exactly the chosen ids and downloads the link when ready) · blocked by T-216
 - T-218 [api] (sonnet › sonnet) `uploads.Service.ListByIDs` uses one batch query (`$in` on ids, filtered by eventId and tenantId) instead of up to 1,000 single Gets; repo memory + mongo + `uploadstest` contract; add a test that exactly 1,000 ids are accepted by `StartSelected` · ADR 0020 (from the T-214 review) · seams: `uploadstest` contract, `zips.Service` · blocked by T-214
 
