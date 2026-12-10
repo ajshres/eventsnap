@@ -63,6 +63,20 @@
   background: var(--es-color-bg-scrim);
   color: transparent;
   cursor: pointer;
+  transition: color var(--es-duration-fast);
+}
+@media (prefers-reduced-motion: reduce) {
+  .check {
+    transition: none;
+  }
+}
+@media (hover: hover) {
+  .tile:not([data-selected]):hover .check {
+    color: var(--es-color-text-on-brand);
+  }
+}
+.tile:not([data-selected]):has(.checkbox:focus-visible) .check {
+  color: var(--es-color-text-on-brand);
 }
 .tile[data-selected] .check {
   background: var(--es-color-bg-brand);

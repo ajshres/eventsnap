@@ -4,6 +4,10 @@ Changes to `@eventsnap/design-system`, following [Keep a Changelog](https://keep
 
 ## Unreleased
 
+### Changed
+
+- `Thumbnail` selection circle: on an unselected tile the check mark now shows (white on the dark circle) while the tile is hovered (hover devices only) or its checkbox has keyboard focus; hidden at rest, selected tiles unchanged (T-223)
+
 ### Added
 
 - `GalleryGrid` and `Thumbnail` become a justified-row mosaic: tiles stay square, rows fill the width with a 3px gutter, a short last row is not stretched, at least 2 tiles per row on narrow containers, square corners; new tokens `--es-space-0-75`, `--es-gallery-grid-row-height`, `--es-gallery-grid-gap`, `--es-thumbnail-radius`; ManyPhotos, Gutter3px, NoGutter and Narrow360 stories (T-220, ADR 0021)
