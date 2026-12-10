@@ -36,3 +36,7 @@
   flex: none;
   inline-size: calc(var(--es-space-16) * 2);
 }
+
+.sentinel {
+  block-size: 1px;
+}

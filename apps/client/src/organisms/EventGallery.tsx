@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Button, ConfirmDialog, GalleryGrid, NoticePanel, Text, type GalleryFilter, type GalleryItem } from "@eventsnap/design-system";
 import { useDeleteUpload, useEventUploads, useSetUploadHidden, useUploadDownload } from "../api/uploads";
 import { useZipDownload } from "../api/zip";
+import { useNearEnd } from "./useNearEnd";
 import s from "./EventGallery.module.css";
 
 export function EventGallery({ eventId }: { eventId: string }) {
@@ -16,6 +17,12 @@ export function EventGallery({ eventId }: { eventId: string }) {
   const download = useUploadDownload(eventId);
 
   const zip = useZipDownload(eventId);
+  const sentinelRef = useNearEnd({
+    enabled: uploads.hasNextPage && !uploads.isFetchNextPageError,
+    loading: uploads.isFetchingNextPage,
+    version: uploads.data?.pages.length ?? 0,
+    onNearEnd: () => void uploads.fetchNextPage(),
+  });
 
   const all = uploads.data?.pages.flatMap((p) => p.items) ?? [];
   const items: GalleryItem[] = all.map((u) => ({
@@ -136,6 +143,7 @@ export function EventGallery({ eventId }: { eventId: string }) {
           </div>
         </div>
       )}
+      {uploads.hasNextPage && <div ref={sentinelRef} className={s.sentinel} aria-hidden="true" />}
       {uploads.hasNextPage && (
         <div className={s.more}>
           <Button variant="secondary" loading={uploads.isFetchingNextPage} onClick={() => void uploads.fetchNextPage()}>

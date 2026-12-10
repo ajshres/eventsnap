@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient } from "@tanstack/react-query";
 import { RouterProvider } from "react-router";
@@ -53,7 +53,8 @@ const json = (body: unknown, status = 200) =>
 
 type Page = { items: unknown[]; nextCursor?: string };
 type ZipJob = { id: string; status: string; fileCount: number; totalBytes: number; pollAfterMs: number; url?: string };
-type Opts = { pages?: Record<string, Page>; zip?: { start: ZipJob; polls: ZipJob[]; failStarts?: number } };
+type Opts = { pages?: Record<string, Page>; gate?: { cursor: string; promise: Promise<void> };
+  failing?: { cursor: string; on: boolean }; zip?: { start: ZipJob; polls: ZipJob[]; failStarts?: number } };
 
 const DEFAULT_PAGES: Record<string, Page> = {
   "": { items: [up("u1"), up("u2", { hidden: true }), up("u3"), up("u4", { kind: "video" })] },
@@ -74,6 +75,9 @@ function setup(opts: Opts = {}) {
     if (path === "/api/events/e1" && req.method === "GET") return json(eventBody);
     if (path === "/api/events/e1/uploads" && req.method === "GET") {
       listQueries.push(url.searchParams);
+      if (opts.gate && url.searchParams.get("cursor") === opts.gate.cursor) await opts.gate.promise;
+      if (opts.failing?.on && url.searchParams.get("cursor") === opts.failing.cursor)
+        return json({ code: "internal", message: "boom" }, 500);
       const kind = url.searchParams.get("kind");
       const page = pages[url.searchParams.get("cursor") ?? ""] ?? { items: [] };
       const items = kind ? (page.items as { kind: string }[]).filter((i) => i.kind === kind) : page.items;
@@ -103,7 +107,7 @@ function setup(opts: Opts = {}) {
   }) as typeof fetch;
   const session = createSession(fakeStorage({ "es.client.token": "dev-client" }));
   const i18n = createI18n("en");
-  render(
+  const view = render(
     <AppProviders
       session={session}
       apiClient={makeApiClient(session.getToken, fakeFetch)}
@@ -113,7 +117,7 @@ function setup(opts: Opts = {}) {
       <RouterProvider router={createAppRouter({ devSignIn: true, initialEntries: ["/events/e1"] })} />
     </AppProviders>,
   );
-  return { calls, listQueries, zipBodies };
+  return { calls, listQueries, zipBodies, unmount: view.unmount };
 }
 
 const checkboxes = () => screen.findAllByRole("checkbox");
@@ -124,6 +128,52 @@ const selectFirst = async (n: number) => {
 const btn = (name: string | RegExp) => screen.queryByRole("button", { name });
 
 afterEach(() => vi.unstubAllGlobals());
+
+// jsdom has no IntersectionObserver: a fake that records what is observed and lets a test fire entries.
+type FakeObserver = {
+  callback: IntersectionObserverCallback;
+  options?: IntersectionObserverInit;
+  targets: Set<Element>;
+  disconnected: boolean;
+};
+let observers: FakeObserver[] = [];
+const entry = (target: Element): IntersectionObserverEntry =>
+  ({ isIntersecting: true, target, intersectionRatio: 1 }) as unknown as IntersectionObserverEntry;
+
+function installIntersectionObserver({ autoIntersect = false } = {}) {
+  observers = [];
+  class Fake {
+    private rec: FakeObserver;
+    constructor(callback: IntersectionObserverCallback, options?: IntersectionObserverInit) {
+      this.rec = { callback, options, targets: new Set(), disconnected: false };
+      observers.push(this.rec);
+    }
+    observe = (el: Element) => {
+      this.rec.targets.add(el);
+      if (autoIntersect) {
+        queueMicrotask(() => {
+          if (this.rec.disconnected || !this.rec.targets.has(el)) return;
+          act(() => this.rec.callback([entry(el)], this as unknown as IntersectionObserver));
+        });
+      }
+    };
+    unobserve = (el: Element) => void this.rec.targets.delete(el);
+    disconnect = () => {
+      this.rec.disconnected = true;
+      this.rec.targets.clear();
+    };
+    takeRecords = () => [];
+  }
+  vi.stubGlobal("IntersectionObserver", Fake);
+}
+// Elements currently watched by a live observer and still in the document: the sentinel.
+const liveTargets = () =>
+  observers.filter((o) => !o.disconnected).flatMap((o) => [...o.targets]).filter((el) => el.isConnected);
+const fireIntersect = () =>
+  act(() => {
+    for (const o of observers.filter((x) => !x.disconnected))
+      for (const el of o.targets) o.callback([entry(el)], {} as IntersectionObserver);
+  });
 
 describe("EventPage gallery (C4)", () => {
   it("shows the uploads under a Gallery heading, marking the hidden one", async () => {
@@ -234,6 +284,100 @@ describe("EventPage gallery (C4)", () => {
     await waitFor(() => expect(screen.getAllByRole("checkbox")).toHaveLength(2));
     expect(listQueries.at(-1)?.get("cursor")).toBe("c2");
     await waitFor(() => expect(btn("Load more")).not.toBeInTheDocument());
+  });
+
+  describe("infinite scroll", () => {
+    const TWO = {
+      "": { items: [up("u1")], nextCursor: "c2" },
+      c2: { items: [up("u5")] },
+    };
+    const cursors = (q: URLSearchParams[]) => q.map((x) => x.get("cursor") ?? "");
+
+    it("requests the next page, once, when the sentinel below the grid comes into view, without clicking Load more", async () => {
+      installIntersectionObserver();
+      const { listQueries } = setup({ pages: TWO });
+      expect(await checkboxes()).toHaveLength(1);
+      await waitFor(() => expect(liveTargets()).toHaveLength(1));
+      expect(observers.find((o) => o.targets.size)?.options?.rootMargin).toMatch(/\d+px/);
+      fireIntersect();
+      await waitFor(() => expect(screen.getAllByRole("checkbox")).toHaveLength(2));
+      expect(cursors(listQueries)).toEqual(["", "c2"]);
+    });
+
+    it("does not request again while a page is loading, even if the observer fires again", async () => {
+      installIntersectionObserver();
+      let release!: () => void;
+      const promise = new Promise<void>((r) => (release = r));
+      const { listQueries } = setup({ pages: TWO, gate: { cursor: "c2", promise } });
+      await checkboxes();
+      await waitFor(() => expect(liveTargets()).toHaveLength(1));
+      fireIntersect();
+      await waitFor(() => expect(cursors(listQueries)).toEqual(["", "c2"]));
+      fireIntersect();
+      fireIntersect();
+      await new Promise((r) => setTimeout(r, 30));
+      expect(cursors(listQueries)).toEqual(["", "c2"]);
+      release();
+      await waitFor(() => expect(screen.getAllByRole("checkbox")).toHaveLength(2));
+      expect(cursors(listQueries)).toEqual(["", "c2"]);
+    });
+
+    it("keeps requesting while the sentinel stays in view, then drops the sentinel and stops after the last page", async () => {
+      installIntersectionObserver({ autoIntersect: true });
+      const { listQueries } = setup({
+        pages: {
+          "": { items: [up("u1")], nextCursor: "c2" },
+          c2: { items: [up("u2")], nextCursor: "c3" },
+          c3: { items: [up("u3")] },
+        },
+      });
+      await waitFor(() => expect(screen.getAllByRole("checkbox")).toHaveLength(3));
+      expect(cursors(listQueries)).toEqual(["", "c2", "c3"]);
+      await waitFor(() => expect(liveTargets()).toHaveLength(0));
+      fireIntersect();
+      await new Promise((r) => setTimeout(r, 30));
+      expect(cursors(listQueries)).toEqual(["", "c2", "c3"]);
+    });
+
+    it("after a failed next-page request does not retry automatically while the sentinel stays in view; Load more retries it", async () => {
+      installIntersectionObserver({ autoIntersect: true });
+      const failing = { cursor: "c2", on: true };
+      let release!: () => void;
+      const promise = new Promise<void>((r) => (release = r));
+      const { listQueries } = setup({ pages: TWO, failing, gate: { cursor: "c2", promise } });
+      await waitFor(() => expect(cursors(listQueries)).toContain("c2"));
+      // let the loading state render before the request fails, as a slow network would
+      await new Promise((r) => setTimeout(r, 50));
+      release();
+      await new Promise((r) => setTimeout(r, 150));
+      expect(cursors(listQueries)).toEqual(["", "c2"]);
+      expect(screen.getAllByRole("checkbox")).toHaveLength(1);
+
+      failing.on = false;
+      await userEvent.click(await screen.findByRole("button", { name: "Load more" }));
+      await waitFor(() => expect(screen.getAllByRole("checkbox")).toHaveLength(2));
+      expect(cursors(listQueries)).toEqual(["", "c2", "c2"]);
+    });
+
+    it("still shows Load more with a next page, and clicking it fetches the next page", async () => {
+      installIntersectionObserver();
+      const { listQueries } = setup({ pages: TWO });
+      await checkboxes();
+      await userEvent.click(await screen.findByRole("button", { name: "Load more" }));
+      await waitFor(() => expect(screen.getAllByRole("checkbox")).toHaveLength(2));
+      expect(cursors(listQueries)).toEqual(["", "c2"]);
+      await waitFor(() => expect(btn("Load more")).not.toBeInTheDocument());
+    });
+
+    it("disconnects the observer when the gallery unmounts", async () => {
+      installIntersectionObserver();
+      const { unmount } = setup({ pages: TWO });
+      await checkboxes();
+      await waitFor(() => expect(liveTargets()).toHaveLength(1));
+      unmount();
+      expect(observers.length).toBeGreaterThan(0);
+      expect(observers.every((o) => o.disconnected)).toBe(true);
+    });
   });
 
   it("has no Load more without a next cursor", async () => {
