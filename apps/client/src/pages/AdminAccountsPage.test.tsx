@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { QueryClient } from "@tanstack/react-query";
 import { RouterProvider } from "react-router";
 import { createI18n } from "../i18n";
@@ -50,7 +51,19 @@ const tenants = [
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
-function setup(opts: { role: "admin" | "client"; path?: string }) {
+const PAGE_SIZE = 25;
+const numbered = (n: number) =>
+  Array.from({ length: n }, (_, i) => ({
+    id: `t-${i + 1}`,
+    ownerEmail: `user${String(i + 1).padStart(2, "0")}@x.io`,
+    plan: "free",
+    entitlements: ent,
+    eventsUsed: 0,
+  }));
+
+function setup(opts: { role: "admin" | "client"; path?: string; accounts?: typeof tenants }) {
+  const accounts = opts.accounts ?? tenants;
+  const tenantRequests: URLSearchParams[] = [];
   const storage = fakeStorage({ [TOKEN_KEY]: opts.role === "admin" ? "dev-admin" : "dev-client" });
   const fakeFetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const path = new URL(new Request(input, init).url, "http://localhost").pathname;
@@ -63,12 +76,26 @@ function setup(opts: { role: "admin" | "client"; path?: string }) {
         eventsUsed: 0,
       });
     if (path === "/api/events") return json([]);
-    if (path === "/api/admin/tenants")
-      return opts.role === "admin" ? json(tenants) : json({ code: "forbidden", message: "no" }, 403);
+    if (path === "/api/admin/tenants") {
+      if (opts.role !== "admin") return json({ code: "forbidden", message: "no" }, 403);
+      const params = new URL(new Request(input, init).url, "http://localhost").searchParams;
+      tenantRequests.push(params);
+      const q = (params.get("q") ?? "").toLowerCase();
+      const page = Number(params.get("page") ?? "1");
+      const pageSize = Number(params.get("pageSize") ?? String(PAGE_SIZE));
+      const matching = accounts.filter((a) => a.ownerEmail.toLowerCase().includes(q));
+      return json({
+        items: matching.slice((page - 1) * pageSize, page * pageSize),
+        total: matching.length,
+        page,
+        pageSize,
+      });
+    }
     return json({ code: "not_found", message: "no" }, 404);
   }) as typeof fetch;
   const session = createSession(storage);
   const i18n = createI18n("en");
+  const router = createAppRouter({ devSignIn: true, initialEntries: [opts.path ?? "/"] });
   render(
     <AppProviders
       session={session}
@@ -76,10 +103,10 @@ function setup(opts: { role: "admin" | "client"; path?: string }) {
       queryClient={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
       i18n={i18n}
     >
-      <RouterProvider router={createAppRouter({ devSignIn: true, initialEntries: [opts.path ?? "/"] })} />
+      <RouterProvider router={router} />
     </AppProviders>,
   );
-  return { t: i18n.t.bind(i18n) };
+  return { t: i18n.t.bind(i18n), tenantRequests, router };
 }
 
 describe("AdminAccountsPage (FR-C11)", () => {
@@ -107,6 +134,79 @@ describe("AdminAccountsPage (FR-C11)", () => {
     const { t } = setup({ role: "client", path: "/admin/accounts" });
     expect(await screen.findByRole("heading", { level: 1, name: t("dashboard.title") })).toBeTruthy();
     expect(screen.queryByRole("table", { name: "Accounts" })).toBeNull();
+  });
+});
+
+describe("AdminAccountsPage search and pages (FR-C11)", () => {
+  const sixty = numbered(60);
+  const lastRequest = (reqs: URLSearchParams[]) => reqs[reqs.length - 1];
+
+  it("shows the first page's rows and no pagination when there are 25 accounts or fewer", async () => {
+    const { tenantRequests } = setup({ role: "admin", path: "/admin/accounts", accounts: numbered(25) });
+    expect(await screen.findByRole("link", { name: "user25@x.io" })).toBeTruthy();
+    expect(screen.queryByRole("navigation", { name: "Accounts pages" })).toBeNull();
+    expect(tenantRequests[0].get("page")).toBe("1");
+    expect(tenantRequests[0].get("pageSize")).toBe("25");
+    expect(tenantRequests[0].has("q")).toBe(false);
+  });
+
+  it("shows 'Page 1 of 3' for 60 accounts and Next loads page 2's rows and puts page=2 in the URL", async () => {
+    const { tenantRequests, router } = setup({ role: "admin", path: "/admin/accounts", accounts: sixty });
+    expect(await screen.findByRole("link", { name: "user01@x.io" })).toBeTruthy();
+    const nav = screen.getByRole("navigation", { name: "Accounts pages" });
+    expect(within(nav).getByText("Page 1 of 3")).toBeTruthy();
+    await userEvent.click(within(nav).getByRole("button", { name: "Next" }));
+    expect(await screen.findByRole("link", { name: "user26@x.io" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "user01@x.io" })).toBeNull();
+    expect(lastRequest(tenantRequests).get("page")).toBe("2");
+    expect(new URLSearchParams(router.state.location.search).get("page")).toBe("2");
+    expect(screen.getByText("Page 2 of 3")).toBeTruthy();
+  });
+
+  it("sends the typed search after a pause, goes back to page 1 and shows the matching rows", async () => {
+    const { tenantRequests, router } = setup({
+      role: "admin",
+      path: "/admin/accounts?page=2",
+      accounts: sixty,
+    });
+    expect(await screen.findByRole("link", { name: "user26@x.io" })).toBeTruthy();
+    await userEvent.type(screen.getByRole("searchbox", { name: "Search by email or name" }), "user07");
+    await waitFor(() => expect(lastRequest(tenantRequests).get("q")).toBe("user07"), { timeout: 3000 });
+    expect(lastRequest(tenantRequests).get("page")).toBe("1");
+    expect(await screen.findByRole("link", { name: "user07@x.io" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "user26@x.io" })).toBeNull();
+    const params = new URLSearchParams(router.state.location.search);
+    expect(params.get("q")).toBe("user07");
+    expect(params.get("page") ?? "1").toBe("1");
+    // debounced: no request carried a half-typed search
+    for (const r of tenantRequests) expect(["user07", null]).toContain(r.get("q"));
+  });
+
+  it("reads the search and page from the URL on first load", async () => {
+    const { tenantRequests } = setup({
+      role: "admin",
+      path: "/admin/accounts?q=user&page=3",
+      accounts: sixty,
+    });
+    expect(await screen.findByRole("link", { name: "user51@x.io" })).toBeTruthy();
+    expect(tenantRequests[0].get("q")).toBe("user");
+    expect(tenantRequests[0].get("page")).toBe("3");
+    expect(
+      (screen.getByRole("searchbox", { name: "Search by email or name" }) as HTMLInputElement).value,
+    ).toBe("user");
+    expect(screen.getByText("Page 3 of 3")).toBeTruthy();
+  });
+
+  it("falls back to the last page when the requested page is past the end", async () => {
+    const { router } = setup({ role: "admin", path: "/admin/accounts?page=9", accounts: sixty });
+    expect(await screen.findByRole("link", { name: "user51@x.io" })).toBeTruthy();
+    expect(screen.getByText("Page 3 of 3")).toBeTruthy();
+    await waitFor(() => expect(new URLSearchParams(router.state.location.search).get("page")).toBe("3"));
+  });
+
+  it("says no accounts match when a search finds nothing", async () => {
+    setup({ role: "admin", path: "/admin/accounts?q=nobody", accounts: sixty });
+    expect(await screen.findByText("No accounts match your search.")).toBeTruthy();
   });
 });
 

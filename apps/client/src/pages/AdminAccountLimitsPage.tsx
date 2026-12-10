@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router";
 import type { Schemas } from "@eventsnap/api-client";
 import { Button, ButtonLink, FormField, Heading, OptionCardGroup, Stack, Text } from "@eventsnap/design-system";
-import { useAdminPlans, useAdminTenants, useUpdateTenantEntitlements } from "../api/admin";
+import { useAdminPlans, useAdminTenant, useUpdateTenantEntitlements } from "../api/admin";
 import s from "./AdminAccountLimitsPage.module.css";
 
 type Ent = Schemas["Entitlements"];
@@ -29,11 +29,11 @@ const toValues = (e: Ent): Values =>
 
 export function AdminAccountLimitsPage() {
   const { tenantId = "" } = useParams();
-  const tenants = useAdminTenants();
+  const tenant = useAdminTenant(tenantId);
   const plans = useAdminPlans();
-  const tenant = tenants.data?.find((x) => x.id === tenantId);
-  if (!tenant || !plans.data) return null;
-  return <LimitsForm tenantId={tenantId} email={tenant.ownerEmail} plan={tenant.plan} entitlements={tenant.entitlements} presets={plans.data} />;
+  if (!tenant.data || !plans.data) return null;
+  const account = tenant.data;
+  return <LimitsForm tenantId={tenantId} email={account.ownerEmail} plan={account.plan} entitlements={account.entitlements} presets={plans.data} />;
 }
 
 function LimitsForm({

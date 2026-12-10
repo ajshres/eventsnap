@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient } from "@tanstack/react-query";
@@ -98,15 +98,20 @@ const FIELDS: [keyof Ent, string][] = [
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
-function setup(opts: { patchStatus?: number } = {}) {
+function setup(opts: { patchStatus?: number; initialPath?: string } = {}) {
   const tenants = [
     { id: "t-a", ownerEmail: "a@b.c", plan: "free", entitlements: FREE, eventsUsed: 1 },
     { id: "t-z", ownerEmail: "z@y.x", plan: "custom", entitlements: CUSTOM, eventsUsed: 4 },
   ];
+  // An account that the list's first page does not contain (it would be on page 3).
+  const farTenant = { id: "t-far", ownerEmail: "far@away.io", plan: "free", entitlements: FREE, eventsUsed: 0 };
   const patches: { path: string; body: unknown }[] = [];
+  const requested: string[] = [];
   const fakeFetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const req = new Request(input, init);
-    const path = new URL(req.url, "http://localhost").pathname;
+    const url = new URL(req.url, "http://localhost");
+    const path = url.pathname;
+    requested.push(path + url.search);
     if (path === "/api/me")
       return json({
         user: { id: "u1", email: "me@eventsnap.local", displayName: "Me", role: "admin" },
@@ -122,7 +127,13 @@ function setup(opts: { patchStatus?: number } = {}) {
         { id: "pro", entitlements: PRO },
         { id: "premium", entitlements: PREMIUM },
       ]);
-    if (path === "/api/admin/tenants") return json(tenants);
+    if (path === "/api/admin/tenants")
+      return json({ items: tenants, total: tenants.length, page: 1, pageSize: 25 });
+    const one = path.match(/^\/api\/admin\/tenants\/([^/]+)$/);
+    if (one && req.method === "GET") {
+      const found = [...tenants, farTenant].find((x) => x.id === one[1]);
+      return found ? json(found) : json({ code: "not_found", message: "no" }, 404);
+    }
     const m = path.match(/^\/api\/admin\/tenants\/([^/]+)\/entitlements$/);
     if (m && req.method === "PATCH") {
       const body = (await req.json()) as { plan: string; entitlements?: Ent };
@@ -147,11 +158,11 @@ function setup(opts: { patchStatus?: number } = {}) {
       i18n={i18n}
     >
       <RouterProvider
-        router={createAppRouter({ devSignIn: true, initialEntries: ["/admin/accounts"] })}
+        router={createAppRouter({ devSignIn: true, initialEntries: [opts.initialPath ?? "/admin/accounts"] })}
       />
     </AppProviders>,
   );
-  return { patches };
+  return { patches, requested };
 }
 
 async function openAccount(email: string) {
@@ -247,5 +258,22 @@ describe("AdminAccountLimitsPage (FR-C11, ADR 0018)", () => {
     expect(alert.textContent).toContain("events must be between 0 and 1000");
     expect(screen.getByRole("heading", { level: 1, name: "z@y.x" })).toBeTruthy();
     expect(screen.queryByRole("table", { name: "Accounts" })).toBeNull();
+  });
+
+  it("opens an account that is not on the list's first page, loading it by its own id and never requesting the list", async () => {
+    const { requested } = setup({ initialPath: "/admin/accounts/t-far" });
+    expect(await screen.findByRole("heading", { level: 1, name: "far@away.io" })).toBeTruthy();
+    expect((screen.getByRole("radio", { name: "Free" }) as HTMLInputElement).checked).toBe(true);
+    expectValues(FREE);
+    expect(requested).toContain("/api/admin/tenants/t-far");
+    expect(requested.filter((r) => r.startsWith("/api/admin/tenants?"))).toEqual([]);
+  });
+
+  it("renders nothing for an unknown account (404)", async () => {
+    const { requested } = setup({ initialPath: "/admin/accounts/t-nope" });
+    await vi.waitFor(() => expect(requested).toContain("/api/admin/tenants/t-nope"));
+    await vi.waitFor(() => expect(requested).toContain("/api/admin/plans"));
+    expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
   });
 });

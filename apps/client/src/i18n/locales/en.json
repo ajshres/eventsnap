@@ -242,6 +242,14 @@
       "title": "Accounts",
       "caption": "Accounts",
       "empty": "No accounts yet.",
+      "noMatch": "No accounts match your search.",
+      "search": { "label": "Search by email or name" },
+      "pagination": {
+        "nav": "Accounts pages",
+        "previous": "Previous",
+        "next": "Next",
+        "status": "Page {{page}} of {{pageCount}}"
+      },
       "col": {
         "email": "Email",
         "plan": "Plan",

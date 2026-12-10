@@ -1,12 +1,29 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { unwrap, type Schemas } from "@eventsnap/api-client";
 import { useApi } from "./client";
 
-export function useAdminTenants() {
+export const ADMIN_TENANTS_PAGE_SIZE = 25;
+
+export function useAdminTenants({ q, page }: { q: string; page: number }) {
   const api = useApi();
   return useQuery({
-    queryKey: ["admin", "tenants"],
-    queryFn: async () => unwrap(await api.GET("/api/admin/tenants")),
+    queryKey: ["admin", "tenants", q, page],
+    queryFn: async () =>
+      unwrap(
+        await api.GET("/api/admin/tenants", {
+          params: { query: { ...(q ? { q } : {}), page, pageSize: ADMIN_TENANTS_PAGE_SIZE } },
+        }),
+      ),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useAdminTenant(tenantId: string) {
+  const api = useApi();
+  return useQuery({
+    queryKey: ["admin", "tenant", tenantId],
+    queryFn: async () =>
+      unwrap(await api.GET("/api/admin/tenants/{tenantId}", { params: { path: { tenantId } } })),
   });
 }
 
@@ -29,6 +46,10 @@ export function useUpdateTenantEntitlements(tenantId: string) {
           body,
         }),
       ),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin", "tenants"] }),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["admin", "tenant", tenantId] }),
+        queryClient.invalidateQueries({ queryKey: ["admin", "tenants"] }),
+      ]),
   });
 }

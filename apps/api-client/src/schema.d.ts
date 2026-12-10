@@ -70,9 +70,31 @@ export interface paths {
         };
         /**
          * List client tenants
-         * @description FR-C11, ADR 0018. Every client (personal) tenant with owner email, plan, entitlements and active event count. Admin role only.
+         * @description FR-C11, ADR 0018. One page of client (personal) tenants with owner email, plan, entitlements and active event count. q is a case-insensitive substring of the owner email or display name; empty or omitted means all. Results are ordered by owner email, then id. total counts every matching account, not just the page. A page past the end returns empty items with the real total. page is at most 100000. Out-of-range or too-long parameters return invalid_request (400). Admin role only.
          */
         get: operations["listTenants"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/tenants/{tenantId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Get one client tenant
+         * @description FR-C11, ADR 0018. One client (personal) tenant as the admin sees it. An unknown id and the platform tenant return not_found (404). Admin role only.
+         */
+        get: operations["getTenant"];
         put?: never;
         post?: never;
         delete?: never;
@@ -475,6 +497,14 @@ export interface components {
             /** @description Active event count. */
             eventsUsed: number;
         };
+        /** @description FR-C11, ADR 0018: one page of AdminTenant rows. total counts all matching accounts. */
+        AdminTenantPage: {
+            items: components["schemas"]["AdminTenant"][];
+            /** @description All matching accounts, not just this page. */
+            total: number;
+            page: number;
+            pageSize: number;
+        };
         /** @description ADR 0018: all nine values, each within its allowed range. maxEvents 0 and liveWallMax 0 mean unlimited. */
         CustomEntitlements: {
             maxEvents: number;
@@ -816,7 +846,11 @@ export interface operations {
     };
     listTenants: {
         parameters: {
-            query?: never;
+            query?: {
+                q?: string;
+                page?: number;
+                pageSize?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -829,11 +863,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AdminTenant"][];
+                    "application/json": components["schemas"]["AdminTenantPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getTenant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components["parameters"]["TenantId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminTenant"];
                 };
             };
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     updateTenantEntitlements: {
