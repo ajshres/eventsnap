@@ -114,8 +114,14 @@ func (s *Service) galleryItem(ctx context.Context, u Upload) (GalleryItem, error
 	if err != nil {
 		return GalleryItem{}, err
 	}
+	thumbURL := url
+	if u.ThumbKey != "" {
+		if thumbURL, err = s.storage.PresignGet(ctx, u.ThumbKey, galleryLinkTTL, ""); err != nil {
+			return GalleryItem{}, err
+		}
+	}
 	return GalleryItem{ID: u.ID, Kind: u.Kind, ContentType: u.ContentType, SizeBytes: u.SizeBytes,
-		CreatedAt: u.CreatedAt, Hidden: u.Status == StatusHidden, ThumbURL: url, URL: url}, nil
+		CreatedAt: u.CreatedAt, Hidden: u.Status == StatusHidden, ThumbURL: thumbURL, URL: url}, nil
 }
 
 // SetHidden hides or shows a ready upload. Hiding frees no guest slot and no storage.

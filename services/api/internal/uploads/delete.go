@@ -29,6 +29,11 @@ func (s *Service) Delete(ctx context.Context, tenantID, eventID, uploadID string
 	if err := s.storage.Delete(ctx, u.Key); err != nil {
 		slog.Error("orphan object after upload delete", "key", u.Key, "upload_id", u.ID, "err", err.Error())
 	}
+	if u.ThumbKey != "" {
+		if err := s.storage.Delete(ctx, u.ThumbKey); err != nil {
+			slog.Error("orphan thumbnail after upload delete", "key", u.ThumbKey, "upload_id", u.ID, "err", err.Error())
+		}
+	}
 	return nil
 }
 

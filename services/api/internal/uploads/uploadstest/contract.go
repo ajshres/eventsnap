@@ -318,6 +318,47 @@ func RunRepoContract(t *testing.T, newRepo func(t *testing.T) uploads.Repo) {
 		}
 	})
 
+	t.Run("ThumbKey comes back from ListReady and from MarkDeletedFinished (Get is covered above)", func(t *testing.T) {
+		r := newRepo(t)
+		ts, ok := r.(thumbSetter)
+		if !ok {
+			t.Fatalf("uploads.Repo %T lacks SetThumbKey", r)
+		}
+		l, ok := r.(lister)
+		if !ok {
+			t.Fatalf("uploads.Repo %T lacks ListReady", r)
+		}
+		d, ok := r.(finishedDeleter)
+		if !ok {
+			t.Fatalf("uploads.Repo %T lacks MarkDeletedFinished", r)
+		}
+		for _, id := range []string{"with", "without"} {
+			if err := r.Insert(ctx, uploads.Upload{ID: id, TenantID: "t1", EventID: "e1", DeviceToken: "d", Kind: uploads.KindPhoto, Key: "key-" + id, Status: uploads.StatusReady, DeclaredBytes: 10, SizeBytes: 7}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := ts.SetThumbKey(ctx, "e1", "with", "thumbs/with.jpg"); err != nil {
+			t.Fatalf("SetThumbKey: %v", err)
+		}
+		got, err := l.ListReady(ctx, "t1", "e1", "", uploads.ListCursor{}, 10)
+		if err != nil || len(got) != 2 {
+			t.Fatalf("ListReady = %+v, %v", got, err)
+		}
+		for _, u := range got {
+			want := ""
+			if u.ID == "with" {
+				want = "thumbs/with.jpg"
+			}
+			if u.ThumbKey != want {
+				t.Errorf("ListReady %s ThumbKey = %q, want %q", u.ID, u.ThumbKey, want)
+			}
+		}
+		gone, err := d.MarkDeletedFinished(ctx, "t1", "e1", "with")
+		if err != nil || gone.ThumbKey != "thumbs/with.jpg" {
+			t.Errorf("MarkDeletedFinished = %+v, %v; want ThumbKey thumbs/with.jpg", gone, err)
+		}
+	})
+
 	t.Run("MarkDeletedFinished deletes ready and hidden uploads once and refuses every other state", func(t *testing.T) {
 		r := newRepo(t)
 		d, ok := r.(finishedDeleter)
