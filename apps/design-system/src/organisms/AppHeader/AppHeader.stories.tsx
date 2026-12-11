@@ -10,3 +10,6 @@ export const SignedIn: Story = {
   args: { end: <><span>Signed in with Google</span><Avatar name="Sita" /></> },
 };
 export const Bare: Story = {};
+export const LinkedBrand: Story = {
+  args: { brandHref: "/dashboard", end: <span>Signed in with Google</span> },
+};
