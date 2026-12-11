@@ -3,12 +3,10 @@
   container-type: inline-size;
 }
 
-.header {
+.top {
   display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: var(--es-space-4);
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: var(--es-space-5);
 }
 
 .actions {

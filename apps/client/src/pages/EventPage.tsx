@@ -8,6 +8,7 @@ import {
   ConfirmDialog,
   CopyField,
   Heading,
+  PageActionBar,
   QrCode,
   Stack,
   Stat,
@@ -72,75 +73,77 @@ export function EventPage() {
   return (
     <div className={s.page}>
       <Stack gap="5">
-        {back}
-        <div className={s.header}>
-          <Stack gap="2">
-            <Heading level={1}>{e.name}</Heading>
-            <Text tone="muted" size="sm">
-              {meta}
-            </Text>
-          </Stack>
-          <div className={s.actions}>
-            <Button
-              variant="secondary"
-              aria-expanded={settingsOpen}
-              aria-controls="event-settings"
-              onClick={() => setSettingsOpen((o) => !o)}
-            >
-              {t("event.settings")}
-            </Button>
-            <Button variant="secondary" loading={mutation.isPending} onClick={() => mutation.mutate()}>
-              {closed ? t("event.reopen") : t("event.close")}
-            </Button>
-          </div>
-        </div>
-        {failed && <Text tone="danger">{t("event.actionFailed")}</Text>}
-        {settingsOpen && (
-          <div id="event-settings" className={s.actions}>
-            <Button variant="outline" onClick={() => setDialog("regenerate")}>
-              {t("event.regenerate")}
-            </Button>
-            <Button variant="danger" onClick={() => setDialog("delete")}>
-              {t("event.delete")}
-            </Button>
-          </div>
-        )}
-        <div className={s.body}>
-          <div className={s.linkCard}>
-            <div className={s.qr}>
-              <QrCode value={e.guestUrl} label={t("event.qrAlt", { name: e.name })} framed accentColor={e.accentColor} />
+        <div className={s.top}>
+          {back}
+          <PageActionBar
+            title={<Heading level={1}>{e.name}</Heading>}
+            actions={
+              <>
+                <Button
+                  variant="secondary"
+                  aria-expanded={settingsOpen}
+                  aria-controls="event-settings"
+                  onClick={() => setSettingsOpen((o) => !o)}
+                >
+                  {t("event.settings")}
+                </Button>
+                <Button variant="secondary" loading={mutation.isPending} onClick={() => mutation.mutate()}>
+                  {closed ? t("event.reopen") : t("event.close")}
+                </Button>
+              </>
+            }
+          />
+          <Text tone="muted" size="sm">
+            {meta}
+          </Text>
+          {failed && <Text tone="danger">{t("event.actionFailed")}</Text>}
+          {settingsOpen && (
+            <div id="event-settings" className={s.actions}>
+              <Button variant="outline" onClick={() => setDialog("regenerate")}>
+                {t("event.regenerate")}
+              </Button>
+              <Button variant="danger" onClick={() => setDialog("delete")}>
+                {t("event.delete")}
+              </Button>
             </div>
-            <div className={s.fill}>
-              <CopyField
-                label={t("event.linkLabel")}
-                value={e.guestUrl}
-                copyLabel={t("event.copyLink")}
-                copiedLabel={t("event.copied")}
-              />
-            </div>
-            <ButtonLink to={`/events/${e.id}/print`} variant="secondary">{t("event.print")}</ButtonLink>
-            <Text size="sm" tone="muted">
-              {t("event.regenerateHint")}
-            </Text>
-          </div>
-          <div className={s.details}>
-            <Stack gap="4">
-              <div className={s.stats}>
-                <Stat value={e.photoCount} label={t("event.photos")} />
-                <Stat value={e.videoCount} label={t("event.videos")} />
-                <Stat value={e.guestCount} label={t("event.guests", { count: e.guestCount })} />
+          )}
+          <div className={s.body}>
+            <div className={s.linkCard}>
+              <div className={s.qr}>
+                <QrCode value={e.guestUrl} label={t("event.qrAlt", { name: e.name })} framed accentColor={e.accentColor} />
               </div>
-              {limitGb > 0 && (
-                <UsageMeter
-                  used={e.storageBytes}
-                  limit={limitGb * 1024 ** 3}
-                  label={t("event.storage", { used: formatBytes(e.storageBytes, lang), limit: limitGb })}
+              <div className={s.fill}>
+                <CopyField
+                  label={t("event.linkLabel")}
+                  value={e.guestUrl}
+                  copyLabel={t("event.copyLink")}
+                  copiedLabel={t("event.copied")}
                 />
-              )}
+              </div>
+              <ButtonLink to={`/events/${e.id}/print`} variant="secondary">{t("event.print")}</ButtonLink>
               <Text size="sm" tone="muted">
-                {t("event.expiryNote", { date: dateFmt.format(new Date(e.expiresAt)) })}
+                {t("event.regenerateHint")}
               </Text>
-            </Stack>
+            </div>
+            <div className={s.details}>
+              <Stack gap="4">
+                <div className={s.stats}>
+                  <Stat value={e.photoCount} label={t("event.photos")} />
+                  <Stat value={e.videoCount} label={t("event.videos")} />
+                  <Stat value={e.guestCount} label={t("event.guests", { count: e.guestCount })} />
+                </div>
+                {limitGb > 0 && (
+                  <UsageMeter
+                    used={e.storageBytes}
+                    limit={limitGb * 1024 ** 3}
+                    label={t("event.storage", { used: formatBytes(e.storageBytes, lang), limit: limitGb })}
+                  />
+                )}
+                <Text size="sm" tone="muted">
+                  {t("event.expiryNote", { date: dateFmt.format(new Date(e.expiresAt)) })}
+                </Text>
+              </Stack>
+            </div>
           </div>
         </div>
         <EventGallery eventId={e.id} />
