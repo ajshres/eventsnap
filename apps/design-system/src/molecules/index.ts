@@ -14,3 +14,4 @@ export * from "./Thumbnail/Thumbnail";
 export * from "./OptionCardGroup/OptionCardGroup";
 export * from "./PrintPreview/PrintPreview";
 export * from "./Pagination/Pagination";
+export * from "./ActionMenu/ActionMenu";
