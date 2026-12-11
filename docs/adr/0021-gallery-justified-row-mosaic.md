@@ -14,9 +14,9 @@ The owner chose the mosaic, with a row height of 200 px, a 3 px gutter that is e
 
 ## Decision
 
-- `GalleryGrid` lays out its tiles as wrapping flex rows. A tile's target size is the row height (200 px); tiles in a row grow equally until the row ends flush with both edges.
+- `GalleryGrid` lays out its tiles in a CSS grid of equal columns (`auto-fill`, each at least the row height of 200 px, sharing the leftover width). Every row ends flush with both edges, and every tile in every row has the same size.
 - Every tile is square (`Thumbnail` keeps `aspect-ratio: 1 / 1` and crops the picture to fit), so all tiles in a row have the same size.
-- A short last row keeps the natural tile size; it is not stretched.
+- A short last row has the same tile size as the rows above and is left-aligned; it is not stretched.
 - On narrow containers there are always at least 2 tiles per row: the tile basis is the smaller of the row height and half the container width minus the gutter.
 - The look comes from design-system component tokens, set in `component-tokens.css`:
   - `--es-gallery-grid-row-height: 200px`;
@@ -31,4 +31,4 @@ The owner chose the mosaic, with a row height of 200 px, a 3 px gutter that is e
 - Photos look denser and fill the width at any container size; the number of tiles per row follows the width instead of fixed breakpoints.
 - Every picture is cropped to a square. A true mixed-shape mosaic needs each upload's width and height from the API and the generated client; that needs its own decision when the owner asks for it.
 - Changing the gutter or the row height is one token in the design system, followed by `make ds`.
-- A page that shows few photos (one or two) shows them at the natural tile size and leaves empty space to the right.
+- A page that shows few photos (one or two) shows them at the same tile size as a full page would and leaves empty space to the right.

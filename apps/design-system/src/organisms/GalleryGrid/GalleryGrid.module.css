@@ -19,21 +19,19 @@
   gap: var(--es-space-2-5);
 }
 .grid {
-  display: flex;
-  flex-wrap: wrap;
+  /* Equal columns: every row, the last one included, has tiles of the same size. */
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(var(--es-gallery-grid-row-height), calc((100cqw - var(--es-gallery-grid-gap)) / 2)), 1fr)
+  );
   gap: var(--es-gallery-grid-gap);
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.grid::after {
-  content: "";
-  flex-grow: 1000000;
-}
 .cell {
   min-width: 0;
-  flex-grow: 100;
-  flex-basis: min(var(--es-gallery-grid-row-height), calc((100cqw - var(--es-gallery-grid-gap)) / 2));
   /* Square cell: its height follows its width, so off-screen tiles keep their size while the browser skips rendering them. */
   aspect-ratio: 1 / 1;
   content-visibility: auto;
