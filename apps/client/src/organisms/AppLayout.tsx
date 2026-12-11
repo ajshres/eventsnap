@@ -10,6 +10,7 @@ export function AppLayout() {
   const { data } = useMe();
   return (
     <DesktopLayout
+      brandHref="/"
       headerEnd={
         <Inline gap="3" align="center">
           {data && (
