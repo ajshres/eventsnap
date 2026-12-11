@@ -28,3 +28,4 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = { args: { hint: "Pick the closest match" } };
 export const Invalid: Story = { args: { error: "Choose an event type" } };
 export const Disabled: Story = { args: { disabled: true } };
+export const WithoutLabel: Story = { args: { label: undefined, "aria-label": "Type" } };

@@ -8,8 +8,8 @@ import s from "./Select.module.css";
 export type SelectOption = { value: string; label: string };
 
 export type SelectProps = Omit<SelectHTMLAttributes<HTMLSelectElement>, "className" | "style" | "onChange" | "value" | "children"> & {
-  /** Visible label, wired to the field for screen readers. */
-  label: ReactNode;
+  /** Visible label, wired to the field for screen readers. Optional: without it, name the field with `aria-label`. */
+  label?: ReactNode;
   options: SelectOption[];
   value: string;
   /** Called with the chosen option's value. */
@@ -29,7 +29,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
   const describedBy = error ? ids.error : hint ? ids.hint : undefined;
   return (
     <div className={s.field}>
-      <Label htmlFor={ids.input}>{label}</Label>
+      {label ? <Label htmlFor={ids.input}>{label}</Label> : null}
       <select
         ref={ref}
         id={ids.input}

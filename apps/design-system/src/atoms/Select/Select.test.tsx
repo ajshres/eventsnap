@@ -58,4 +58,30 @@ describe("Select", () => {
     setup({ disabled: true });
     expect(screen.getByLabelText("Event type")).toBeDisabled();
   });
+
+  describe("without a visible label", () => {
+    function setupUnlabelled() {
+      const onChange = vi.fn();
+      const { container } = render(
+        <Select options={options} value="wedding" onChange={onChange} aria-label="Event type" />,
+      );
+      return { onChange, container };
+    }
+
+    it("renders no label element", () => {
+      const { container } = setupUnlabelled();
+      expect(container.querySelector("label")).toBeNull();
+    });
+
+    it("is a combobox named by aria-label", () => {
+      setupUnlabelled();
+      expect(screen.getByRole("combobox", { name: "Event type" })).toBeInTheDocument();
+    });
+
+    it("calls onChange with the selected option's value", () => {
+      const { onChange } = setupUnlabelled();
+      fireEvent.change(screen.getByRole("combobox", { name: "Event type" }), { target: { value: "corporate" } });
+      expect(onChange).toHaveBeenCalledWith("corporate");
+    });
+  });
 });

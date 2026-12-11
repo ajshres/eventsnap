@@ -41,7 +41,7 @@ export function GalleryGrid({ items, filter, onFilterChange, labels, selectedIds
       <div className={s.header}>
         <div className={s.filter}>
           <Select
-            label={labels.filter}
+            aria-label={labels.filter}
             value={filter}
             onChange={(v) => onFilterChange(v as GalleryFilter)}
             options={[
