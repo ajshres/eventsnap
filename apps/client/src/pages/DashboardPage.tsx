@@ -13,7 +13,7 @@ export function DashboardPage() {
   const dateFmt = new Intl.DateTimeFormat(lang, { dateStyle: "long", timeZone: "UTC" });
   const maxEvents = me.data?.entitlements.maxEvents ?? 0;
   const eventsUsed = me.data?.eventsUsed ?? 0;
-  const freeSlots = maxEvents > 0 ? Math.max(0, maxEvents - eventsUsed) : 0;
+  const freeSlots = !me.data ? 0 : maxEvents > 0 ? Math.max(0, maxEvents - eventsUsed) : 1;
 
   return (
     <div className={s.page}>

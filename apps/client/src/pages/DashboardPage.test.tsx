@@ -142,12 +142,19 @@ describe("DashboardPage (C2)", () => {
     expect(newEventLinks()).toHaveLength(0);
   });
 
-  it("shows no meter and no empty slots when events are unlimited", async () => {
+  it("shows no meter and exactly one create-event card when events are unlimited", async () => {
     const { t } = setup({ eventsUsed: 1, maxEvents: 0, events: [eventBody({ name: "Solo" })] });
     await screen.findByRole("link", { name: /Solo/ });
     expect(screen.queryByText(t("dashboard.eventsUsed", { count: 1, limit: 0 }))).toBeNull();
     expect(screen.queryByRole("progressbar")).toBeNull();
-    expect(newEventLinks()).toHaveLength(0);
+    expect(newEventLinks()).toHaveLength(1);
+  });
+
+  it("shows exactly one create-event card when events are unlimited and there are no events", async () => {
+    setup({ eventsUsed: 0, maxEvents: 0, events: [] });
+    await screen.findByRole("heading", { level: 1 });
+    await expect.poll(() => newEventLinks().length).toBe(1);
+    expect(screen.queryByRole("progressbar")).toBeNull();
   });
 
   it("shows two empty slots when there are no events and the limit is 2", async () => {
