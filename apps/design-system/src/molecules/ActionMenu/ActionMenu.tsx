@@ -92,7 +92,7 @@ export function ActionMenu({ label, items, disabled, loading }: ActionMenuProps)
   };
 
   return (
-    <div ref={rootRef} className={s.root}>
+    <div ref={rootRef} className={s.root} data-open={open || undefined}>
       <Button
         ref={triggerRef}
         variant="secondary"
@@ -105,6 +105,19 @@ export function ActionMenu({ label, items, disabled, loading }: ActionMenuProps)
         onKeyDown={onTriggerKeyDown}
       >
         {label}
+        <svg
+          className={s.chevron}
+          viewBox="0 0 12 12"
+          aria-hidden="true"
+          focusable="false"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M3 4.5 6 7.5 9 4.5" />
+        </svg>
       </Button>
       {open && (
         <div id={menuId} role="menu" aria-label={label} className={s.menu} onKeyDown={onMenuKeyDown}>

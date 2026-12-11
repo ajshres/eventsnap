@@ -23,6 +23,15 @@ describe("ActionMenu", () => {
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
   });
 
+  it("the trigger shows an aria-hidden down-arrow svg and its accessible name is still the label", () => {
+    render(<ActionMenu label="Actions" items={makeItems()} />);
+
+    const svg = trigger().querySelector("svg");
+    expect(svg).not.toBeNull();
+    expect(svg).toHaveAttribute("aria-hidden", "true");
+    expect(screen.getByRole("button", { name: "Actions" })).toBe(trigger());
+  });
+
   it("opens a menu with one menuitem per item when the trigger is clicked", () => {
     render(<ActionMenu label="Actions" items={makeItems()} />);
     open();

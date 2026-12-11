@@ -2,6 +2,15 @@
   position: relative;
   display: inline-block;
 }
+.chevron {
+  inline-size: 1em;
+  block-size: 1em;
+  margin-inline-start: var(--es-space-2);
+  flex-shrink: 0;
+}
+.root[data-open] .chevron {
+  transform: rotate(180deg);
+}
 .menu {
   position: absolute;
   inset-block-start: 100%;
