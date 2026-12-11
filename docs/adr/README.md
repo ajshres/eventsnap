@@ -23,6 +23,7 @@ Current decisions only. A superseded ADR moves to `docs/archive/adr/` and is rem
 | [0020](0020-zip-of-all-or-selected-files.md) | Download as ZIP: all files or a selection, background job, polled, cleaned up after a day | Accepted |
 | [0021](0021-gallery-justified-row-mosaic.md) | Host gallery as a justified-row mosaic of equal square tiles | Accepted |
 | [0022](0022-browser-made-gallery-thumbnails.md) | Gallery thumbnails made in the guest's browser (512 px square JPEG), a second object of the same upload | Accepted |
+| [0023](0023-sticky-bars-take-turns-below-the-app-header.md) | Sticky bars: the app header stays; one page bar at a time sits under it (action bar, then gallery toolbar) | Accepted |
 
 ## Template
 

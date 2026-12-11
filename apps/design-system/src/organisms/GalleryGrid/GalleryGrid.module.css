@@ -10,6 +10,11 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--es-space-3);
+  position: sticky;
+  inset-block-start: var(--es-header-height);
+  z-index: 1;
+  background: var(--es-color-bg-canvas);
+  padding-block: var(--es-space-3);
 }
 .filter {
   min-width: calc(var(--es-space-16) * 3);
