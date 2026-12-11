@@ -127,6 +127,24 @@ const selectFirst = async (n: number) => {
 };
 const btn = (name: string | RegExp) => screen.queryByRole("button", { name });
 
+const t = createI18n("en").t.bind(createI18n("en"));
+const ACTIONS = t("gallery.actions");
+const DOWNLOAD_ALL = t("gallery.downloadAll");
+const openMenu = async () => {
+  if (!screen.queryByRole("menu")) await userEvent.click(await screen.findByRole("button", { name: ACTIONS }));
+  return screen.findByRole("menu");
+};
+const item = async (name: string | RegExp) => {
+  const menu = await openMenu();
+  return within(menu).findByRole("menuitem", { name });
+};
+const noItem = async (name: string | RegExp) => {
+  const menu = await openMenu();
+  expect(within(menu).queryByRole("menuitem", { name })).not.toBeInTheDocument();
+};
+const clickItem = async (name: string | RegExp) => userEvent.click(await item(name));
+const isDisabled = (el: HTMLElement) => el.hasAttribute("disabled") || el.getAttribute("aria-disabled") === "true";
+
 afterEach(() => vi.unstubAllGlobals());
 
 // jsdom has no IntersectionObserver: a fake that records what is observed and lets a test fire entries.
@@ -196,50 +214,74 @@ describe("EventPage gallery (C4)", () => {
     await waitFor(() => expect(screen.getAllByRole("checkbox")).toHaveLength(3));
   });
 
-  it("selecting one upload shows the bar with Hide, Download and Delete", async () => {
+  it("selecting one upload shows the count and offers Hide, Download and Delete in the Actions menu, not as buttons", async () => {
     setup();
     await selectFirst(1);
-    expect(btn("Hide")).toBeInTheDocument();
-    expect(btn("Download")).toBeInTheDocument();
-    expect(btn("Delete")).toBeInTheDocument();
-    expect(btn("Unhide")).not.toBeInTheDocument();
+    expect(screen.getByText("1 selected")).toBeInTheDocument();
+    for (const name of ["Hide", "Download", "Delete"]) expect(btn(name)).not.toBeInTheDocument();
+    expect(await item("Hide")).toBeInTheDocument();
+    expect(await item("Download")).toBeInTheDocument();
+    expect(await item("Delete")).toBeInTheDocument();
+    await noItem("Unhide");
   });
 
   it("offers Unhide when every selected upload is hidden", async () => {
     setup();
     const boxes = await checkboxes();
     await userEvent.click(boxes[1]!);
-    expect(btn("Unhide")).toBeInTheDocument();
-    expect(btn("Hide")).not.toBeInTheDocument();
+    expect(await item("Unhide")).toBeInTheDocument();
+    await noItem("Hide");
   });
 
-  it("hides Download when two uploads are selected", async () => {
+  it("with two uploads selected the menu has Download selected (2) instead of Download", async () => {
     setup();
     await selectFirst(2);
-    expect(btn("Hide")).toBeInTheDocument();
-    expect(btn("Delete")).toBeInTheDocument();
-    expect(btn("Download")).not.toBeInTheDocument();
+    expect(await item("Hide")).toBeInTheDocument();
+    expect(await item("Delete")).toBeInTheDocument();
+    expect(await item("Download selected (2)")).toBeInTheDocument();
+    await noItem("Download");
+  });
+
+  it("with nothing selected the Actions menu holds only Download all, and the header has no Download all button", async () => {
+    setup();
+    await checkboxes();
+    expect(btn(DOWNLOAD_ALL)).not.toBeInTheDocument();
+    const menu = await openMenu();
+    const items = within(menu).getAllByRole("menuitem");
+    expect(items).toHaveLength(1);
+    expect(items[0]).toHaveAccessibleName(DOWNLOAD_ALL);
+    expect(screen.queryByText(/\d+ selected/)).not.toBeInTheDocument();
+  });
+
+  it("Select all / Select none stays a plain button outside the Actions menu", async () => {
+    setup();
+    await checkboxes();
+    expect(screen.getByRole("button", { name: "Select all" })).toBeInTheDocument();
+    const menu = await openMenu();
+    expect(within(menu).queryByRole("menuitem", { name: /^Select/ })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Select all" }));
+    expect(screen.getByRole("button", { name: "Select none" })).toBeInTheDocument();
   });
 
   it("Hide sends hidden:true for each selected upload and clears the selection", async () => {
     const { calls } = setup();
     await selectFirst(2).then(() => undefined);
     // u1 and u2 selected; u2 is already hidden but the mixed selection offers Hide
-    await userEvent.click(screen.getByRole("button", { name: "Hide" }));
+    await clickItem("Hide");
     await waitFor(() =>
       expect(calls.filter((c) => c.startsWith("PATCH")).sort()).toEqual([
         'PATCH /api/events/e1/uploads/u1 {"hidden":true}',
         'PATCH /api/events/e1/uploads/u2 {"hidden":true}',
       ]),
     );
-    await waitFor(() => expect(btn("Delete")).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText(/\d+ selected/)).not.toBeInTheDocument());
     for (const box of screen.getAllByRole("checkbox")) expect(box).not.toBeChecked();
   });
 
   it("Delete asks to confirm, naming the count, then deletes each upload", async () => {
     const { calls } = setup();
     await selectFirst(2);
-    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await clickItem("Delete");
     const dialog = await screen.findByRole("alertdialog");
     expect(within(dialog).getByText(/2/)).toBeInTheDocument();
     expect(calls.filter((c) => c.startsWith("DELETE"))).toEqual([]);
@@ -255,7 +297,7 @@ describe("EventPage gallery (C4)", () => {
   it("cancelling the delete dialog sends nothing", async () => {
     const { calls } = setup();
     await selectFirst(1);
-    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await clickItem("Delete");
     const dialog = await screen.findByRole("alertdialog");
     await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
@@ -267,7 +309,7 @@ describe("EventPage gallery (C4)", () => {
     vi.stubGlobal("location", { ...globalThis.location, origin: globalThis.location.origin, assign });
     const { calls } = setup();
     await selectFirst(1);
-    await userEvent.click(screen.getByRole("button", { name: "Download" }));
+    await clickItem("Download");
     await waitFor(() => expect(assign).toHaveBeenCalledWith("http://cdn/download-signed"));
     expect(calls).toContain("GET /api/events/e1/uploads/u1/download");
   });
@@ -438,7 +480,7 @@ describe("EventPage gallery (C4)", () => {
       expect(screen.getByText("2 selected")).toBeInTheDocument();
       await userEvent.click(screen.getByRole("button", { name: "Select none" }));
       expect(screen.queryByText(/\d+ selected/)).not.toBeInTheDocument();
-      expect(btn("Delete")).not.toBeInTheDocument();
+      await noItem("Delete");
 
       await filterTo("All", 3);
       const boxes = screen.getAllByRole("checkbox");
@@ -478,11 +520,11 @@ describe("EventPage gallery (C4)", () => {
     expect(screen.getByRole("button", { name: "Select all" })).toBeDisabled();
   });
 
-  it("keeps Download all (ZIP) visible but disabled when the gallery is empty", async () => {
+  it("keeps Download all in the Actions menu but disabled when the gallery is empty", async () => {
     const { calls } = setup({ pages: { "": { items: [] } } });
-    await screen.findByRole("button", { name: "Download all (ZIP)" });
-    const zip = screen.getByRole("button", { name: "Download all (ZIP)" });
-    expect(zip).toBeDisabled();
+    await screen.findByText("No uploads yet.");
+    const zip = await item(DOWNLOAD_ALL);
+    expect(isDisabled(zip)).toBe(true);
     await userEvent.click(zip);
     expect(calls).toEqual([]);
   });
@@ -504,7 +546,7 @@ describe("EventPage gallery (C4)", () => {
         },
       });
       await selectFirst(2);
-      await userEvent.click(screen.getByRole("button", { name: "Download selected (2)" }));
+      await clickItem("Download selected (2)");
       expect(await screen.findByText("Preparing your ZIP · 2 files")).toBeInTheDocument();
       await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
       expect(assign).toHaveBeenCalledWith("http://cdn/sel.zip");
@@ -512,17 +554,17 @@ describe("EventPage gallery (C4)", () => {
       expect(JSON.parse(zipBodies[0]!)).toEqual({ uploadIds: ["u1", "u2"] });
     });
 
-    it("with exactly one selected, shows Download and no Download selected button", async () => {
+    it("with exactly one selected, the menu has Download and no Download selected item", async () => {
       setup({ pages: THREE });
       await selectFirst(1);
-      expect(btn("Download")).toBeInTheDocument();
-      expect(btn(/Download selected/)).not.toBeInTheDocument();
+      expect(await item("Download")).toBeInTheDocument();
+      await noItem(/Download selected/);
     });
 
-    it("with nothing selected, there is no Download selected button", async () => {
+    it("with nothing selected, the menu has no Download selected item", async () => {
       setup({ pages: THREE });
       await checkboxes();
-      expect(btn(/Download selected/)).not.toBeInTheDocument();
+      await noItem(/Download selected/);
     });
 
     it("never sends selected ids that the current filter hides", async () => {
@@ -534,21 +576,21 @@ describe("EventPage gallery (C4)", () => {
       await userEvent.click(screen.getByRole("button", { name: "Select all" }));
       await userEvent.selectOptions(screen.getByRole("combobox"), "Photos");
       await waitFor(() => expect(screen.getAllByRole("checkbox")).toHaveLength(2));
-      await userEvent.click(screen.getByRole("button", { name: "Download selected (2)" }));
+      await clickItem("Download selected (2)");
       await waitFor(() => expect(zipBodies).toHaveLength(1));
       expect(JSON.parse(zipBodies[0]!)).toEqual({ uploadIds: ["u1", "u2"] });
     });
 
-    it("Download all (ZIP) still sends no body after a selection was downloaded", async () => {
+    it("Download all still sends no body after a selection was downloaded", async () => {
       const { zipBodies } = setup({
         pages: THREE,
         zip: { start: job({}), polls: [job({ status: "ready", url: "http://cdn/sel.zip" })] },
       });
       vi.stubGlobal("location", { ...globalThis.location, origin: globalThis.location.origin, assign: vi.fn() });
       await selectFirst(2);
-      await userEvent.click(screen.getByRole("button", { name: "Download selected (2)" }));
+      await clickItem("Download selected (2)");
       await waitFor(() => expect(zipBodies).toHaveLength(1));
-      await userEvent.click(screen.getByRole("button", { name: "Download all (ZIP)" }));
+      await clickItem(DOWNLOAD_ALL);
       await waitFor(() => expect(zipBodies).toHaveLength(2));
       expect(zipBodies[1]).toBe("");
     });
@@ -560,28 +602,28 @@ describe("EventPage gallery (C4)", () => {
       it("after a failed selected download, Try again re-sends the same ids", async () => {
         const { zipBodies } = setup({ pages: THREE, zip: { start: job({}), polls: [failed] } });
         await selectFirst(2);
-        await userEvent.click(screen.getByRole("button", { name: "Download selected (2)" }));
+        await clickItem("Download selected (2)");
         await userEvent.click(await retry());
         await waitFor(() => expect(zipBodies).toHaveLength(2));
         expect(JSON.parse(zipBodies[0]!)).toEqual({ uploadIds: ["u1", "u2"] });
         expect(zipBodies[1]).toBe(zipBodies[0]);
       });
 
-      it("after a failed Download all (ZIP), Try again still sends no body", async () => {
+      it("after a failed Download all, Try again still sends no body", async () => {
         const { zipBodies } = setup({ pages: THREE, zip: { start: job({}), polls: [failed] } });
         await checkboxes();
-        await userEvent.click(screen.getByRole("button", { name: "Download all (ZIP)" }));
+        await clickItem(DOWNLOAD_ALL);
         await userEvent.click(await retry());
         await waitFor(() => expect(zipBodies).toHaveLength(2));
         expect(zipBodies).toEqual(["", ""]);
       });
 
-      it("Download all (ZIP) after a failed selection forgets the selection, so its Try again sends no body", async () => {
+      it("Download all after a failed selection forgets the selection, so its Try again sends no body", async () => {
         const { zipBodies } = setup({ pages: THREE, zip: { start: job({}), polls: [failed] } });
         await selectFirst(2);
-        await userEvent.click(screen.getByRole("button", { name: "Download selected (2)" }));
+        await clickItem("Download selected (2)");
         await retry();
-        await userEvent.click(screen.getByRole("button", { name: "Download all (ZIP)" }));
+        await clickItem(DOWNLOAD_ALL);
         await waitFor(() => expect(zipBodies).toHaveLength(2));
         expect(zipBodies[1]).toBe("");
         await userEvent.click(await retry());
@@ -595,7 +637,7 @@ describe("EventPage gallery (C4)", () => {
           zip: { start: job({}), polls: [job({ status: "running" })], failStarts: 1 },
         });
         await selectFirst(2);
-        await userEvent.click(screen.getByRole("button", { name: "Download selected (2)" }));
+        await clickItem("Download selected (2)");
         await userEvent.click(await retry());
         await waitFor(() => expect(zipBodies).toHaveLength(2));
         expect(zipBodies[1]).toBe(JSON.stringify({ uploadIds: ["u1", "u2"] }));

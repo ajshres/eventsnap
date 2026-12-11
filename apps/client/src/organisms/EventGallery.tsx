@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, ConfirmDialog, GalleryGrid, NoticePanel, Text, type GalleryFilter, type GalleryItem } from "@eventsnap/design-system";
+import { ActionMenu, Button, ConfirmDialog, GalleryGrid, NoticePanel, Text, type ActionMenuItem, type GalleryFilter, type GalleryItem } from "@eventsnap/design-system";
 import { useDeleteUpload, useEventUploads, useSetUploadHidden, useUploadDownload } from "../api/uploads";
 import { useZipDownload } from "../api/zip";
 import { useNearEnd } from "./useNearEnd";
@@ -65,6 +65,24 @@ export function EventGallery({ eventId }: { eventId: string }) {
     setSelected(new Set());
   };
 
+  const menuItems: ActionMenuItem[] = [];
+  if (chosen.length > 0) {
+    menuItems.push({ id: "hide", label: allHidden ? t("gallery.unhide") : t("gallery.hide"), onSelect: () => void applyHidden() });
+    if (chosen.length === 1) {
+      menuItems.push({ id: "download", label: t("gallery.download"), onSelect: () => download.mutate(chosen[0]!.id) });
+    } else {
+      menuItems.push({
+        id: "download-selected",
+        label: t("gallery.downloadSelected", { count: chosen.length }),
+        onSelect: () => zip.start(chosen.map((u) => u.id)),
+      });
+    }
+  }
+  menuItems.push({ id: "download-all", label: t("gallery.downloadAll"), disabled: items.length === 0, onSelect: () => zip.start() });
+  if (chosen.length > 0) {
+    menuItems.push({ id: "delete", label: t("gallery.delete"), tone: "danger", onSelect: () => setConfirmOpen(true) });
+  }
+
   return (
     <section className={s.root} aria-labelledby="event-gallery-title">
       <h2 id="event-gallery-title" className={s.title}>
@@ -92,9 +110,12 @@ export function EventGallery({ eventId }: { eventId: string }) {
                 {allSelected ? t("gallery.selectNone") : t("gallery.selectAll")}
               </Button>
             </div>
-            <Button variant="primary" disabled={items.length === 0} loading={zip.state.kind === "preparing"} onClick={() => zip.start()}>
-              {t("gallery.downloadAll")}
-            </Button>
+            {chosen.length > 0 && <Text size="sm">{t("gallery.selected", { count: chosen.length })}</Text>}
+            <ActionMenu
+              label={t("gallery.actions")}
+              loading={setHidden.isPending || zip.state.kind === "preparing"}
+              items={menuItems}
+            />
           </div>
         }
       />
@@ -115,33 +136,6 @@ export function EventGallery({ eventId }: { eventId: string }) {
         >
           {t("gallery.zip.failed")}
         </NoticePanel>
-      )}
-      {chosen.length > 0 && (
-        <div className={s.bar}>
-          <Text size="sm">{t("gallery.selected", { count: chosen.length })}</Text>
-          <div className={s.barActions}>
-            <Button variant="secondary" loading={setHidden.isPending} onClick={() => void applyHidden()}>
-              {allHidden ? t("gallery.unhide") : t("gallery.hide")}
-            </Button>
-            {chosen.length >= 2 && (
-              <Button
-                variant="secondary"
-                loading={zip.state.kind === "preparing"}
-                onClick={() => zip.start(chosen.map((u) => u.id))}
-              >
-                {t("gallery.downloadSelected", { count: chosen.length })}
-              </Button>
-            )}
-            {chosen.length === 1 && (
-              <Button variant="secondary" onClick={() => download.mutate(chosen[0]!.id)}>
-                {t("gallery.download")}
-              </Button>
-            )}
-            <Button variant="danger" onClick={() => setConfirmOpen(true)}>
-              {t("gallery.delete")}
-            </Button>
-          </div>
-        </div>
       )}
       {uploads.hasNextPage && <div ref={sentinelRef} className={s.sentinel} aria-hidden="true" />}
       {uploads.hasNextPage && (

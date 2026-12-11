@@ -303,10 +303,16 @@ describe("EventPage (C4)", () => {
       pollAfterMs: 10,
       ...over,
     });
-    const zipButton = () => screen.findByRole("button", { name: "Download all (ZIP)" });
+    const t = createI18n("en").t.bind(createI18n("en"));
+    const zipButton = async () => {
+      if (!screen.queryByRole("menu"))
+        await userEvent.click(await screen.findByRole("button", { name: t("gallery.actions") }));
+      return within(await screen.findByRole("menu")).findByRole("menuitem", { name: t("gallery.downloadAll") });
+    };
+    const isDisabled = (el: HTMLElement) => el.hasAttribute("disabled") || el.getAttribute("aria-disabled") === "true";
     const enabledZipButton = async () => {
-      const b = (await zipButton()) as HTMLButtonElement;
-      await waitFor(() => expect(b.disabled).toBe(false));
+      const b = await zipButton();
+      await waitFor(() => expect(isDisabled(b)).toBe(false));
       return b;
     };
 
@@ -328,8 +334,8 @@ describe("EventPage (C4)", () => {
       await heading();
       await userEvent.click(await enabledZipButton());
       expect(await screen.findByText("Preparing your ZIP · 12 files")).toBeTruthy();
-      const b = screen.getByRole("button", { name: /Download all \(ZIP\)/ });
-      expect(b.hasAttribute("disabled") || b.getAttribute("aria-busy") === "true").toBe(true);
+      const trigger = screen.getByRole("button", { name: t("gallery.actions") });
+      expect(isDisabled(trigger) || trigger.getAttribute("aria-busy") === "true").toBe(true);
     });
 
     it("downloads the link once when the job is ready", async () => {
