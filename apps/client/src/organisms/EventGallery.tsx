@@ -105,12 +105,12 @@ export function EventGallery({ eventId }: { eventId: string }) {
         onSelectedChange={toggle}
         actions={
           <div className={s.actions}>
+            {chosen.length > 0 && <Text size="sm">{t("gallery.selected", { count: chosen.length })}</Text>}
             <div className={s.toggle}>
               <Button variant="secondary" block disabled={all.length === 0} onClick={toggleAll}>
                 {allSelected ? t("gallery.selectNone") : t("gallery.selectAll")}
               </Button>
             </div>
-            {chosen.length > 0 && <Text size="sm">{t("gallery.selected", { count: chosen.length })}</Text>}
             <ActionMenu
               label={t("gallery.actions")}
               loading={setHidden.isPending || zip.state.kind === "preparing"}

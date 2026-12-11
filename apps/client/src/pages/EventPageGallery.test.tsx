@@ -263,6 +263,16 @@ describe("EventPage gallery (C4)", () => {
     expect(screen.getByRole("button", { name: "Select none" })).toBeInTheDocument();
   });
 
+  it("with a selection the header reads: N selected, then Select all / Select none, then Actions", async () => {
+    setup();
+    await selectFirst(1);
+    const count = screen.getByText(t("gallery.selected", { count: 1 }));
+    const selectBtn = screen.getByRole("button", { name: /^Select (all|none)$/ });
+    const actions = screen.getByRole("button", { name: ACTIONS });
+    expect(count.compareDocumentPosition(selectBtn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(selectBtn.compareDocumentPosition(actions) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("Hide sends hidden:true for each selected upload and clears the selection", async () => {
     const { calls } = setup();
     await selectFirst(2).then(() => undefined);
